@@ -1,0 +1,121 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="unilink-er" name="ER 图">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1300">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="UniLink ER 图（MySQL 8 · 23 张表）" style="text;html=1;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="8" width="460" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="g-u" value="用户与标签" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="50" width="460" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="t-users" value="&lt;b&gt;users&lt;/b&gt;&lt;br&gt;id PK · username UQ&lt;br&gt;password_hash · phone UQ · email&lt;br&gt;role(USER/ADMIN) · status(ACTIVE/BANNED)&lt;br&gt;onboarding_done · last_active_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="205" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="t-user-profiles" value="&lt;b&gt;user_profiles&lt;/b&gt;&lt;br&gt;user_id PK/FK→users&lt;br&gt;nickname · avatar_url · gender&lt;br&gt;birthday · school · major_or_job&lt;br&gt;city · bio · current_status" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="265" y="95" width="200" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="t-tags" value="&lt;b&gt;tags&lt;/b&gt;&lt;br&gt;id PK · name UQ · category&lt;br&gt;is_preset · created_by" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="260" width="205" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="t-user-tags" value="&lt;b&gt;user_tags&lt;/b&gt;&lt;br&gt;user_id PK/FK · tag_id PK/FK" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="265" y="270" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e-up" value="1:1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-users" target="t-user-profiles"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-ut1" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-users" target="t-user-tags"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-ut2" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-tags" target="t-user-tags"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g-f" value="好友与拉黑" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="50" width="440" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="t-friend-requests" value="&lt;b&gt;friend_requests&lt;/b&gt;&lt;br&gt;id PK · from_user_id · to_user_id&lt;br&gt;message · status(PENDING/ACCEPTED/&lt;br&gt;REJECTED/CANCELLED) · handled_at&lt;br&gt;UQ(from_user_id, to_user_id)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="520" y="95" width="190" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="t-friendships" value="&lt;b&gt;friendships&lt;/b&gt;&lt;br&gt;id PK · user_a_id · user_b_id&lt;br&gt;UQ(user_a_id, user_b_id) · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="730" y="95" width="190" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="t-blocks" value="&lt;b&gt;blocks&lt;/b&gt;&lt;br&gt;blocker_id PK/FK · blocked_id PK/FK&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="730" y="260" width="190" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e-fr" value="FK users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;dashed=1;" edge="1" parent="1" source="t-users" target="t-friend-requests"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-fs" value="FK users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;dashed=1;" edge="1" parent="1" source="t-users" target="t-friendships"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-bl" value="FK users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;dashed=1;" edge="1" parent="1" source="t-users" target="t-blocks"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g-t" value="队伍" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="50" width="540" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="t-teams" value="&lt;b&gt;teams&lt;/b&gt;&lt;br&gt;id PK · leader_id FK→users · title&lt;br&gt;description · cover_url · event_time&lt;br&gt;location · visibility(PUBLIC/PRIVATE)&lt;br&gt;join_type(OPEN/APPROVAL/PASSWORD)&lt;br&gt;join_question · password_hash&lt;br&gt;max_members · announcement · status&lt;br&gt;like_count · favorite_count · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="980" y="95" width="240" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="t-team-members" value="&lt;b&gt;team_members&lt;/b&gt;&lt;br&gt;id PK · team_id FK · user_id FK&lt;br&gt;role(LEADER/MEMBER) · joined_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="95" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="t-team-join-requests" value="&lt;b&gt;team_join_requests&lt;/b&gt;&lt;br&gt;id PK · team_id FK · user_id FK&lt;br&gt;answer_text · status · handled_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="185" width="220" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="t-team-likes" value="&lt;b&gt;team_likes&lt;/b&gt;&lt;br&gt;team_id PK/FK · user_id PK/FK · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="285" width="220" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="t-team-favorites" value="&lt;b&gt;team_favorites&lt;/b&gt;&lt;br&gt;team_id PK/FK · user_id PK/FK · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="355" width="220" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="e-tm" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-teams" target="t-team-members"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tj" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-teams" target="t-team-join-requests"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tl" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-teams" target="t-team-likes"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tf" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-teams" target="t-team-favorites"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g-p" value="动态" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="410" width="920" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="t-posts" value="&lt;b&gt;posts&lt;/b&gt;&lt;br&gt;id PK · author_id FK→users&lt;br&gt;content · visibility(PUBLIC/FRIENDS/&lt;br&gt;PARTIAL/PRIVATE) · expires_at&lt;br&gt;like_count · comment_count&lt;br&gt;favorite_count · deleted&lt;br&gt;created_at · updated_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="460" width="250" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="t-post-images" value="&lt;b&gt;post_images&lt;/b&gt;&lt;br&gt;id PK · post_id FK · url · sort_order" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="345" y="460" width="200" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="t-post-visible" value="&lt;b&gt;post_visible_users&lt;/b&gt;&lt;br&gt;post_id PK/FK · user_id PK/FK" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="345" y="540" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="t-post-likes" value="&lt;b&gt;post_likes&lt;/b&gt;&lt;br&gt;post_id PK/FK · user_id PK/FK · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="345" y="615" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="t-post-favorites" value="&lt;b&gt;post_favorites&lt;/b&gt;&lt;br&gt;post_id PK/FK · user_id PK/FK · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="345" y="685" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="t-post-comments" value="&lt;b&gt;post_comments&lt;/b&gt;&lt;br&gt;id PK · post_id FK · author_id FK&lt;br&gt;root_id（空=一级评论；二级回复&lt;br&gt;指向一级评论 id）· reply_to_user_id&lt;br&gt;content · deleted · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="590" y="460" width="250" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="e-pi" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-posts" target="t-post-images"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-pv" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-posts" target="t-post-visible"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-pl" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-posts" target="t-post-likes"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-pfav" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-posts" target="t-post-favorites"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-pc" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-posts" target="t-post-comments"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="t-posts-note" value="post_comments 自关联：root_id → post_comments.id（二级回复仅一层，不再向下嵌套）· 动态与评论均为逻辑删除" style="text;html=1;fontSize=10;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="345" y="760" width="560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="g-c" value="聊天" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="630" width="540" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="t-conversations" value="&lt;b&gt;conversations&lt;/b&gt;&lt;br&gt;id PK · type(PRIVATE/TEAM)&lt;br&gt;user_a_id · user_b_id · team_id FK&lt;br&gt;last_message_at · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="980" y="680" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="t-conversation-members" value="&lt;b&gt;conversation_members&lt;/b&gt;&lt;br&gt;conversation_id PK/FK · user_id PK/FK&lt;br&gt;last_read_message_id&lt;br&gt;stranger_msg_count · joined_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="680" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="t-messages" value="&lt;b&gt;messages&lt;/b&gt;&lt;br&gt;id PK · conversation_id FK&lt;br&gt;sender_id · client_msg_id · type(TEXT/IMAGE)&lt;br&gt;content · created_at&lt;br&gt;UQ(sender_id, client_msg_id)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="805" width="220" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="e-cm" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-conversations" target="t-conversation-members"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-msg" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1" source="t-conversations" target="t-messages"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tc" value="队伍群聊 1:1（team_id）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=9;dashed=1;" edge="1" parent="1" source="t-teams" target="t-conversations"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g-n" value="通知与治理" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="1030" width="920" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="t-notifications" value="&lt;b&gt;notifications&lt;/b&gt;&lt;br&gt;id PK · user_id（接收者）FK · type · actor_id&lt;br&gt;target_type · target_id · content&lt;br&gt;is_read · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1080" width="400" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="t-reports" value="&lt;b&gt;reports&lt;/b&gt;&lt;br&gt;id PK · reporter_id FK · target_type(USER/POST/COMMENT/TEAM)&lt;br&gt;target_id · reason · description · status(PENDING/HANDLED/DISMISSED)&lt;br&gt;handler_id · handle_action · handled_at · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="480" y="1080" width="440" height="115" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

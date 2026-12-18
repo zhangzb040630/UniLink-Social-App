@@ -1,0 +1,94 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="unilink-sys-arch" name="系统架构图">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="UniLink 系统架构图（模块化单体）" style="text;html=1;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="8" width="460" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="Flutter App（Android / iOS / Web）&#xa;36 屏 · Riverpod · dio · web_socket_channel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="60" y="56" width="360" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="Flutter Web 管理后台&#xa;7 屏 · 管理员（ADMIN 角色）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="480" y="56" width="300" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="接入层：HTTPS REST  /api/**    ·    WebSocket  /ws?token=JWT    ·    静态资源  /uploads/**    ·    Swagger 文档" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="164" width="1040" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="e-app-api" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="app" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-admin-api" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="admin" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="backend" value="Spring Boot 3 模块化单体（单 JVM 进程 · Java 17 · Spring Security + JWT）" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="238" width="1040" height="314" as="geometry" />
+        </mxCell>
+        <mxCell id="e-api-backend" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="api" target="backend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m-auth" value="auth 认证会话&#xa;注册 / 登录 / JWT / 踢下线" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="85" y="288" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-user" value="user 用户与标签&#xa;资料 / 标签库 / 头像 / 引导" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="250" y="288" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-friend" value="friend 好友与拉黑&#xa;申请 / 好友关系 / 黑名单" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="415" y="288" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-post" value="post 动态&#xa;可见性 / 点赞 / 收藏 / 评论" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="288" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-team" value="team 队伍&#xa;创建 / 加入审核 / 成员 / 公告" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="745" y="288" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-chat" value="chat 聊天&#xa;会话 / 消息 / 未读 / 陌生人额度" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="910" y="288" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-notification" value="notification 通知&#xa;13 类事件 / 未读 / 推送" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="85" y="362" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-recommend" value="recommend 推荐&#xa;标签相似度 + 条件加成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="250" y="362" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-moderation" value="moderation 治理&#xa;举报 / 封禁联动" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="415" y="362" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-admin" value="admin 管理后台 API&#xa;概览 / 举报 / 用户 / 动态 / 队伍 / 标签" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="362" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-file" value="file 文件&#xa;上传 / 本地存储（可切 OSS）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="745" y="362" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-ws" value="ws 实时通道&#xa;连接管理 / 心跳 / 在线状态" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="910" y="362" width="150" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="m-infra" value="基础设施：common（统一响应 / 异常 / 分页）  ·  config（Security / WebSocket / Jackson）  ·  Redis 限流  ·  敏感词过滤  ·  Flyway 迁移" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="85" y="450" width="975" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql" value="MySQL 8（业务数据主存储）&#xa;23 张表 · utf8mb4 · Flyway 版本化迁移" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="620" width="330" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="redis" value="Redis 7（缓存 / 状态 / 锁）&#xa;会话 · 在线状态 · 推荐缓存 · 限流 · 队伍并发锁" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="415" y="620" width="330" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="uploads" value="本地磁盘 uploads/（图片）&#xa;头像 / 动态配图 / 队伍封面 / 聊天图片 · UUID 文件名" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="770" y="620" width="330" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="e-be-mysql" value="MyBatis-Plus" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="backend" target="mysql">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-be-redis" value="Spring Data Redis" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="backend" target="redis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-be-uploads" value="FileStorageService" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1" source="backend" target="uploads">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="部署预留：Docker Compose（backend + MySQL 8 + Redis 7 + Nginx）· 图片存储按 FileStorageService 接口可平滑替换为 OSS · 本地开发：docker compose up -d mysql redis + mvnw spring-boot:run" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="60" y="726" width="1040" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
