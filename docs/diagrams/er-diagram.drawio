@@ -97,7 +97,7 @@
         <mxCell id="t-conversations" value="&lt;b&gt;conversations&lt;/b&gt;&lt;br&gt;id PK · type(PRIVATE/TEAM)&lt;br&gt;user_a_id · user_b_id · team_id FK&lt;br&gt;last_message_at · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
           <mxGeometry x="980" y="680" width="240" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="t-conversation-members" value="&lt;b&gt;conversation_members&lt;/b&gt;&lt;br&gt;conversation_id PK/FK · user_id PK/FK&lt;br&gt;last_read_message_id&lt;br&gt;stranger_msg_count · joined_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
+        <mxCell id="t-conversation-members" value="&lt;b&gt;conversation_members&lt;/b&gt;&lt;br&gt;conversation_id PK/FK · user_id PK/FK&lt;br&gt;last_read_message_id · history_from_message_id&lt;br&gt;stranger_msg_count · joined_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">
           <mxGeometry x="1260" y="680" width="220" height="100" as="geometry" />
         </mxCell>
         <mxCell id="t-messages" value="&lt;b&gt;messages&lt;/b&gt;&lt;br&gt;id PK · conversation_id FK&lt;br&gt;sender_id · client_msg_id · type(TEXT/IMAGE)&lt;br&gt;content · created_at&lt;br&gt;UQ(sender_id, client_msg_id)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1">

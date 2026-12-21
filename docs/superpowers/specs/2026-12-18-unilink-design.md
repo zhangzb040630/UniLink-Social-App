@@ -123,7 +123,7 @@ UniLink/
 | `post` | 动态、可见性、点赞、收藏、评论（二级） |
 | `team` | 队伍、成员、入队申请审核、公告、点赞/收藏、解散 |
 | `chat` | 会话、消息、未读、陌生人额度校验 |
-| `notification` | 站内通知 13 类事件、未读数、已读 |
+| `notification` | 站内通知 14 类事件、未读数、已读 |
 | `recommend` | 相似用户打分与推荐理由 |
 | `moderation` | 举报、封禁联动 |
 | `admin` | 管理后台统计与治理操作接口 |
@@ -197,7 +197,7 @@ MySQL 8，23 张表，utf8mb4。完整字段与关系见 `docs/diagrams/er-diagr
 
 **聊天**
 - `conversations`：id, type(PRIVATE/TEAM), user_a_id, user_b_id, team_id, last_message_at, created_at
-- `conversation_members`：conversation_id + user_id (联合主键), last_read_message_id, stranger_msg_count, joined_at
+- `conversation_members`：conversation_id + user_id (联合主键), last_read_message_id, history_from_message_id(新成员可见历史的起始消息 id，私聊=0，群聊入队时=当前最新消息 id), stranger_msg_count, joined_at
 - `messages`：id, conversation_id, sender_id, client_msg_id, type(TEXT/IMAGE), content, created_at；UQ(sender_id, client_msg_id)；索引(conversation_id, id)
 
 **通知与治理**
@@ -279,7 +279,7 @@ MySQL 8，23 张表，utf8mb4。完整字段与关系见 `docs/diagrams/er-diagr
 
 ### 6.9 通知
 
-- 13 类事件：FRIEND_REQUEST、FRIEND_ACCEPTED、TEAM_APPLY、TEAM_APPROVED、TEAM_REJECTED、TEAM_REMOVED、TEAM_DISSOLVED、POST_LIKE、POST_COMMENT、POST_REPLY、POST_FAVORITE、TEAM_LIKE、TEAM_FAVORITE。
+- 14 类事件：FRIEND_REQUEST、FRIEND_ACCEPTED、FRIEND_REJECTED、TEAM_APPLY、TEAM_APPROVED、TEAM_REJECTED、TEAM_REMOVED、TEAM_DISSOLVED、POST_LIKE、POST_COMMENT、POST_REPLY、POST_FAVORITE、TEAM_LIKE、TEAM_FAVORITE。
 - 在线走 WS `NOTIFY` 推送；离线进通知中心；点击通知跳对应页面并置已读；支持全部已读；消息 Tab 红点 = 聊天未读 + 通知未读。
 
 ### 6.10 举报与管理后台
