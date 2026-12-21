@@ -148,7 +148,7 @@ backend/
 
 ### 2.6 提交规范
 
-- Conventional Commits：`feat(backend-auth): ...`、`test(...)`、`docs(...)`、`chore(...)`，一个任务至少一次提交。
+- **提交注释必须使用中文**，采用 Conventional Commits 前缀格式：`<type>(<scope>): <中文描述>`（如 `feat(backend-auth): 实现注册与登录接口`），一个任务至少一次提交。
 - 只 `git add` 明确列出的文件，不提交 `target/`、`uploads/`、`.idea/`、`.dart_tool/`、`build/`。
 - 每个 Phase 结束更新 `docs/superpowers/plans/` 中对应勾选状态（如使用）。
 
