@@ -1,0 +1,25 @@
+# OS & editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.log
+*.iml
+.idea/
+
+# Draw.io backup files
+.$*.drawio.bkp
+*.drawio.bkp
+
+# Android local SDK config
+**/android/local.properties
+
+# Backend (future)
+backend/target/
+backend/uploads/
+uploads/
+
+# Flutter safety net
+**/.dart_tool/
+**/build/
+**/.flutter-plugins-dependencies
