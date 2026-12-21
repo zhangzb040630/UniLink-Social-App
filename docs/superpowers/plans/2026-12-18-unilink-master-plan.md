@@ -224,7 +224,7 @@ backend/
 SELECT p.* FROM posts p
 JOIN users u ON u.id = p.author_id AND u.status = 'ACTIVE'
 WHERE p.deleted = 0
-  AND (p.expires_at IS NULL OR p.expires_at > NOW())
+  AND (p.expires_at IS NULL OR p.expires_at > UTC_TIMESTAMP())
   AND (p.author_id = #{viewerId} OR NOT EXISTS (
       SELECT 1 FROM blocks b
       WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = p.author_id)
@@ -274,7 +274,7 @@ ORDER BY p.created_at DESC, p.id DESC
 - 可见性校验（不可见帖不能评论/查看）；敏感词；`content` 1–500 字；频率 `limit:comment:{uid}:{yyyyMMdd}` 100/天。
 - `rootId == null` → 一级评论：通知动态作者（非本人）POST_COMMENT；`comment_count+1`。
 - `rootId != null` → 必须是一级评论且属于同一帖且未删；`replyToUserId` 缺省=root 作者；若提供，必须是 root 作者或该 root 下某条未删回复的作者；通知 `replyToUserId`（非本人）POST_REPLY；`comment_count+1`。
-- 删除：一级评论逻辑删除 → 同事务把其下回复全部 `deleted=1`，`comment_count -= 1 + 实际删除的回复数`；二级回复删除 → `comment_count -= 1`。重复删除幂等返回成功。
+- 删除：一级评论逻辑删除 → 同事务使用条件更新（`WHERE id=? AND deleted=0` 与 `WHERE root_id=? AND deleted=0`），按**实际受影响行数**扣减 `comment_count -= 1 + 实际删除的回复数`；二级回复删除同理（仅受影响行数为 1 时 `comment_count -= 1`）。重复删除幂等返回成功。
 - 评论列表过滤 `deleted=0` 且排除作者被封禁/与 viewer 拉黑的评论。
 
 **验收**：`CommentFlowIT` 覆盖二级回复归属校验、通知对象（作者/被回复者/本人不通知）、删除级联与计数。提交 `feat(post): two-level comments`。
@@ -362,7 +362,7 @@ ORDER BY p.created_at DESC, p.id DESC
 
 **创建校验：** 标题 1–30 字必填；描述 ≤500；封面 URL 以 `/uploads/` 开头；时间/地点选填（地点 ≤100）；`visibility`、`join_type` 枚举；APPROVAL → `joinQuestion` 1–100 字必填；PASSWORD → `password` 6–20 位，存 BCrypt；`maxMembers` 空=不限，否则 2–500；敏感词（标题/描述/公告）；事务：insert teams + insert team_members(leader) + `conversationService.ensureTeam` + `addMember(leader)`。
 **编辑：** 仅队长；同创建校验；`maxMembers != null && maxMembers < 当前成员数` → 400 `MAX_MEMBERS_TOO_SMALL`；修改 `join_type` 需要重新提供对应 password/joinQuestion（否则清空旧值）。
-**列表/搜索可见性：** `status='ACTIVE'`；隐藏规则 `event_time IS NOT NULL AND event_time < NOW() - INTERVAL 3 DAY`；可见 = PUBLIC 所有人 ∪ PRIVATE 且 (leader=me ∪ leader 是我好友) ∪ 我已加入的（`team_members` 含我）；`ended = event_time IS NOT NULL AND event_time < NOW()`；排序 `created_at DESC`；每页 20。卡片 `TeamCard{id,title,coverUrl,leader(UserCard),memberCount,maxMembers,eventTime,location,visibility,joinType,ended,likeCount,favoriteCount,liked,favorited,myRole}`。
+**列表/搜索可见性：** `status='ACTIVE'`；隐藏规则 `event_time IS NOT NULL AND event_time < UTC_TIMESTAMP() - INTERVAL 3 DAY`；可见 = PUBLIC 所有人 ∪ PRIVATE 且 (leader=me ∪ leader 是我好友) ∪ 我已加入的（`team_members` 含我）；`ended = event_time IS NOT NULL AND event_time < UTC_TIMESTAMP()`；排序 `created_at DESC`；每页 20。卡片 `TeamCard{id,title,coverUrl,leader(UserCard),memberCount,maxMembers,eventTime,location,visibility,joinType,ended,likeCount,favoriteCount,liked,favorited,myRole}`。
 **详情 `TeamDetail`：** 卡片全量 + `description` + `announcement` + `members[]`(UserCard + role) + `myRole` ∈ NONE/PENDING/MEMBER/LEADER + `pendingRequestCount`(仅队长) + `dissolved` 标记。权限：不存在/已解散 → 404 TEAM_NOT_FOUND；PRIVATE 且非队长/非好友/非成员 → 403 PRIVATE_FORBIDDEN。已解散队伍仅原成员可查看详情（群聊历史入口），其他 404。
 **我的队伍：** `created` = 我当队长的全部 ACTIVE；`joined` = 我作为 MEMBER 加入的 ACTIVE。
 
@@ -424,7 +424,7 @@ ORDER BY p.created_at DESC, p.id DESC
 3. 群聊：队伍 ACTIVE 否则 TEAM_CHAT_READONLY；`content.strip().length() ∈ [1,1000]`。
 4. 频率 `limit:ws-msg:{uid}` 30/10s。
 5. 幂等：先查 `messages(sender_id, client_msg_id)` 存在则直接返回；插入捕获唯一键冲突再查返回。
-6. 事务内：insert messages → `UPDATE conversations SET last_message_at=NOW() WHERE id=?` → 非好友私聊 `UPDATE conversation_members SET stranger_msg_count=stranger_msg_count+1 WHERE conversation_id=? AND user_id=?`。返回 `MessageDto{id, conversationId, senderId, type, content, clientMsgId, createdAt}`。
+6. 事务内：insert messages → `UPDATE conversations SET last_message_at=UTC_TIMESTAMP() WHERE id=?` → 非好友私聊 `UPDATE conversation_members SET stranger_msg_count=stranger_msg_count+1 WHERE conversation_id=? AND user_id=?`。返回 `MessageDto{id, conversationId, senderId, type, content, clientMsgId, createdAt}`。
 
 **验收**：`ChatFlowIT`（陌生人私聊：文字 30 字内 3 条成功、第 4 条 50001；31 字 50002；图片 50003；成为好友后可发图与 1000 字；未读与已读；群聊新成员只看到 `id > history_from_message_id` 的消息；非成员 403/404；拉黑后发送失败）。提交 `feat(chat): messages, stranger quota and unread`。
 
@@ -434,7 +434,7 @@ ORDER BY p.created_at DESC, p.id DESC
 
 **要点：**
 - `WebSocketConfig implements WebSocketConfigurer`：`registry.addHandler(handler, "/ws").addInterceptors(authHandshakeInterceptor).setAllowedOriginPatterns("*")`；`@EnableWebSocket`。
-- `AuthHandshakeInterceptor.beforeHandshake`：取 query `token` → `SessionService.validate` → 有效把 `userId` 放入 attributes 返回 true，否则 false（拒绝握手）。Security 白名单 `/ws/**`。
+- `AuthHandshakeInterceptor.beforeHandshake`：取 query `token` → `SessionService.validate` 且校验用户 `ACTIVE`、`onboarding_done=1` → 有效把 `userId` 放入 attributes 返回 true，否则 false（拒绝握手）。Security 白名单 `/ws/**`。
 - `WsSessionRegistry`：`ConcurrentHashMap<Long, Set<WebSocketSession>>`；连接时加入并 `SADD ws:online:{userId}` + `EXPIRE 90s`（heartbeat 续期）；断开时移除，无连接时 `DEL`；`boolean isOnline(userId)`；`sendToUser(userId, payload)` 序列化 JSON 逐个会话发送（线程安全同步发送）。
 - `UniWebSocketHandler.handleTextMessage`：解析 `{type, ...}`：`PING`→回 `{"type":"PONG"}`；`CHAT_SEND{clientMsgId, conversationId, type, content}`→ 调 `MessageService.send` → 成功回发送者 `CHAT_ACK{clientMsgId, messageId, createdAt}`，再对 `conversationService.memberIds` 中在线用户（含发送者其他设备）推 `CHAT_MSG{message}`；`READ{conversationId,lastReadMessageId}`→ 调 read 服务。异常统一回 `ERROR{code,message}`。
 - 心跳超时：`@Scheduled(fixedDelay=30000)` 清理 `lastActive` 超 60s 的会话（`WebSocketSession.close()`）。
@@ -525,7 +525,7 @@ reason: 共同标签 ≥1 → "你们都喜欢 {共同标签前2个，顿号分�
 | GET | `/api/admin/tags?onlyCustom=true` | 自定义标签列表（含使用人数） |
 | DELETE | `/api/admin/tags/{id}` | 删除自定义标签（`is_preset=1` → 400；同时删 `user_tags` 关联） |
 
-**举报处理规则（事务）：** 仅 PENDING 可处理（否则 `REPORT_NOT_PENDING`）；`DISMISS` → status=DISMISSED；`DELETE_CONTENT` → 目标为 POST（逻辑删，含评论一并不可见）/COMMENT（按评论删除规则）/USER（封禁）/TEAM（解散），status=HANDLED；`BAN_USER` → 封禁目标用户或内容作者，HANDLED；`DISSOLVE_TEAM` → 解散目标队伍，HANDLED；记录 `handler_id/handle_action/handled_at`。
+**举报处理规则（事务）：** 仅 PENDING 可处理（否则 `REPORT_NOT_PENDING`）；校验 `(targetType, action)` 合法组合（如对 `POST` 传 `DISSOLVE_TEAM` 返回 400 `BAD_REQUEST`）；`DISMISS` → status=DISMISSED；`DELETE_CONTENT` → 目标为 POST（逻辑删，含评论一并不可见）/COMMENT（按评论删除规则）/USER（封禁）/TEAM（解散），status=HANDLED；`BAN_USER` → 封禁目标用户或内容作者，HANDLED；`DISSOLVE_TEAM` → 解散目标队伍，HANDLED；记录 `handler_id/handle_action/handled_at`。
 
 **验收**：`ReportAdminIT`（重复举报 409；越权访问 admin 接口 403；处理举报四种动作；封禁联动踢会话 + 解散队伍；解封；下架动态；删除标签级联）。提交 `feat(admin): moderation and admin APIs`。
 
@@ -549,7 +549,7 @@ reason: 共同标签 ≥1 → "你们都喜欢 {共同标签前2个，顿号分�
 - `features/auth/`：`auth_repository.dart`（register/login/logout/me）、`session_controller.dart`（Riverpod `AsyncNotifier<AuthState>`：`unknown / unauthenticated / needsOnboarding(user) / authenticated(user)`）。
 - 启动页：读 token → 调 `/api/auth/me` → 按状态跳转 `/plaza`、`/onboarding`、`/login`。
 - 登录页/注册页：调真实接口，错误 message 直接展示（含锁定提示）；注册成功 → `/onboarding-flow` 或 `/onboarding`。
-- 引导页：`GET /api/tags` 拉标签库渲染；`POST /api/users/me/onboarding{tagIds, customTags, currentStatus}`；成功后刷新会话 → `/plaza`。
+- 引导页：`GET /api/tags` 拉标签库渲染；`PUT /api/users/me/onboarding{tagIds, customTags, currentStatus}`；成功后刷新会话 → `/plaza`。
 - 退出登录：`POST /api/auth/logout` → 清本地 → `/login`。
 
 ### Task 6.3 我的/资料/设置接入
@@ -608,7 +608,7 @@ reason: 共同标签 ≥1 → "你们都喜欢 {共同标签前2个，顿号分�
 3. **Flutter 不在 PATH**：一律用 `C:\Flutter\bin\flutter.bat`（Git Bash 中 `/c/Flutter/bin/flutter.bat`）。
 4. **原 UI 路由基于 `MaterialApp.routes`**：新增页面跳转沿用 `Navigator.pushNamed`，不要引入 go_router（spec §8 决定）。
 5. **管理后台沿用 Flutter Web**：不实现 Thymeleaf 页面（spec §4.7 修订）。
-6. **时间字段**：全部 `LocalDateTime` 按 UTC 处理，测试中构造过期数据用相对 `LocalDateTime.now(ZoneOffset.UTC)`。
+6. **时间字段**：全部 `LocalDateTime` 按 UTC 处理（`LocalDateTime.now(ZoneOffset.UTC)`），JDBC URL 强制 `connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`，SQL 中统一用 `UTC_TIMESTAMP()` 或 Java 传入 UTC 参数（禁用 `NOW()`）；测试中构造过期数据用相对 `LocalDateTime.now(ZoneOffset.UTC)`。
 7. **并发容量**：加入队伍用 Redis 分布式锁 + DB 事务；锁不可用（Redis 异常）时直接报错而非放行。
 8. **Redis 键前缀**统一：`session:`、`user:sessions:`、`ws:online:`、`rec:`、`login:fail:`、`limit:`、`lock:team:`、`feed:posts:`。
 9. **通知类型数量**：14 类（已修订 spec/图表，新增 FRIEND_REJECTED）。

@@ -313,7 +313,7 @@ server:
 
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/unilink?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    url: jdbc:mysql://localhost:3306/unilink?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
     username: unilink
     password: unilink123
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -342,13 +342,13 @@ mybatis-plus:
 
 unilink:
   jwt:
-    secret: unilink-dev-secret-please-change-in-production-0123456789
+    secret: ${JWT_SECRET:unilink-dev-secret-please-change-in-production-0123456789}
     expire-hours: 168
   upload:
     dir: uploads
   admin:
-    username: admin
-    password: Admin@123456
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:Admin@123456}
 
 springdoc:
   swagger-ui:
@@ -2165,9 +2165,11 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -2194,6 +2196,7 @@ public class AuthService {
         this.redis = redis;
     }
 
+    @Transactional
     public AuthResponse register(RegisterRequest req) {
         String email = normalizeEmail(req.email());
         if (userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, req.username())) > 0) {
@@ -2249,7 +2252,7 @@ public class AuthService {
             throw new BusinessException(ErrorCode.ACCOUNT_BANNED);
         }
         redis.delete(failKey);
-        user.setLastActiveAt(LocalDateTime.now());
+        user.setLastActiveAt(LocalDateTime.now(ZoneOffset.UTC));
         userMapper.updateById(user);
         SessionService.IssuedToken issued = sessionService.create(user.getId(), user.getRole());
         return new AuthResponse(issued.token(), userService.buildMe(user));
@@ -2516,6 +2519,9 @@ class OnboardingGateIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/tags").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+        mockMvc.perform(get("/api/tags/1/users").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(40301));
     }
 }
 ```
@@ -2550,8 +2556,10 @@ import java.util.Set;
 public class OnboardingGateFilter extends OncePerRequestFilter {
 
     private static final List<String> ALLOW_PREFIXES = List.of(
-            "/api/auth/", "/api/tags", "/api/files/", "/uploads/", "/ws/");
+            "/api/auth/", "/api/files/", "/uploads/");
     private static final Set<String> ALLOW_EXACT = Set.of(
+            "/api/tags",
+            "/api/tags/custom",
             "/api/users/me",
             "/api/users/me/profile",
             "/api/users/me/onboarding",
@@ -3265,6 +3273,10 @@ public class UserService {
     }
 
     private List<Long> resolveTagIds(Long userId, List<Long> tagIds, List<String> customTags) {
+        int rawCount = (tagIds == null ? 0 : tagIds.size()) + (customTags == null ? 0 : customTags.size());
+        if (rawCount > 30) {
+            throw new BusinessException(ErrorCode.TAG_COUNT_INVALID, "一次提交的标签过多");
+        }
         LinkedHashSet<Long> ids = new LinkedHashSet<>();
         if (tagIds != null) {
             for (Long id : tagIds) {
@@ -3568,7 +3580,12 @@ public class LocalFileStorageService implements FileStorageService {
 
     private static final Set<String> ALLOWED_TYPES = Set.of(
             "image/jpeg", "image/png", "image/webp", "image/gif");
-    private static final Map<String, String> EXT_BY_TYPE = Map.of(
+    private static final Map<String, Set<String>> EXTS_BY_TYPE = Map.of(
+            "image/jpeg", Set.of("jpg", "jpeg"),
+            "image/png", Set.of("png"),
+            "image/webp", Set.of("webp"),
+            "image/gif", Set.of("gif"));
+    private static final Map<String, String> CANONICAL_EXT = Map.of(
             "image/jpeg", "jpg", "image/png", "png", "image/webp", "webp", "image/gif", "gif");
     private static final Set<String> ALLOWED_SCENES = Set.of(
             "avatar", "post", "team-cover", "chat", "misc");
@@ -3599,10 +3616,13 @@ public class LocalFileStorageService implements FileStorageService {
         String original = file.getOriginalFilename();
         String ext = original == null || !original.contains(".")
                 ? "" : original.substring(original.lastIndexOf('.') + 1).toLowerCase();
-        if (!ext.equals(EXT_BY_TYPE.get(type))) {
+        if (!EXTS_BY_TYPE.get(type).contains(ext)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "文件扩展名与类型不匹配");
         }
-        String stored = UUID.randomUUID().toString().replace("-", "") + "." + ext;
+        if (!matchesMagicBytes(file, type)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "文件内容与图片类型不匹配");
+        }
+        String stored = UUID.randomUUID().toString().replace("-", "") + "." + CANONICAL_EXT.get(type);
         try {
             Path dir = root.resolve(s).normalize();
             Files.createDirectories(dir);
@@ -3615,6 +3635,28 @@ public class LocalFileStorageService implements FileStorageService {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "图片保存失败");
         }
         return "/uploads/" + s + "/" + stored;
+    }
+
+    private boolean matchesMagicBytes(MultipartFile file, String contentType) {
+        try (var in = file.getInputStream()) {
+            byte[] header = in.readNBytes(12);
+            return switch (contentType) {
+                case "image/jpeg" -> header.length >= 3
+                        && (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8 && (header[2] & 0xFF) == 0xFF;
+                case "image/png" -> header.length >= 8
+                        && (header[0] & 0xFF) == 0x89 && header[1] == 'P' && header[2] == 'N' && header[3] == 'G'
+                        && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A;
+                case "image/gif" -> header.length >= 6
+                        && header[0] == 'G' && header[1] == 'I' && header[2] == 'F' && header[3] == '8'
+                        && (header[4] == '7' || header[4] == '9') && header[5] == 'a';
+                case "image/webp" -> header.length >= 12
+                        && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
+                        && header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P';
+                default -> false;
+            };
+        } catch (IOException e) {
+            return false;
+        }
     }
 }
 ```
@@ -3831,17 +3873,21 @@ package com.unilink.config;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.unilink.user.entity.User;
+import com.unilink.user.entity.UserProfile;
 import com.unilink.user.mapper.UserMapper;
+import com.unilink.user.mapper.UserProfileMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class AdminInitializer implements ApplicationRunner {
 
     private final UserMapper userMapper;
+    private final UserProfileMapper userProfileMapper;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${unilink.admin.username:admin}")
@@ -3850,12 +3896,15 @@ public class AdminInitializer implements ApplicationRunner {
     @Value("${unilink.admin.password:Admin@123456}")
     private String adminPassword;
 
-    public AdminInitializer(UserMapper userMapper, PasswordEncoder passwordEncoder) {
+    public AdminInitializer(UserMapper userMapper, UserProfileMapper userProfileMapper,
+                            PasswordEncoder passwordEncoder) {
         this.userMapper = userMapper;
+        this.userProfileMapper = userProfileMapper;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
+    @Transactional
     public void run(ApplicationArguments args) {
         Long count = userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getRole, "ADMIN"));
         if (count != null && count > 0) {
@@ -3869,6 +3918,12 @@ public class AdminInitializer implements ApplicationRunner {
         admin.setStatus("ACTIVE");
         admin.setOnboardingDone(true);
         userMapper.insert(admin);
+
+        UserProfile profile = new UserProfile();
+        profile.setUserId(admin.getId());
+        profile.setNickname("管理员");
+        profile.setGender("UNKNOWN");
+        userProfileMapper.insert(profile);
     }
 }
 ```
