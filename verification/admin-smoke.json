@@ -1,0 +1,70 @@
+﻿{
+    "base":  "http://127.0.0.1:7367",
+    "total":  7,
+    "ok":  7,
+    "failed":  [
+
+               ],
+    "errorCount":  0,
+    "errors":  [
+
+               ],
+    "results":  [
+                    {
+                        "route":  "/",
+                        "loaded":  true,
+                        "ms":  7806,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "route":  "login",
+                        "loaded":  true,
+                        "ms":  5830,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "route":  "reports",
+                        "loaded":  true,
+                        "ms":  7817,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "route":  "users",
+                        "loaded":  true,
+                        "ms":  6645,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "route":  "posts",
+                        "loaded":  true,
+                        "ms":  6491,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "route":  "teams",
+                        "loaded":  true,
+                        "ms":  6634,
+                        "errors":  [
+
+                                   ]
+                    },
+                    {
+                        "route":  "tags",
+                        "loaded":  true,
+                        "ms":  6775,
+                        "errors":  [
+
+                                   ]
+                    }
+                ]
+}

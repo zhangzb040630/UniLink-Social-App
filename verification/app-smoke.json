@@ -1,0 +1,226 @@
+{
+  "base": "http://127.0.0.1:7357",
+  "total": 36,
+  "ok": 36,
+  "failed": [],
+  "errorCount": 0,
+  "errors": [],
+  "results": [
+    {
+      "route": "splash",
+      "loaded": true,
+      "ms": 18340,
+      "errors": []
+    },
+    {
+      "route": "login",
+      "loaded": true,
+      "ms": 14175,
+      "errors": []
+    },
+    {
+      "route": "register",
+      "loaded": true,
+      "ms": 11008,
+      "errors": []
+    },
+    {
+      "route": "onboarding-flow",
+      "loaded": true,
+      "ms": 9570,
+      "errors": []
+    },
+    {
+      "route": "onboarding",
+      "loaded": true,
+      "ms": 9416,
+      "errors": []
+    },
+    {
+      "route": "plaza",
+      "loaded": true,
+      "ms": 10300,
+      "errors": []
+    },
+    {
+      "route": "recommend",
+      "loaded": true,
+      "ms": 9082,
+      "errors": []
+    },
+    {
+      "route": "teams",
+      "loaded": true,
+      "ms": 9525,
+      "errors": []
+    },
+    {
+      "route": "messages",
+      "loaded": true,
+      "ms": 9357,
+      "errors": []
+    },
+    {
+      "route": "me",
+      "loaded": true,
+      "ms": 9838,
+      "errors": []
+    },
+    {
+      "route": "profile",
+      "loaded": true,
+      "ms": 9220,
+      "errors": []
+    },
+    {
+      "route": "team-detail",
+      "loaded": true,
+      "ms": 9167,
+      "errors": []
+    },
+    {
+      "route": "chat",
+      "loaded": true,
+      "ms": 8930,
+      "errors": []
+    },
+    {
+      "route": "group-chat",
+      "loaded": true,
+      "ms": 9440,
+      "errors": []
+    },
+    {
+      "route": "publish",
+      "loaded": true,
+      "ms": 9219,
+      "errors": []
+    },
+    {
+      "route": "post-detail",
+      "loaded": true,
+      "ms": 8686,
+      "errors": []
+    },
+    {
+      "route": "settings",
+      "loaded": true,
+      "ms": 10121,
+      "errors": []
+    },
+    {
+      "route": "search",
+      "loaded": true,
+      "ms": 9757,
+      "errors": []
+    },
+    {
+      "route": "create-team",
+      "loaded": true,
+      "ms": 8815,
+      "errors": []
+    },
+    {
+      "route": "edit-profile",
+      "loaded": true,
+      "ms": 8798,
+      "errors": []
+    },
+    {
+      "route": "my-posts",
+      "loaded": true,
+      "ms": 8823,
+      "errors": []
+    },
+    {
+      "route": "my-likes",
+      "loaded": true,
+      "ms": 9311,
+      "errors": []
+    },
+    {
+      "route": "my-favorites",
+      "loaded": true,
+      "ms": 9392,
+      "errors": []
+    },
+    {
+      "route": "friends",
+      "loaded": true,
+      "ms": 9447,
+      "errors": []
+    },
+    {
+      "route": "friend-requests",
+      "loaded": true,
+      "ms": 8804,
+      "errors": []
+    },
+    {
+      "route": "blacklist",
+      "loaded": true,
+      "ms": 8476,
+      "errors": []
+    },
+    {
+      "route": "report",
+      "loaded": true,
+      "ms": 8596,
+      "errors": []
+    },
+    {
+      "route": "change-password",
+      "loaded": true,
+      "ms": 8562,
+      "errors": []
+    },
+    {
+      "route": "my-teams",
+      "loaded": true,
+      "ms": 9153,
+      "errors": []
+    },
+    {
+      "route": "team-approvals",
+      "loaded": true,
+      "ms": 8822,
+      "errors": []
+    },
+    {
+      "route": "friend-picker",
+      "loaded": true,
+      "ms": 8879,
+      "errors": []
+    },
+    {
+      "route": "tag-users",
+      "loaded": true,
+      "ms": 8985,
+      "errors": []
+    },
+    {
+      "route": "image-viewer",
+      "loaded": true,
+      "ms": 9218,
+      "errors": []
+    },
+    {
+      "route": "join-answer",
+      "loaded": true,
+      "ms": 9004,
+      "errors": []
+    },
+    {
+      "route": "join-password",
+      "loaded": true,
+      "ms": 9140,
+      "errors": []
+    },
+    {
+      "route": "edit-team",
+      "loaded": true,
+      "ms": 9059,
+      "errors": []
+    }
+  ]
+}
