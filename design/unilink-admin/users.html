@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="web 1440x900">
+  <title>用户管理 · UniLink 管理后台</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body data-page="admin-users">
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="管理后台导航">
+      <a class="side-brand" href="index.html" aria-label="UniLink 管理后台概览">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#17223B"/><path d="M10 9.5V17c0 4.2 2.5 6.3 6 6.3s6-2.1 6-6.3V9.5" fill="none" stroke="#F8F4EA" stroke-width="3" stroke-linecap="round"/><circle cx="23.4" cy="9.4" r="2.6" fill="#FFD34E"/></svg>
+        <div><strong>UniLink</strong><span>日光会客厅 · 管理后台</span></div>
+      </a>
+      <p class="side-kicker">照看会客厅</p>
+      <nav class="side-nav">
+        <a href="index.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-layout-grid-outline"></use></svg>概览</a>
+        <a href="reports.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg>举报管理<span class="nav-badge">3</span></a>
+        <a class="is-active" href="users.html" aria-current="page"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg>用户管理</a>
+        <a href="posts.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg>动态管理</a>
+        <a href="teams.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg>队伍管理</a>
+        <a href="tags.html"><span class="nav-glyph" aria-hidden="true">#</span>标签管理</a>
+      </nav>
+      <div class="side-foot">
+        <div class="side-note">
+          <span>值班便签</span>
+          <p>慢慢处理，也是在照看会客厅。</p>
+          <small>今天也请留意每一条求助。</small>
+        </div>
+        <div class="side-admin">
+          <span class="avatar-dot" aria-hidden="true">光</span>
+          <div><strong>小光</strong><small>平台管理员</small></div>
+          <a class="side-logout" href="login.html" aria-label="退出管理后台"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="icons.svg#ic-tabler-logout-outline"></use></svg></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs"><span>管理后台</span><svg class="icon" width="14" height="14" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg><strong>用户管理</strong></div>
+        <div class="topbar-right"><span class="topbar-date">2026 年 12 月 17 日 · 周四</span><span class="env-badge">演示环境</span></div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <p class="page-eyebrow">PEOPLE · 让每一次相遇都安心</p>
+            <h1 class="page-title">用户管理</h1>
+            <p class="page-sub">找到一个人，再决定要不要请他暂时离开会客厅。封禁与解封都会即时生效。</p>
+          </div>
+        </div>
+
+        <section class="panel list-panel" aria-label="用户列表">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="search-field">
+                <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-search-outline"></use></svg>
+                <input type="search" data-admin-search placeholder="搜用户名、昵称或手机号" aria-label="搜索用户">
+              </div>
+            </div>
+            <div class="toolbar-right"><span class="toolbar-note">共 2,486 位用户 · 列表展示最近活跃的 <strong data-search-count>7</strong> 位</span></div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="table" id="users-table">
+              <thead>
+                <tr>
+                  <th>用户编号</th>
+                  <th>用户</th>
+                  <th>手机号</th>
+                  <th>状态</th>
+                  <th>注册时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-search-row data-user-id="U-0102" data-user-state="banned">
+                  <td><span class="mono">U-0102</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">山</span><div class="cell-copy"><strong data-user-nickname>远山</strong><span class="subtle">yuanshan · 男 · 32</span></div></div></td>
+                  <td><span class="mono">139****0663</span></td>
+                  <td><span class="status is-bad" data-user-status>已封禁</span></td>
+                  <td><span class="mono">2026-11-28</span></td>
+                  <td><div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="用户详情页会在完整版本里展开。">查看</button><button class="btn btn-soft btn-sm" type="button" data-user-action data-admin-unban>解封</button></div></td>
+                </tr>
+                <tr data-search-row data-user-id="U-0087" data-user-state="active">
+                  <td><span class="mono">U-0087</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar" aria-hidden="true">野</span><div class="cell-copy"><strong data-user-nickname>陈野</strong><span class="subtle">chenye · 男 · 24</span></div></div></td>
+                  <td><span class="mono">138****2401</span></td>
+                  <td><span class="status is-ok" data-user-status>正常</span></td>
+                  <td><span class="mono">2026-09-12</span></td>
+                  <td><div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="用户详情页会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-user-action data-confirm-action="user-ban" data-target-id="U-0087" data-confirm-eyebrow="用户管理 / 封禁" data-confirm-title="封禁 陈野？" data-confirm-sub="封禁后，该用户会立即下线，TA 带队的队伍将被解散，无法继续互动。" data-confirm-label="确认封禁">封禁</button></div></td>
+                </tr>
+                <tr data-search-row data-user-id="U-0041" data-user-state="active">
+                  <td><span class="mono">U-0041</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-coral" aria-hidden="true">周</span><div class="cell-copy"><strong data-user-nickname>周姨</strong><span class="subtle">zhouyi · 女 · 58</span></div></div></td>
+                  <td><span class="mono">137****1180</span></td>
+                  <td><span class="status is-ok" data-user-status>正常</span></td>
+                  <td><span class="mono">2026-10-02</span></td>
+                  <td><div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="用户详情页会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-user-action data-confirm-action="user-ban" data-target-id="U-0041" data-confirm-eyebrow="用户管理 / 封禁" data-confirm-title="封禁 周姨？" data-confirm-sub="封禁后，该用户会立即下线，TA 带队的队伍将被解散，无法继续互动。" data-confirm-label="确认封禁">封禁</button></div></td>
+                </tr>
+                <tr data-search-row data-user-id="U-0106" data-user-state="active">
+                  <td><span class="mono">U-0106</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-sage" aria-hidden="true">禾</span><div class="cell-copy"><strong data-user-nickname>阿禾</strong><span class="subtle">ahe · 女 · 25</span></div></div></td>
+                  <td><span class="mono">186****0314</span></td>
+                  <td><span class="status is-ok" data-user-status>正常</span></td>
+                  <td><span class="mono">2026-11-03</span></td>
+                  <td><div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="用户详情页会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-user-action data-confirm-action="user-ban" data-target-id="U-0106" data-confirm-eyebrow="用户管理 / 封禁" data-confirm-title="封禁 阿禾？" data-confirm-sub="封禁后，该用户会立即下线，TA 带队的队伍将被解散，无法继续互动。" data-confirm-label="确认封禁">封禁</button></div></td>
+                </tr>
+                <tr data-search-row data-user-id="U-0075" data-user-state="active">
+                  <td><span class="mono">U-0075</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">哲</span><div class="cell-copy"><strong data-user-nickname>阿哲</strong><span class="subtle">azhe · 男 · 27</span></div></div></td>
+                  <td><span class="mono">135****8820</span></td>
+                  <td><span class="status is-ok" data-user-status>正常</span></td>
+                  <td><span class="mono">2026-08-21</span></td>
+                  <td><div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="用户详情页会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-user-action data-confirm-action="user-ban" data-target-id="U-0075" data-confirm-eyebrow="用户管理 / 封禁" data-confirm-title="封禁 阿哲？" data-confirm-sub="封禁后，该用户会立即下线，TA 带队的队伍将被解散，无法继续互动。" data-confirm-label="确认封禁">封禁</button></div></td>
+                </tr>
+                <tr data-search-row data-user-id="U-0088" data-user-state="active">
+                  <td><span class="mono">U-0088</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-sage" aria-hidden="true">满</span><div class="cell-copy"><strong data-user-nickname>小满</strong><span class="subtle">xiaoman · 女 · 19</span></div></div></td>
+                  <td><span class="mono">150****0908</span></td>
+                  <td><span class="status is-ok" data-user-status>正常</span></td>
+                  <td><span class="mono">2026-09-01</span></td>
+                  <td><div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="用户详情页会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-user-action data-confirm-action="user-ban" data-target-id="U-0088" data-confirm-eyebrow="用户管理 / 封禁" data-confirm-title="封禁 小满？" data-confirm-sub="封禁后，该用户会立即下线，TA 带队的队伍将被解散，无法继续互动。" data-confirm-label="确认封禁">封禁</button></div></td>
+                </tr>
+                <tr data-search-row data-user-id="U-0032" data-user-state="active">
+                  <td><span class="mono">U-0032</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-teal" aria-hidden="true">程</span><div class="cell-copy"><strong data-user-nickname>老程</strong><span class="subtle">laocheng · 男 · 60</span></div></div></td>
+                  <td><span class="mono">133****5527</span></td>
+                  <td><span class="status is-ok" data-user-status>正常</span></td>
+                  <td><span class="mono">2026-07-19</span></td>
+                  <td><div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="用户详情页会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-user-action data-confirm-action="user-ban" data-target-id="U-0032" data-confirm-eyebrow="用户管理 / 封禁" data-confirm-title="封禁 老程？" data-confirm-sub="封禁后，该用户会立即下线，TA 带队的队伍将被解散，无法继续互动。" data-confirm-label="确认封禁">封禁</button></div></td>
+                </tr>
+
+                <tr class="table-empty" data-search-empty hidden>
+                  <td colspan="6"><div class="empty-inline"><strong>没有找到这位用户</strong>换个昵称、用户名或手机号试试。</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-foot">
+            <span>共 2,486 位用户 · 当前显示 <strong data-search-count>7</strong> 位</span>
+            <span>封禁后，账号会立即下线</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="admin-dialog" id="action-dialog" aria-labelledby="action-title">
+    <div class="dialog-head">
+      <div>
+        <p class="dialog-eyebrow" id="action-eyebrow">请确认</p>
+        <h2 class="dialog-title" id="action-title">确认操作</h2>
+        <p class="dialog-sub" id="action-sub">这个操作完成后会立即生效。</p>
+      </div>
+      <button class="dialog-close" type="button" data-dialog-close aria-label="关闭确认"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg></button>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-secondary" type="button" data-dialog-close>先不处理</button>
+      <button class="btn btn-danger" type="button" id="action-confirm" data-action-confirm>确认</button>
+    </div>
+  </dialog>
+</body>
+</html>

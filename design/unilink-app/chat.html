@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>陈野 · 私聊 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="chat.css">
+  <script src="app.js"></script>
+</head>
+<body data-page="chat">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <header class="chat-topbar">
+      <a class="icon-btn" href="messages.html" aria-label="返回消息">
+        <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+      </a>
+      <div class="chat-person">
+        <span class="avatar sun" aria-hidden="true">野</span>
+        <div class="chat-person-copy">
+          <strong>陈野</strong>
+          <span class="person-sub">陌生人 · 刚刚在线</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="chat-stage">
+      <div class="chat-banner" data-quota-banner>
+        <div class="chat-banner-row">
+          <span class="banner-icon" aria-hidden="true">
+            <svg class="icon" width="18" height="18" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-check-outline"></use></svg>
+          </span>
+          <div class="grow">
+            <strong>还不是好友</strong>
+            <p class="banner-copy" data-quota-text>你还能发 2 条，每条不超过 30 字</p>
+          </div>
+          <button class="btn btn-sun" type="button" data-open-friend data-name="陈野" data-friend-for="陈野">加为好友</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" data-chat-messages aria-label="与陈野的聊天记录">
+        <div class="msg-date">今天 19:38</div>
+        <div class="msg-row them">
+          <span class="avatar sun" aria-hidden="true">野</span>
+          <div class="msg-stack"><div class="bubble them">嗨，看到你也想夜跑。今晚西湖边一起吗？</div></div>
+        </div>
+        <div class="msg-row me">
+          <div class="msg-stack"><div class="bubble me">好呀，我零基础，会不会跟不上？</div></div>
+        </div>
+        <div class="msg-row them">
+          <span class="avatar sun" aria-hidden="true">野</span>
+          <div class="msg-stack"><div class="bubble them">不会，我压着最慢的配速。断桥 19:00 见？</div></div>
+        </div>
+      </div>
+    </div>
+
+    <form class="chat-compose" data-chat-form data-limited data-remaining="2">
+      <input class="input chat-input" type="text" data-chat-input maxlength="30" autocomplete="off" placeholder="说句简单的开场白…" aria-label="消息内容">
+      <button class="chat-send" type="submit" aria-label="发送消息" disabled>
+        <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-send-outline"></use></svg>
+      </button>
+    </form>
+    <div class="home-bar" aria-hidden="true"></div>
+
+    <div class="sheet-layer" id="friend-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭好友申请"></button>
+      <form class="sheet" id="friend-form">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">和 <span id="friend-name">陈野</span> 打个招呼</h2>
+            <p class="sheet-sub">写一句想认识的理由，不写也可以。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="friend-message">验证语 <span class="muted">· 选填，最多 100 字</span></label>
+          <textarea class="textarea" id="friend-message" maxlength="100" placeholder="比如：今晚想一起慢跑，零基础，会努力跟上。"></textarea>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" type="button" data-sheet-close>再想想</button>
+          <button class="btn btn-primary" type="submit">发送申请</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

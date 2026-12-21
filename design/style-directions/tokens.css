@@ -1,0 +1,14 @@
+/* UniLink — 风格提案样张的字体与基础变量 */
+/* dsh-fonts: noto-sans-sc noto-serif-sc smiley-sans outfit | 设计台字体库（SIL OFL 1.1，免费可商用），文件在 dsh-fonts/。这段由设计台管，别手改 */
+@font-face { font-family: "Noto Sans SC"; src: url("dsh-fonts/noto-sans-sc.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Noto Serif SC"; src: url("dsh-fonts/noto-serif-sc.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Smiley Sans"; src: url("dsh-fonts/smiley-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("dsh-fonts/outfit.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* /dsh-fonts */
+
+:root {
+  --font-cn-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-cn-serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --font-cn-display: "Smiley Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-latin-round: "Outfit", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}

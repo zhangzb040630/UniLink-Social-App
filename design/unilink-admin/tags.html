@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="web 1440x900">
+  <title>标签管理 · UniLink 管理后台</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body data-page="admin-tags">
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="管理后台导航">
+      <a class="side-brand" href="index.html" aria-label="UniLink 管理后台概览">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#17223B"/><path d="M10 9.5V17c0 4.2 2.5 6.3 6 6.3s6-2.1 6-6.3V9.5" fill="none" stroke="#F8F4EA" stroke-width="3" stroke-linecap="round"/><circle cx="23.4" cy="9.4" r="2.6" fill="#FFD34E"/></svg>
+        <div><strong>UniLink</strong><span>日光会客厅 · 管理后台</span></div>
+      </a>
+      <p class="side-kicker">照看会客厅</p>
+      <nav class="side-nav">
+        <a href="index.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-layout-grid-outline"></use></svg>概览</a>
+        <a href="reports.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg>举报管理<span class="nav-badge">3</span></a>
+        <a href="users.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg>用户管理</a>
+        <a href="posts.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg>动态管理</a>
+        <a href="teams.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg>队伍管理</a>
+        <a class="is-active" href="tags.html" aria-current="page"><span class="nav-glyph" aria-hidden="true">#</span>标签管理</a>
+      </nav>
+      <div class="side-foot">
+        <div class="side-note">
+          <span>值班便签</span>
+          <p>慢慢处理，也是在照看会客厅。</p>
+          <small>今天也请留意每一条求助。</small>
+        </div>
+        <div class="side-admin">
+          <span class="avatar-dot" aria-hidden="true">光</span>
+          <div><strong>小光</strong><small>平台管理员</small></div>
+          <a class="side-logout" href="login.html" aria-label="退出管理后台"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="icons.svg#ic-tabler-logout-outline"></use></svg></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs"><span>管理后台</span><svg class="icon" width="14" height="14" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg><strong>标签管理</strong></div>
+        <div class="topbar-right"><span class="topbar-date">2026 年 12 月 17 日 · 周四</span><span class="env-badge">演示环境</span></div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <p class="page-eyebrow">TAGS · 会客厅里的小纸条</p>
+            <h1 class="page-title">标签管理</h1>
+            <p class="page-sub">自定义标签像会客厅里的小纸条，不合适时可以轻轻拿走。删除后，App 端会立即生效。</p>
+          </div>
+        </div>
+
+        <div class="policy-note">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-check-outline"></use></svg>
+          <span><strong>内置标签不可删除。</strong> 这里只处理用户创建的自定义标签；删除后不可恢复，已使用它的动态不受影响。</span>
+        </div>
+
+        <section class="panel list-panel" aria-label="自定义标签列表">
+          <div class="toolbar">
+            <div class="toolbar-left"><span class="toolbar-note" id="tag-count">4 个自定义标签</span></div>
+            <div class="toolbar-right"><span class="toolbar-note">按创建时间倒序 · 仅展示最近创建的自定义标签</span></div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="table" id="tags-table" data-tag-table>
+              <thead>
+                <tr>
+                  <th>标签名称</th>
+                  <th>创建人</th>
+                  <th>使用人数</th>
+                  <th>创建时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-tag-id="TAG-003">
+                  <td><span class="tag-name">#代购拼单</span> <span class="tag-chip is-coral" style="margin-left:5px">待留意</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">山</span><span class="cell-copy"><strong>远山</strong></span></div></td>
+                  <td><span class="mono">3 人</span></td>
+                  <td><span class="mono">2026-12-17</span></td>
+                  <td><div class="actions"><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="tag-delete" data-target-id="TAG-003" data-confirm-eyebrow="标签管理 / 删除" data-confirm-title="删除 #代购拼单 ？" data-confirm-sub="删除后，App 端会立即移除此标签；已经发布的内容不受影响，这个操作不能撤销。" data-confirm-label="删除标签">删除</button></div></td>
+                </tr>
+                <tr data-tag-id="TAG-001">
+                  <td><span class="tag-name">#周末去哪儿</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">林</span><span class="cell-copy"><strong>林野</strong></span></div></td>
+                  <td><span class="mono">18 人</span></td>
+                  <td><span class="mono">2026-12-15</span></td>
+                  <td><div class="actions"><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="tag-delete" data-target-id="TAG-001" data-confirm-eyebrow="标签管理 / 删除" data-confirm-title="删除 #周末去哪儿 ？" data-confirm-sub="删除后，App 端会立即移除此标签；已经发布的内容不受影响，这个操作不能撤销。" data-confirm-label="删除标签">删除</button></div></td>
+                </tr>
+                <tr data-tag-id="TAG-002">
+                  <td><span class="tag-name">#早市搭子</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-coral" aria-hidden="true">周</span><span class="cell-copy"><strong>周姨</strong></span></div></td>
+                  <td><span class="mono">9 人</span></td>
+                  <td><span class="mono">2026-12-11</span></td>
+                  <td><div class="actions"><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="tag-delete" data-target-id="TAG-002" data-confirm-eyebrow="标签管理 / 删除" data-confirm-title="删除 #早市搭子 ？" data-confirm-sub="删除后，App 端会立即移除此标签；已经发布的内容不受影响，这个操作不能撤销。" data-confirm-label="删除标签">删除</button></div></td>
+                </tr>
+                <tr data-tag-id="TAG-004">
+                  <td><span class="tag-name">#互赞互关</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-teal" aria-hidden="true">周</span><span class="cell-copy"><strong>周周</strong></span></div></td>
+                  <td><span class="mono">5 人</span></td>
+                  <td><span class="mono">2026-12-09</span></td>
+                  <td><div class="actions"><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="tag-delete" data-target-id="TAG-004" data-confirm-eyebrow="标签管理 / 删除" data-confirm-title="删除 #互赞互关 ？" data-confirm-sub="删除后，App 端会立即移除此标签；已经发布的内容不受影响，这个操作不能撤销。" data-confirm-label="删除标签">删除</button></div></td>
+                </tr>
+
+                <tr class="table-empty" data-tag-empty hidden>
+                  <td colspan="5"><div class="empty-inline"><strong>暂无自定义标签</strong>用户还没有创建需要管理的新标签。</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-foot">
+            <span>删除后，App 端该标签不可再用</span>
+            <span>共 <strong data-tag-total>4</strong> 个自定义标签</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="admin-dialog" id="action-dialog" aria-labelledby="action-title">
+    <div class="dialog-head">
+      <div>
+        <p class="dialog-eyebrow" id="action-eyebrow">请确认</p>
+        <h2 class="dialog-title" id="action-title">确认操作</h2>
+        <p class="dialog-sub" id="action-sub">这个操作完成后会立即生效。</p>
+      </div>
+      <button class="dialog-close" type="button" data-dialog-close aria-label="关闭确认"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg></button>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-secondary" type="button" data-dialog-close>先不处理</button>
+      <button class="btn btn-danger" type="button" id="action-confirm" data-action-confirm>删除标签</button>
+    </div>
+  </dialog>
+</body>
+</html>

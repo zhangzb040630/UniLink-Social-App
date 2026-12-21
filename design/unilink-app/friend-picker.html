@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>选择好友 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .picker-screen { padding-bottom: 20px; }
+    .picker-lead { margin: 0 0 12px; color: var(--muted); font-size: var(--text-sm); line-height: 1.65; }
+    .picker-search { margin-bottom: 12px; }
+    .picker-search .input { min-height: 46px; border-radius: var(--radius-md); font-size: var(--text-md); }
+    .picker-row { display: flex; align-items: center; min-height: 68px; padding: 0 13px; }
+    .picker-row + .picker-row { border-top: 1px solid var(--line); }
+    .picker-row.is-hidden { display: none; }
+    .pick-person { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 68px; cursor: pointer; }
+    .pick-person input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .pick-check { display: grid; place-items: center; width: 23px; height: 23px; flex: none; border: 1.5px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: transparent; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+    .pick-check .icon { width: 16px; height: 16px; }
+    .pick-person input:checked + .pick-check { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
+    .pick-person input:focus-visible + .pick-check { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .pick-avatar { display: inline-flex; flex: none; }
+    .pick-avatar .avatar { width: 40px; height: 40px; font-size: var(--text-base); }
+    .pick-copy { min-width: 0; }
+    .pick-copy strong { display: block; overflow: hidden; color: var(--ink); font-size: var(--text-md); font-weight: 600; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+    .pick-copy span { display: block; margin-top: 2px; overflow: hidden; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+    .picker-empty { margin: 14px 0 0; padding: 18px 12px; border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); color: var(--muted); font-size: var(--text-sm); line-height: 1.6; text-align: center; }
+    .picker-dock { position: sticky; bottom: 0; z-index: 30; flex: none; padding: 9px var(--page-x) 0; border-top: 1px solid var(--line); background: var(--bg); }
+    .picker-dock .home-bar { background: transparent; }
+    .picker-dock .btn { min-height: 50px; }
+  </style>
+</head>
+<body data-page="friend-picker">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen picker-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="publish.html" aria-label="返回发布动态">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">选择好友</h1>
+      </div>
+
+      <p class="picker-lead">选中的好友才可以看到这条动态。</p>
+
+      <div class="input-wrap picker-search">
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-search-outline"></use></svg>
+        <input class="input" id="picker-search" data-friend-search type="search" autocomplete="off" placeholder="搜昵称、学校或标签" aria-label="搜索好友">
+      </div>
+
+      <div class="list-card">
+        <div class="friend-row picker-row">
+          <label class="pick-person">
+            <input type="checkbox" data-pick-friend value="陈野" checked>
+            <span class="pick-check" aria-hidden="true"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+            <span class="pick-avatar"><span class="avatar sun" aria-hidden="true">野</span></span>
+            <span class="pick-copy"><strong>陈野</strong><span>自由摄影师 · 夜跑 / 摄影</span></span>
+          </label>
+        </div>
+        <div class="friend-row picker-row">
+          <label class="pick-person">
+            <input type="checkbox" data-pick-friend value="周姨" checked>
+            <span class="pick-check" aria-hidden="true"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+            <span class="pick-avatar"><span class="avatar coral" aria-hidden="true">周</span></span>
+            <span class="pick-copy"><strong>周姨</strong><span>退休 · 逛早市 / 手机摄影</span></span>
+          </label>
+        </div>
+        <div class="friend-row picker-row">
+          <label class="pick-person">
+            <input type="checkbox" data-pick-friend value="阿禾">
+            <span class="pick-check" aria-hidden="true"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+            <span class="pick-avatar"><span class="avatar sage" aria-hidden="true">禾</span></span>
+            <span class="pick-copy"><strong>阿禾</strong><span>电商运营 · Citywalk / 羽毛球</span></span>
+          </label>
+        </div>
+        <div class="friend-row picker-row">
+          <label class="pick-person">
+            <input type="checkbox" data-pick-friend value="阿哲">
+            <span class="pick-check" aria-hidden="true"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+            <span class="pick-avatar"><span class="avatar indigo" aria-hidden="true">哲</span></span>
+            <span class="pick-copy"><strong>阿哲</strong><span>产品设计师 · Citywalk / 摄影</span></span>
+          </label>
+        </div>
+        <div class="friend-row picker-row">
+          <label class="pick-person">
+            <input type="checkbox" data-pick-friend value="小满">
+            <span class="pick-check" aria-hidden="true"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+            <span class="pick-avatar"><span class="avatar sage" aria-hidden="true">满</span></span>
+            <span class="pick-copy"><strong>小满</strong><span>浙大 · 桌游 / 二手书</span></span>
+          </label>
+        </div>
+      </div>
+
+      <p class="picker-empty" data-friends-empty hidden>没有找到这位朋友，换个关键词试试。</p>
+    </main>
+
+    <div class="picker-dock">
+      <button class="btn btn-primary btn-block" type="button" data-pick-confirm>
+        <span>确定（已选 <span data-picked-count>2</span> 位）</span>
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg>
+      </button>
+      <div class="home-bar" aria-hidden="true"></div>
+    </div>
+  </div>
+</body>
+</html>

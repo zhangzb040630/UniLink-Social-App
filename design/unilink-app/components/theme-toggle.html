@@ -1,0 +1,13 @@
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="切换为夜色模式" title="切换亮暗主题">
+  <svg class="icon tt-sun" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-sun-outline"></use></svg>
+  <svg class="icon tt-moon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-moon-outline"></use></svg>
+</button>
+<style>
+  .theme-toggle { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); -webkit-tap-highlight-color: transparent; }
+  .theme-toggle:hover { background: var(--surface-2); }
+  .theme-toggle:active { transform: translateY(1px); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .theme-toggle .icon { display: block; width: 22px; height: 22px; pointer-events: none; }
+  .theme-toggle .tt-sun { display: var(--toggle-sun-display, none); }
+  .theme-toggle .tt-moon { display: var(--toggle-moon-display, block); }
+</style>

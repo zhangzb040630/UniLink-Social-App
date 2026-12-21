@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="web 1440x900">
+  <title>动态管理 · UniLink 管理后台</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body data-page="admin-posts">
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="管理后台导航">
+      <a class="side-brand" href="index.html" aria-label="UniLink 管理后台概览">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#17223B"/><path d="M10 9.5V17c0 4.2 2.5 6.3 6 6.3s6-2.1 6-6.3V9.5" fill="none" stroke="#F8F4EA" stroke-width="3" stroke-linecap="round"/><circle cx="23.4" cy="9.4" r="2.6" fill="#FFD34E"/></svg>
+        <div><strong>UniLink</strong><span>日光会客厅 · 管理后台</span></div>
+      </a>
+      <p class="side-kicker">照看会客厅</p>
+      <nav class="side-nav">
+        <a href="index.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-layout-grid-outline"></use></svg>概览</a>
+        <a href="reports.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg>举报管理<span class="nav-badge">3</span></a>
+        <a href="users.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg>用户管理</a>
+        <a class="is-active" href="posts.html" aria-current="page"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg>动态管理</a>
+        <a href="teams.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg>队伍管理</a>
+        <a href="tags.html"><span class="nav-glyph" aria-hidden="true">#</span>标签管理</a>
+      </nav>
+      <div class="side-foot">
+        <div class="side-note">
+          <span>值班便签</span>
+          <p>慢慢处理，也是在照看会客厅。</p>
+          <small>今天也请留意每一条求助。</small>
+        </div>
+        <div class="side-admin">
+          <span class="avatar-dot" aria-hidden="true">光</span>
+          <div><strong>小光</strong><small>平台管理员</small></div>
+          <a class="side-logout" href="login.html" aria-label="退出管理后台"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="icons.svg#ic-tabler-logout-outline"></use></svg></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs"><span>管理后台</span><svg class="icon" width="14" height="14" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg><strong>动态管理</strong></div>
+        <div class="topbar-right"><span class="topbar-date">2026 年 12 月 17 日 · 周四</span><span class="env-badge">演示环境</span></div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <p class="page-eyebrow">CONTENT · 让分享停在合适的地方</p>
+            <h1 class="page-title">动态管理</h1>
+            <p class="page-sub">看看正在被展示的内容，需要时再下架。下架后的动态会在 App 端立即不可见。</p>
+          </div>
+        </div>
+
+        <section class="panel list-panel" aria-label="动态列表">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="search-field">
+                <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-search-outline"></use></svg>
+                <input type="search" data-admin-search placeholder="搜作者或内容" aria-label="搜索动态">
+              </div>
+            </div>
+            <div class="toolbar-right"><span class="toolbar-note">共 8,912 条动态 · 最近更新 <strong data-search-count>7</strong> 条</span></div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="table" id="posts-table">
+              <thead>
+                <tr>
+                  <th>动态编号</th>
+                  <th>作者</th>
+                  <th>内容摘要</th>
+                  <th>可见性</th>
+                  <th>状态</th>
+                  <th>发布时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-search-row data-post-id="P-2041">
+                  <td><span class="mono">P-2041</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar" aria-hidden="true">野</span><span class="cell-copy"><strong>陈野</strong></span></div></td>
+                  <td><div class="post-cell"><span class="post-thumb" aria-hidden="true"></span><div class="cell-copy"><strong>今晚想沿西湖跑 5 公里，找几个零基础也不怕慢的搭子。</strong><span class="subtle">#夜跑 · #零基础友好</span></div></div></td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="status is-ok" data-post-status>展示中</span></td>
+                  <td><span class="mono">今天 20:12</span></td>
+                  <td><div class="actions" data-post-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="动态预览会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="post-takedown" data-target-id="P-2041" data-confirm-eyebrow="动态管理 / 下架" data-confirm-title="下架这条动态？" data-confirm-sub="下架后，这条动态会在 App 端立即不可见；作者的「我的动态」会保留一条已下架提示。" data-confirm-label="下架动态">下架</button></div></td>
+                </tr>
+                <tr data-search-row data-post-id="P-2039">
+                  <td><span class="mono">P-2039</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-coral" aria-hidden="true">周</span><span class="cell-copy"><strong>周姨</strong></span></div></td>
+                  <td><div class="post-cell"><span class="post-thumb is-orange" aria-hidden="true"></span><div class="cell-copy"><strong>早市买到了很甜的番茄，顺便拍了几张摊位的颜色。</strong><span class="subtle">#逛早市 · #手机摄影</span></div></div></td>
+                  <td><span class="tag-chip is-blue">仅好友</span></td>
+                  <td><span class="status is-ok" data-post-status>展示中</span></td>
+                  <td><span class="mono">今天 18:54</span></td>
+                  <td><div class="actions" data-post-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="动态预览会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="post-takedown" data-target-id="P-2039" data-confirm-eyebrow="动态管理 / 下架" data-confirm-title="下架这条动态？" data-confirm-sub="下架后，这条动态会在 App 端立即不可见；作者的「我的动态」会保留一条已下架提示。" data-confirm-label="下架动态">下架</button></div></td>
+                </tr>
+                <tr data-search-row data-post-id="P-2036">
+                  <td><span class="mono">P-2036</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">哲</span><span class="cell-copy"><strong>阿哲</strong></span></div></td>
+                  <td><div class="post-cell"><span class="post-thumb is-blue" aria-hidden="true"></span><div class="cell-copy"><strong>周日下午的运河边，光线刚好。有人想一起走走吗？</strong><span class="subtle">#Citywalk · #摄影</span></div></div></td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="status is-ok" data-post-status>展示中</span></td>
+                  <td><span class="mono">今天 16:20</span></td>
+                  <td><div class="actions" data-post-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="动态预览会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="post-takedown" data-target-id="P-2036" data-confirm-eyebrow="动态管理 / 下架" data-confirm-title="下架这条动态？" data-confirm-sub="下架后，这条动态会在 App 端立即不可见；作者的「我的动态」会保留一条已下架提示。" data-confirm-label="下架动态">下架</button></div></td>
+                </tr>
+                <tr data-search-row data-post-id="P-2031">
+                  <td><span class="mono">P-2031</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-sage" aria-hidden="true">满</span><span class="cell-copy"><strong>小满</strong></span></div></td>
+                  <td><div class="post-cell"><span class="post-thumb is-green" aria-hidden="true"></span><div class="cell-copy"><strong>求推荐一家适合自习的咖啡店，最好有靠窗的位置。</strong><span class="subtle">#咖啡 · #自习</span></div></div></td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="status is-ok" data-post-status>展示中</span></td>
+                  <td><span class="mono">昨天 09:42</span></td>
+                  <td><div class="actions" data-post-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="动态预览会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="post-takedown" data-target-id="P-2031" data-confirm-eyebrow="动态管理 / 下架" data-confirm-title="下架这条动态？" data-confirm-sub="下架后，这条动态会在 App 端立即不可见；作者的「我的动态」会保留一条已下架提示。" data-confirm-label="下架动态">下架</button></div></td>
+                </tr>
+                <tr data-search-row data-post-id="P-2028">
+                  <td><span class="mono">P-2028</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-sage" aria-hidden="true">禾</span><span class="cell-copy"><strong>阿禾</strong></span></div></td>
+                  <td><div class="post-cell"><span class="post-thumb is-green" aria-hidden="true"></span><div class="cell-copy"><strong>周末想去看羽毛球比赛，有人一起吗？</strong><span class="subtle">#羽毛球 · #周末</span></div></div></td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="status is-neutral" data-post-status>已下架</span></td>
+                  <td><span class="mono">昨天 11:06</span></td>
+                  <td><div class="actions" data-post-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="这是一条已下架的动态，记录只读。">查看</button></div></td>
+                </tr>
+                <tr data-search-row data-post-id="P-2019">
+                  <td><span class="mono">P-2019</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">山</span><span class="cell-copy"><strong>远山</strong></span></div></td>
+                  <td><div class="post-cell"><span class="post-thumb is-orange" aria-hidden="true"></span><div class="cell-copy"><strong>靠谱代购，私聊我。</strong><span class="subtle">#代购 · 已被举报</span></div></div></td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="status is-neutral" data-post-status>已下架</span></td>
+                  <td><span class="mono">12-15 21:17</span></td>
+                  <td><div class="actions" data-post-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="这是一条已下架的动态，记录只读。">查看</button></div></td>
+                </tr>
+                <tr data-search-row data-post-id="P-2014">
+                  <td><span class="mono">P-2014</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">林</span><span class="cell-copy"><strong>林野</strong></span></div></td>
+                  <td><div class="post-cell"><span class="post-thumb is-blue" aria-hidden="true"></span><div class="cell-copy"><strong>今晚的月亮很圆，可惜手机拍不出来。</strong><span class="subtle">#月亮 · #随手拍</span></div></div></td>
+                  <td><span class="tag-chip">私密</span></td>
+                  <td><span class="status is-ok" data-post-status>展示中</span></td>
+                  <td><span class="mono">12-15 20:36</span></td>
+                  <td><div class="actions" data-post-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="动态预览会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="post-takedown" data-target-id="P-2014" data-confirm-eyebrow="动态管理 / 下架" data-confirm-title="下架这条动态？" data-confirm-sub="下架后，这条动态会在 App 端立即不可见；作者的「我的动态」会保留一条已下架提示。" data-confirm-label="下架动态">下架</button></div></td>
+                </tr>
+
+                <tr class="table-empty" data-search-empty hidden>
+                  <td colspan="7"><div class="empty-inline"><strong>没有找到相关动态</strong>换个作者或关键词试试。</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-foot">
+            <span>共 8,912 条动态 · 当前显示 <strong data-search-count>7</strong> 条</span>
+            <span>下架记录会同步到作者的「我的动态」</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="admin-dialog" id="action-dialog" aria-labelledby="action-title">
+    <div class="dialog-head">
+      <div>
+        <p class="dialog-eyebrow" id="action-eyebrow">请确认</p>
+        <h2 class="dialog-title" id="action-title">确认操作</h2>
+        <p class="dialog-sub" id="action-sub">这个操作完成后会立即生效。</p>
+      </div>
+      <button class="dialog-close" type="button" data-dialog-close aria-label="关闭确认"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg></button>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-secondary" type="button" data-dialog-close>先不处理</button>
+      <button class="btn btn-danger" type="button" id="action-confirm" data-action-confirm>下架动态</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>消息 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .messages-screen .segment { margin-bottom: 12px; }
+    .seg-tab-inner { display: inline-flex; align-items: center; gap: 6px; }
+    .seg-tab-inner .unread-dot { width: 6px; height: 6px; }
+
+    .chat-row { align-items: center; min-height: 78px; padding: 12px 14px; }
+    .chat-row .avatar { width: 46px; height: 46px; font-size: var(--text-md); }
+    .chat-team-avatar { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 15px; background: linear-gradient(155deg, #223f9b 0%, #4f78f0 100%); color: #fff9ed; font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 800; line-height: 1; }
+    .chat-team-avatar.is-dissolved { background: var(--surface-3); color: var(--muted); }
+    .chat-row .row-main { display: flex; flex-direction: column; gap: 4px; }
+    .chat-top, .chat-bottom { display: flex; align-items: center; gap: 6px; }
+    .chat-top .chat-name { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--text-md); font-weight: 600; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-time { flex: none; margin-left: auto; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; font-variant-numeric: tabular-nums; }
+    .chat-tag { display: inline-flex; align-items: center; flex: none; padding: 2px 6px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); font-size: var(--text-xs); font-weight: 500; line-height: 1.4; }
+    .chat-tag.stranger { background: var(--sun-soft); color: var(--sun-soft-ink); }
+    .chat-preview { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+    .unread-num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; flex: none; padding: 0 6px; border-radius: var(--radius-pill); background: var(--coral); color: var(--sun-ink); font-size: var(--text-xs); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .chat-row.is-muted .chat-name,
+    .chat-row.is-muted .chat-preview { color: var(--muted); }
+    div.chat-row { cursor: default; }
+    div.chat-row:active { background: transparent; }
+    .chat-note { display: flex; align-items: flex-start; gap: 7px; margin: 14px 4px 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.65; }
+    .chat-note .icon { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--sage); }
+
+    .notice-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 2px 8px; }
+    .notice-head p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+    .notice-head .textlink { margin: -8px -4px; font-size: var(--text-sm); }
+    .notice-head .textlink:disabled { cursor: default; opacity: 0.55; text-decoration: none; }
+    .notice-row { align-items: flex-start; min-height: 78px; padding: 13px 14px; }
+    .notice-row .row-icon { width: 36px; height: 36px; border-radius: 12px; }
+    .notice-row .row-icon .icon { width: 20px; height: 20px; }
+    .notice-row .row-main { display: block; min-width: 0; }
+    .notice-text { display: block; color: var(--ink-2); font-size: var(--text-sm); line-height: 1.65; }
+    .notice-text strong { color: var(--ink); font-weight: 700; }
+    .notice-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 3px; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+    .notice-row .unread-dot { margin-top: 7px; flex: none; }
+    .notice-row.unread-row .notice-text { color: var(--ink); }
+    .notice-end { margin: 16px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.6; text-align: center; }
+
+    /* 消息与通知列表内部重排：列表卡片、头像、未读数字和分隔线保留，只弱化标签底块并调整间距。 */
+    .messages-screen .list-card .chat-row { min-height: 82px; padding: 14px 16px; }
+    .messages-screen .chat-row .row-main { gap: 5px; }
+    .messages-screen .chat-tag, .messages-screen .chat-tag.stranger { padding: 0; background: transparent; }
+    .messages-screen .chat-tag.stranger { color: var(--sun-soft-ink); }
+    .messages-screen .chat-note { gap: 8px; margin-top: 18px; }
+    .messages-screen .notice-list .notice-row { gap: 12px; padding: 15px 16px; }
+    .messages-screen .notice-list .row-icon { width: 26px; height: 28px; border-radius: 0; background: transparent; color: var(--muted); }
+    .messages-screen .notice-list .row-icon .icon { width: 20px; height: 20px; }
+    .messages-screen .notice-text { line-height: 1.7; }
+  </style>
+</head>
+<body data-page="messages">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen messages-screen">
+      <header class="pagebar">
+        <div class="pagebar-main">
+          <p class="kicker">日光会客厅 · 消息</p>
+          <h1 class="page-title">有人找你。</h1>
+          <p class="page-lead">慢慢回，不着急。</p>
+        </div>
+      </header>
+
+      <div data-tab-root>
+        <div class="segment" role="tablist" aria-label="消息分类">
+          <button class="seg-btn" type="button" role="tab" data-tab-btn="chats" aria-selected="true">聊天</button>
+          <button class="seg-btn" type="button" role="tab" data-tab-btn="notices" aria-selected="false">
+            <span class="seg-tab-inner">通知<span class="unread-dot notice-tab-dot" aria-label="有未读通知"></span></span>
+          </button>
+        </div>
+
+        <div role="tabpanel" data-tab-panel="chats">
+          <div class="list-card">
+            <a class="list-row chat-row" href="chat.html">
+              <span class="avatar sun" aria-hidden="true">野</span>
+              <span class="row-main">
+                <span class="chat-top">
+                  <strong class="chat-name">陈野</strong>
+                  <span class="chat-tag stranger">陌生人</span>
+                  <span class="chat-time">19:42</span>
+                </span>
+                <span class="chat-bottom">
+                  <span class="chat-preview">今晚西湖边，慢慢跑，等你一起。</span>
+                  <span class="unread-num chat-unread-badge" aria-label="2 条未读">2</span>
+                </span>
+              </span>
+            </a>
+
+            <a class="list-row chat-row" href="group-chat.html">
+              <span class="chat-team-avatar" aria-hidden="true">跑</span>
+              <span class="row-main">
+                <span class="chat-top">
+                  <strong class="chat-name">今晚西湖夜跑 · 5km</strong>
+                  <span class="chat-tag">队伍</span>
+                  <span class="chat-time">18:05</span>
+                </span>
+                <span class="chat-bottom">
+                  <span class="chat-preview">陈野：今晚 19:00 断桥见，记得穿亮一点。</span>
+                </span>
+              </span>
+            </a>
+
+            <div class="list-row chat-row is-muted">
+              <span class="chat-team-avatar is-dissolved" aria-hidden="true">游</span>
+              <span class="row-main">
+                <span class="chat-top">
+                  <strong class="chat-name">周末桌游局</strong>
+                  <span class="chat-tag">已解散</span>
+                  <span class="chat-time">昨天</span>
+                </span>
+                <span class="chat-bottom">
+                  <span class="chat-preview">群聊已解散，记录只读。</span>
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <p class="chat-note">
+            <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-check-outline"></use></svg>
+            陌生人消息每方最多 3 条，每条不超过 30 字。先慢慢认识，不急着交换联系方式。
+          </p>
+        </div>
+
+        <div role="tabpanel" data-tab-panel="notices" hidden>
+          <div class="notice-head">
+            <p>最近的回应，都在这里。</p>
+            <button class="textlink" type="button" data-mark-all-read>全部已读</button>
+          </div>
+
+          <div class="list-card notice-list">
+            <a class="list-row notice-row unread-row" href="post-detail.html">
+              <span class="row-icon coral" aria-hidden="true">
+                <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-outline"></use></svg>
+              </span>
+              <span class="row-main">
+                <span class="notice-text"><strong>周姨</strong> 评论了你的动态：“我也想去夜跑，几点出发呀？”</span>
+                <span class="notice-meta"><span>5 分钟前</span><span>动态</span></span>
+              </span>
+              <span class="unread-dot" aria-label="未读"></span>
+            </a>
+
+            <a class="list-row notice-row" href="team-detail.html">
+              <span class="row-icon primary" aria-hidden="true">
+                <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg>
+              </span>
+              <span class="row-main">
+                <span class="notice-text"><strong>陈野</strong> 发布了队伍公告：“今晚 19:00 断桥集合，零基础也能跟上。”</span>
+                <span class="notice-meta"><span>1 小时前</span><span>队伍</span></span>
+              </span>
+            </a>
+
+            <button class="list-row notice-row" type="button" data-demo="这条通知对应的动态会在完整版本里展开。">
+              <span class="row-icon sun" aria-hidden="true">
+                <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-thumb-up-outline"></use></svg>
+              </span>
+              <span class="row-main">
+                <span class="notice-text"><strong>小满</strong> 赞了你的动态“今晚想跑 5 公里，有人同行吗？”</span>
+                <span class="notice-meta"><span>3 小时前</span><span>动态</span></span>
+              </span>
+            </button>
+
+            <div class="list-row notice-row">
+              <span class="row-icon sage" aria-hidden="true">
+                <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-bell-outline"></use></svg>
+              </span>
+              <span class="row-main">
+                <span class="notice-text"><strong>欢迎来到日光会客厅。</strong>你选好了 3 个标签，广场已经为你亮灯。</span>
+                <span class="notice-meta"><span>昨天</span><span>系统</span></span>
+              </span>
+            </div>
+          </div>
+          <p class="notice-end">点一条通知，会带你去到它说的地方。</p>
+        </div>
+      </div>
+    </main>
+    <c-bottom-nav active="messages"></c-bottom-nav>
+  </div>
+</body>
+</html>

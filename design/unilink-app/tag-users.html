@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>#摄影 · 标签用户 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .tag-users-screen { padding-bottom: 22px; }
+    .tag-hero { display: flex; align-items: center; gap: 12px; margin: 2px 0 11px; padding: 15px 16px; border-radius: var(--radius-xl); background: var(--sun-soft); color: var(--ink); }
+    .tag-hero-hash { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 18px; background: var(--sun); color: var(--sun-ink); font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 800; line-height: 1; }
+    .tag-hero h1 { margin: 0; color: var(--ink); font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; }
+    .tag-hero p { margin: 3px 0 0; color: var(--ink-2); font-size: var(--text-sm); line-height: 1.5; }
+    .tag-users-lead { margin: 0 0 12px; color: var(--muted); font-size: var(--text-sm); line-height: 1.65; }
+    .tag-person-list { display: flex; flex-direction: column; gap: 12px; }
+    .tag-person { padding: 14px 15px 13px; border-radius: 22px; }
+    .tag-person-head { display: flex; align-items: flex-start; gap: 11px; }
+    .tag-person-head .avatar { width: 56px; height: 56px; font-size: var(--text-xl); }
+    .tag-person-head .grow { min-width: 0; }
+    .tag-name-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+    .tag-name-row h2 { margin: 0; color: var(--ink); font-size: var(--text-lg); font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; }
+    .tag-name-row span { color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+    .tag-person-meta { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
+    .tag-person-head .icon-btn { margin-top: -3px; margin-right: -4px; border-color: transparent; background: var(--primary-soft); color: var(--primary-soft-ink); }
+    .tag-person-head .icon-btn.is-sent { background: var(--sage-soft); color: var(--sage-ink); }
+    .tag-person-status { margin: 9px 0 0; color: var(--ink); font-size: var(--text-base); font-weight: 500; line-height: 1.65; }
+    .tag-person .tag-row { margin-top: 10px; }
+    .tag-users-end { margin: 18px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.6; text-align: center; }
+
+    /* 标签用户内部重排：卡面、头像、加好友按钮和标签胶囊保留，只重排卡内信息。 */
+    .tag-users-screen .tag-users-lead { margin-bottom: 18px; }
+    .tag-person-list { gap: 24px; }
+    .tag-person { padding: 19px 19px 15px; }
+    .tag-person-head { gap: 12px; }
+    .tag-name-row h2 { font-family: var(--font-serif); font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; }
+    .tag-person-meta { margin-top: 3px; font-size: var(--text-xs); line-height: 1.55; }
+    .tag-person-status { margin-top: 14px; font-size: var(--text-md); font-weight: 400; line-height: 1.65; }
+    .tag-person .tag-row { margin-top: 12px; }
+  </style>
+</head>
+<body data-page="tag-users">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen tag-users-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="search.html?tab=tags" aria-label="返回搜索">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">标签</h1>
+      </div>
+
+      <header class="tag-hero" aria-labelledby="tag-hero-title">
+        <span class="tag-hero-hash" aria-hidden="true">#</span>
+        <div>
+          <h1 id="tag-hero-title">摄影</h1>
+          <p>23 位正在用这个标签的人</p>
+        </div>
+      </header>
+      <p class="tag-users-lead">喜欢用镜头记下日常的人，都在这里。</p>
+
+      <div class="tag-person-list">
+        <article class="card tag-person">
+          <div class="tag-person-head">
+            <span class="avatar sun" aria-hidden="true">野</span>
+            <div class="grow">
+              <div class="tag-name-row"><h2>陈野</h2></div>
+              <p class="tag-person-meta">男 · 24 · 杭州 · 自由摄影师</p>
+            </div>
+            <button class="icon-btn" type="button" data-open-friend data-name="陈野" data-friend-for="陈野" aria-label="向陈野发送好友申请">
+              <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+            </button>
+          </div>
+          <p class="tag-person-status">“周末去运河边扫街，缺个会拍照的搭子。”</p>
+          <div class="tag-row" aria-label="陈野的标签">
+            <span class="tag solid-primary">#摄影</span>
+            <span class="tag">#夜跑</span>
+            <span class="tag sun">#零基础友好</span>
+          </div>
+        </article>
+
+        <article class="card tag-person">
+          <div class="tag-person-head">
+            <span class="avatar coral" aria-hidden="true">周</span>
+            <div class="grow">
+              <div class="tag-name-row"><h2>周姨</h2></div>
+              <p class="tag-person-meta">女 · 58 · 杭州 · 退休</p>
+            </div>
+            <button class="icon-btn" type="button" data-open-friend data-name="周姨" data-friend-for="周姨" aria-label="向周姨发送好友申请">
+              <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+            </button>
+          </div>
+          <p class="tag-person-status">“最近在学手机摄影，想找人一起拍早市。”</p>
+          <div class="tag-row" aria-label="周姨的标签">
+            <span class="tag solid-primary">#摄影</span>
+            <span class="tag">#手机摄影</span>
+            <span class="tag sun">#逛早市</span>
+          </div>
+        </article>
+
+        <article class="card tag-person">
+          <div class="tag-person-head">
+            <span class="avatar indigo" aria-hidden="true">哲</span>
+            <div class="grow">
+              <div class="tag-name-row"><h2>阿哲</h2></div>
+              <p class="tag-person-meta">男 · 27 · 杭州 · 产品设计师</p>
+            </div>
+            <button class="icon-btn" type="button" data-open-friend data-name="阿哲" data-friend-for="阿哲" aria-label="向阿哲发送好友申请">
+              <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+            </button>
+          </div>
+          <p class="tag-person-status">“周末带相机去运河边，边走边拍。”</p>
+          <div class="tag-row" aria-label="阿哲的标签">
+            <span class="tag solid-primary">#摄影</span>
+            <span class="tag">#Citywalk</span>
+            <span class="tag sun">#手冲咖啡</span>
+          </div>
+        </article>
+
+        <article class="card tag-person">
+          <div class="tag-person-head">
+            <span class="avatar sage" aria-hidden="true">满</span>
+            <div class="grow">
+              <div class="tag-name-row"><h2>小满</h2></div>
+              <p class="tag-person-meta">女 · 19 · 杭州 · 浙大 大二</p>
+            </div>
+            <button class="icon-btn" type="button" data-open-friend data-name="小满" data-friend-for="小满" aria-label="向小满发送好友申请">
+              <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+            </button>
+          </div>
+          <p class="tag-person-status">“喜欢拍校园里的猫和树，也在学构图。”</p>
+          <div class="tag-row" aria-label="小满的标签">
+            <span class="tag solid-primary">#摄影</span>
+            <span class="tag">#桌游</span>
+            <span class="tag sun">#二手书</span>
+          </div>
+        </article>
+      </div>
+
+      <p class="tag-users-end">这些人都用了 #摄影。想认识谁，就轻轻举个手。</p>
+    </main>
+    <div class="home-bar" aria-hidden="true"></div>
+
+    <div class="sheet-layer" id="friend-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭好友申请"></button>
+      <form class="sheet" id="friend-form">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">和 <span id="friend-name">TA</span> 打个招呼</h2>
+            <p class="sheet-sub">写一句想认识的理由，不写也可以。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="friend-message">验证语 <span class="muted">· 选填，最多 100 字</span></label>
+          <textarea class="textarea" id="friend-message" maxlength="100" placeholder="比如：看到你也喜欢摄影，周末一起去运河边走走？"></textarea>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" type="button" data-sheet-close>再想想</button>
+          <button class="btn btn-primary" type="submit">发送申请</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

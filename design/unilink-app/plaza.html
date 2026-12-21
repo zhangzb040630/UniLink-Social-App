@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>广场 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .plaza-screen { position: relative; padding-bottom: 86px; }
+
+    .plaza-hello { position: relative; overflow: hidden; margin-bottom: 14px; padding: 17px 18px 18px; border-radius: var(--radius-xl); background: var(--primary); color: var(--primary-ink); box-shadow: var(--shadow-sm); }
+    .plaza-hello::before { content: ""; position: absolute; top: -46px; right: -30px; width: 154px; height: 154px; border-radius: 50%; background: var(--sun); }
+    .plaza-hello::after { content: ""; position: absolute; top: -10px; right: 14px; width: 92px; height: 92px; border: 1.5px solid var(--sun-line); border-radius: 50%; }
+    .plaza-hello .hello-kicker { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: var(--text-xs); font-weight: 700; line-height: 1.5; letter-spacing: 0.1em; opacity: 0.9; }
+    .plaza-hello .hello-kicker::before { content: ""; width: 6px; height: 6px; flex: none; background: var(--sun); border-radius: 50%; }
+    .plaza-hello h2 { position: relative; z-index: 1; max-width: 232px; margin: 0; font-family: var(--font-serif); font-size: var(--text-xl); font-weight: 800; line-height: 1.48; letter-spacing: -0.015em; }
+    .plaza-hello .hello-sun { position: absolute; right: 36px; top: 28px; z-index: 0; width: 38px; height: 38px; opacity: 0.85; }
+
+    .plaza-tabs { margin-top: 2px; }
+    .plaza-tabs > .segment { margin-bottom: 10px; }
+    .plaza-toolbar { margin-bottom: 6px; }
+
+    .person-card { position: relative; z-index: 1; margin-top: 10px; padding: 16px; border-radius: var(--radius-xl); background: linear-gradient(155deg, var(--surface) 0%, var(--note) 100%); box-shadow: var(--highlight), var(--shadow-md), 4px 5px 0 -1px var(--sun-soft), 5px 6px 0 0 var(--sun-line); }
+    .person-card + .person-card { margin-top: 27px; }
+    .person-card::before { content: ""; position: absolute; top: -8px; left: 50%; z-index: 2; width: 58px; height: 17px; background-color: var(--tape); background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 6px); clip-path: polygon(0 8%, 4% 0, 96% 0, 100% 10%, 97% 100%, 3% 96%, 0 82%); filter: drop-shadow(0 1px 1.5px rgba(66, 48, 20, 0.18)); transform: translateX(-50%) rotate(-3.5deg); pointer-events: none; }
+    .person-card:nth-child(2n)::before { left: 53%; transform: translateX(-50%) rotate(3deg); }
+    .person-card:nth-child(3n)::before { left: 47%; transform: translateX(-50%) rotate(-2deg); }
+    .person-top { display: flex; align-items: flex-start; gap: 12px; }
+    .person-main { flex: 1; min-width: 0; }
+    .person-name-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+    .person-name-row h2 { margin: 0; color: var(--ink); font-size: var(--text-lg); font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; }
+    .person-meta { color: var(--muted); font-size: var(--text-xs); font-weight: 500; line-height: 1.5; }
+    .person-facts { margin: 1px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
+    .person-status { margin: 8px 0 0; color: var(--ink); font-size: var(--text-base); font-weight: 500; line-height: 1.65; }
+    .person-top .icon-btn { margin-top: -3px; margin-right: -4px; border-color: transparent; background: var(--primary-soft); color: var(--primary-soft-ink); }
+    .person-top .icon-btn.is-sent { background: var(--sage-soft); color: var(--sage-ink); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .person-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; padding-top: 2px; border-top: 1px solid var(--line); }
+    .same-line { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-xs); font-weight: 500; line-height: 1.5; }
+    .same-line::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--sage); }
+    .person-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 0 0 4px; border: 0; background: transparent; color: var(--primary-soft-ink); font-size: var(--text-sm); font-weight: 700; line-height: 1.4; }
+    .person-link .icon { width: 16px; height: 16px; }
+    .person-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+    .list-end { margin: 18px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.6; text-align: center; }
+
+    .feed-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 10px; }
+    .feed-toolbar p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+    .feed-toolbar .textlink { margin: -8px 0; }
+
+    .fab { position: absolute; right: 20px; bottom: 112px; z-index: 35; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--primary-ink); line-height: 1; box-shadow: 0 8px 22px rgba(20, 31, 72, 0.22), var(--button-edge); transition: background-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease); }
+    .fab:hover { background: var(--primary-hover); }
+    .fab:active { transform: translateY(2px); }
+    .fab:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .fab .icon { width: 26px; height: 26px; pointer-events: none; }
+
+    .add-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .add-option { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 142px; padding: 14px 14px 13px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); color: var(--ink); transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease); }
+    .add-option:hover { border-color: var(--line-strong); background: var(--surface-2); }
+    .add-option:active { transform: translateY(1px); }
+    .add-option:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .add-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 14px; }
+    .add-icon .icon { width: 23px; height: 23px; }
+    .add-icon.post { background: var(--primary-soft); color: var(--primary-soft-ink); }
+    .add-icon.team { background: var(--sun-soft); color: var(--sun-soft-ink); }
+    .add-option strong { margin: 0; color: var(--ink); font-size: var(--text-md); font-weight: 700; line-height: 1.4; }
+    .add-desc { margin: 3px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.55; }
+    .add-arrow { position: absolute; right: 13px; bottom: 13px; color: var(--primary-soft-ink); }
+    .add-arrow .icon { display: block; width: 17px; height: 17px; }
+
+    .filter-block + .filter-block { margin-top: 17px; }
+    .filter-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .filter-label-row .field-label { margin: 0; color: var(--ink); font-size: var(--text-base); font-weight: 700; }
+    .filter-label-row span { color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+    .filter-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-options .filter-chip { font-weight: 500; }
+    .filter-fields { display: grid; gap: 12px; }
+    .filter-fields .field + .field { margin-top: 0; }
+    .filter-note { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.6; }
+    .sheet-body-scroll { max-height: 52vh; overflow-y: auto; padding: 2px 2px 4px; margin-right: -2px; scrollbar-width: none; }
+    .sheet-body-scroll::-webkit-scrollbar { display: none; }
+
+    /* 资料卡内部重排：外层胶带、纸面、阴影、叠层和胶囊标签保留，只调整卡内信息层级。 */
+    .plaza-toolbar { margin-bottom: 18px; }
+    .person-card { padding: 19px 19px 15px; }
+    .person-card .person-name-row h2 { font-family: var(--font-serif); font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; }
+    .person-facts { margin-top: 3px; font-size: var(--text-xs); line-height: 1.55; }
+    .person-status { margin: 14px 0 0; font-size: var(--text-md); font-weight: 400; line-height: 1.65; letter-spacing: -0.005em; }
+    .person-card .tag-row { margin-top: 12px; }
+    .person-foot { margin-top: 11px; padding-top: 0; border-top: 0; }
+    .same-line::before { display: none; }
+    .person-link { padding-left: 0; }
+  </style>
+</head>
+<body data-page="plaza">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen plaza-screen">
+      <header class="pagebar">
+        <div class="pagebar-main">
+          <p class="kicker">日光会客厅 · 广场</p>
+          <h1 class="page-title">今天，想认识谁？</h1>
+        </div>
+        <div class="bar-actions">
+          <a class="icon-btn" href="search.html" aria-label="搜索用户、队伍和标签">
+            <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-search-outline"></use></svg>
+          </a>
+        </div>
+      </header>
+
+      <section class="plaza-hello" aria-label="广场今日寄语">
+        <p class="hello-kicker">TODAY AT THE PLAZA</p>
+        <h2>把想做的事说出来，<br>同频的人会举手。</h2>
+      </section>
+
+      <div class="plaza-tabs" data-tab-root>
+        <div class="segment" role="tablist" aria-label="广场内容">
+          <button class="seg-btn" type="button" role="tab" data-tab-btn="people" aria-selected="true">逛资料卡</button>
+          <button class="seg-btn" type="button" role="tab" data-tab-btn="feed" aria-selected="false">看动态</button>
+        </div>
+
+        <div role="tabpanel" data-tab-panel="people">
+          <div class="plaza-toolbar">
+            <div class="chip-row" aria-label="快速筛选">
+              <button class="filter-chip is-active" type="button" data-open-sheet="filter-sheet">
+                <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-filter-outline"></use></svg>
+                筛选
+              </button>
+              <button class="filter-chip" type="button" data-open-sheet="filter-sheet">杭州</button>
+              <button class="filter-chip" type="button" data-open-sheet="filter-sheet">今晚有空</button>
+              <button class="filter-chip" type="button" data-open-sheet="filter-sheet">零基础友好</button>
+              <button class="filter-chip" type="button" data-open-sheet="filter-sheet">只看同频</button>
+            </div>
+          </div>
+
+          <div class="person-list">
+            <article class="card person-card">
+              <div class="person-top">
+                <span class="avatar sun lg" aria-hidden="true">野</span>
+                <div class="person-main">
+                  <div class="person-name-row">
+                    <h2>陈野</h2>
+                  </div>
+                  <p class="person-facts">男 · 24 · 杭州 · 自由摄影师</p>
+                </div>
+                <button class="icon-btn" type="button" data-open-friend data-name="陈野" data-friend-for="陈野" aria-label="向陈野发送好友申请">
+                  <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+                </button>
+              </div>
+              <p class="person-status">今晚西湖边，5 公里慢跑，等等新手。</p>
+              <div class="tag-row" aria-label="兴趣标签">
+                <span class="tag solid-primary">#夜跑</span>
+                <span class="tag">#摄影</span>
+                <span class="tag sun">#零基础友好</span>
+              </div>
+              <div class="person-foot">
+                <span class="same-line">你们有 2 个同频标签</span>
+                <a class="person-link" href="profile.html">去看看他 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></a>
+              </div>
+            </article>
+
+            <article class="card person-card">
+              <div class="person-top">
+                <span class="avatar coral lg" aria-hidden="true">周</span>
+                <div class="person-main">
+                  <div class="person-name-row">
+                    <h2>周姨</h2>
+                  </div>
+                  <p class="person-facts">女 · 58 · 杭州 · 退休</p>
+                </div>
+                <button class="icon-btn" type="button" data-open-friend data-name="周姨" data-friend-for="周姨" aria-label="向周姨发送好友申请">
+                  <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+                </button>
+              </div>
+              <p class="person-status">周六想逛早市，慢慢走，不赶时间。</p>
+              <div class="tag-row" aria-label="兴趣标签">
+                <span class="tag solid-primary">#逛早市</span>
+                <span class="tag">#手机摄影</span>
+                <span class="tag sun">#周末散步</span>
+              </div>
+              <div class="person-foot">
+                <span class="same-line">同城 · 1 个同频标签</span>
+                <button class="person-link" type="button" data-demo="周姨的主页会在完整版本里展开。">去看看她 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></button>
+              </div>
+            </article>
+
+            <article class="card person-card">
+              <div class="person-top">
+                <span class="avatar indigo lg" aria-hidden="true">哲</span>
+                <div class="person-main">
+                  <div class="person-name-row">
+                    <h2>阿哲</h2>
+                  </div>
+                  <p class="person-facts">男 · 27 · 杭州 · 产品设计师</p>
+                </div>
+                <button class="icon-btn" type="button" data-open-friend data-name="阿哲" data-friend-for="阿哲" aria-label="向阿哲发送好友申请">
+                  <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+                </button>
+              </div>
+              <p class="person-status">周日下午去运河边走走，缺个会拍照的搭子。</p>
+              <div class="tag-row" aria-label="兴趣标签">
+                <span class="tag solid-primary">#Citywalk</span>
+                <span class="tag">#手冲咖啡</span>
+                <span class="tag sun">#羽毛球</span>
+              </div>
+              <div class="person-foot">
+                <span class="same-line">你们都爱周末出去走走</span>
+                <button class="person-link" type="button" data-demo="阿哲的主页会在完整版本里展开。">去看看他 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></button>
+              </div>
+            </article>
+
+            <article class="card person-card">
+              <div class="person-top">
+                <span class="avatar sage lg" aria-hidden="true">满</span>
+                <div class="person-main">
+                  <div class="person-name-row">
+                    <h2>小满</h2>
+                  </div>
+                  <p class="person-facts">女 · 19 · 杭州 · 浙大 大二</p>
+                </div>
+                <button class="icon-btn" type="button" data-open-friend data-name="小满" data-friend-for="小满" aria-label="向小满发送好友申请">
+                  <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-user-plus-outline"></use></svg>
+                </button>
+              </div>
+              <p class="person-status">考完试了，想组个桌游局。</p>
+              <div class="tag-row" aria-label="兴趣标签">
+                <span class="tag solid-primary">#桌游</span>
+                <span class="tag">#二手书</span>
+                <span class="tag sun">#猫</span>
+              </div>
+              <div class="person-foot">
+                <span class="same-line">你们都想找周末搭子</span>
+                <button class="person-link" type="button" data-demo="小满的主页会在完整版本里展开。">去看看她 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></button>
+              </div>
+            </article>
+          </div>
+          <p class="list-end">广场慢慢逛，下面还有新朋友。</p>
+        </div>
+
+        <div role="tabpanel" data-tab-panel="feed" hidden>
+          <div class="feed-toolbar">
+            <p>大家刚刚在广场上说了这些。</p>
+          </div>
+
+          <article class="feed-card">
+            <div class="feed-head">
+              <span class="avatar coral" aria-hidden="true">周</span>
+              <div class="who">
+                <strong>周姨</strong>
+                <span>2 小时前 · 公开</span>
+              </div>
+              <span class="tag sun">逛早市</span>
+            </div>
+            <p class="feed-text">早市买到了很甜的番茄，顺便拍了几张摊位的颜色。周六早市小分队还差 2 个人，慢慢走，不赶时间。</p>
+            <div class="feed-media" aria-label="周姨拍的早市照片">
+              <div class="media-main"><div class="art market" role="img" aria-label="晴天下的早市摊位"></div></div>
+              <div class="media-side">
+                <div><div class="art green" role="img" aria-label="早市里的绿植"></div></div>
+                <div><div class="art cream" role="img" aria-label="暖色灯光下的摊位"></div></div>
+              </div>
+            </div>
+            <div class="post-actions">
+              <button class="action-btn like" type="button" data-toggle-like aria-pressed="false" aria-label="点赞">
+                <svg class="icon state-off" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-outline"></use></svg>
+                <svg class="icon state-on" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-filled"></use></svg>
+                <span data-count data-count-base="26">26</span>
+              </button>
+              <a class="action-btn" href="post-detail.html" aria-label="查看评论">
+                <svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-message-outline"></use></svg>
+                <span data-comment-count>8</span>
+              </a>
+              <button class="action-btn save" type="button" data-toggle-save aria-pressed="false" aria-label="收藏这条动态">
+                <svg class="icon state-off" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-bookmark-outline"></use></svg>
+                <svg class="icon state-on" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-bookmark-filled"></use></svg>
+                <span data-count data-count-base="12">12</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="feed-card">
+            <div class="feed-head">
+              <span class="avatar indigo" aria-hidden="true">哲</span>
+              <div class="who">
+                <strong>阿哲</strong>
+                <span>昨天 18:40 · 公开</span>
+              </div>
+              <span class="tag">Citywalk</span>
+            </div>
+            <p class="feed-text">周日下午的运河边，光线刚好。有人想一起走走、顺便互拍几张吗？我带了相机，也可以教你。</p>
+            <div class="feed-media" aria-label="阿哲拍的运河照片">
+              <div class="media-main"><div class="art lake" role="img" aria-label="运河边的午后"></div></div>
+              <div class="media-side">
+                <div><div class="art photo" role="img" aria-label="相机拍下的街角"></div></div>
+                <div><div class="art sunset" role="img" aria-label="运河边的落日"></div></div>
+              </div>
+            </div>
+            <div class="post-actions">
+              <button class="action-btn like" type="button" data-toggle-like aria-pressed="false" aria-label="点赞">
+                <svg class="icon state-off" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-outline"></use></svg>
+                <svg class="icon state-on" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-filled"></use></svg>
+                <span data-count data-count-base="18">18</span>
+              </button>
+              <button class="action-btn" type="button" data-demo="评论区在完整版本里展开，也可以先点第一条动态看看。" aria-label="查看评论">
+                <svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-message-outline"></use></svg>
+                <span>5</span>
+              </button>
+              <button class="action-btn save" type="button" data-toggle-save aria-pressed="false" aria-label="收藏这条动态">
+                <svg class="icon state-off" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-bookmark-outline"></use></svg>
+                <svg class="icon state-on" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-bookmark-filled"></use></svg>
+                <span data-count data-count-base="7">7</span>
+              </button>
+            </div>
+          </article>
+          <p class="list-end">先看到这里，去发一条你自己的吧。</p>
+        </div>
+      </div>
+    </main>
+
+    <button class="fab" type="button" data-open-sheet="add-sheet" aria-label="添加内容：发帖子或创建队伍">
+      <svg class="icon" width="26" height="26" aria-hidden="true"><use href="icons.svg#ic-tabler-plus-outline"></use></svg>
+    </button>
+    <c-bottom-nav active="plaza"></c-bottom-nav>
+
+    <!-- 筛选面板 -->
+    <div class="sheet-layer" id="filter-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭筛选"></button>
+      <form class="sheet" id="filter-form">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">想遇见什么样的人？</h2>
+            <p class="sheet-sub">选几项就好，也可以都不选。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭筛选">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+
+        <div class="sheet-body-scroll">
+          <div class="filter-block">
+            <div class="filter-label-row">
+              <span class="field-label">兴趣 / 需求</span>
+              <span data-filter-count>不限</span>
+            </div>
+            <div class="filter-options">
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">夜跑</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">摄影</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">逛早市</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">手机摄影</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">Citywalk</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">桌游</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">太极入门</button>
+            </div>
+          </div>
+
+          <div class="filter-block">
+            <div class="filter-label-row">
+              <span class="field-label">年龄段</span>
+              <span>可多选</span>
+            </div>
+            <div class="filter-options">
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">18–25</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">26–35</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">36–50</button>
+              <button class="filter-chip is-selectable" type="button" data-filter-tag aria-pressed="false">51+</button>
+            </div>
+          </div>
+
+          <div class="filter-block">
+            <div class="filter-label-row">
+              <span class="field-label">城市 / 学校或职业</span>
+              <span>选填</span>
+            </div>
+            <div class="filter-fields">
+              <div class="field">
+                <label class="field-label" for="filter-city">城市</label>
+                <input class="input" id="filter-city" type="text" value="杭州" placeholder="比如：杭州">
+              </div>
+              <div class="field">
+                <label class="field-label" for="filter-job">学校或职业关键词</label>
+                <input class="input" id="filter-job" type="text" placeholder="比如：中国美院、摄影">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" type="button" data-filter-reset>重置</button>
+          <button class="btn btn-primary" type="submit">看看这些人</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 添加入口 -->
+    <div class="sheet-layer" id="add-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭添加入口"></button>
+      <div class="sheet">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">想添点什么？</h2>
+            <p class="sheet-sub">发一条动态，或者发起一个小局。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+        <div class="add-options">
+          <a class="add-option" href="publish.html">
+            <span class="add-icon post" aria-hidden="true"><svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-pencil-outline"></use></svg></span>
+            <strong>发帖子</strong>
+            <span class="add-desc">说说此刻，配张图</span>
+            <span class="add-arrow" aria-hidden="true"><svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-right-outline"></use></svg></span>
+          </a>
+          <a class="add-option" href="create-team.html">
+            <span class="add-icon team" aria-hidden="true"><svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg></span>
+            <strong>创建队伍</strong>
+            <span class="add-desc">约一件想做的事</span>
+            <span class="add-arrow" aria-hidden="true"><svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-right-outline"></use></svg></span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 加好友弹窗 -->
+    <div class="sheet-layer" id="friend-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭好友申请"></button>
+      <form class="sheet" id="friend-form">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">和 <span id="friend-name">TA</span> 打个招呼</h2>
+            <p class="sheet-sub">写一句想认识的理由，不写也可以。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="friend-message">验证语 <span class="muted">· 选填，最多 100 字</span></label>
+          <textarea class="textarea" id="friend-message" maxlength="100" placeholder="比如：我也在学摄影，周日想一起去运河边走走。"></textarea>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" type="button" data-sheet-close>再想想</button>
+          <button class="btn btn-primary" type="submit">发送申请</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

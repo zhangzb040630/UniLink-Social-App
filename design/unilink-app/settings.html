@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>设置 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .settings-screen { padding-bottom: 20px; }
+    .settings-screen .section-head { margin-top: 20px; margin-bottom: 10px; }
+    .settings-screen .section-head:first-of-type { margin-top: 1px; }
+
+    .settings-list .list-row { min-height: 60px; padding: 10px 14px; }
+    .settings-list .row-title { font-size: var(--text-md); }
+    .danger-text { color: var(--danger) !important; }
+    .danger-text .icon { color: var(--danger) !important; }
+    .settings-version { margin: 22px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.7; text-align: center; }
+
+    /* 设置列表内部重排：分组卡片、行分隔、图标与箭头保留；去掉彩色图标底块并拉开行距。 */
+    .settings-screen .section-head { margin-top: 24px; margin-bottom: 10px; }
+    .settings-screen .settings-list .list-row { min-height: 68px; gap: 10px; padding: 12px 16px; }
+    .settings-screen .settings-list .row-icon { width: 24px; height: 28px; border-radius: 0; background: transparent; color: var(--muted); }
+    .settings-screen .settings-list .row-icon .icon { width: 20px; height: 20px; }
+    .settings-screen .settings-list .row-sub { margin-top: 3px; font-size: var(--text-xs); }
+  </style>
+</head>
+<body data-page="settings">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen settings-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="me.html" aria-label="返回我的会客厅">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">设置</h1>
+      </div>
+
+      <section aria-labelledby="account-title">
+        <div class="section-head">
+          <h2 class="section-title" id="account-title">账号</h2>
+        </div>
+        <div class="list-card settings-list">
+          <div class="list-row">
+            <span class="row-icon primary" aria-hidden="true"><svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-user-outline"></use></svg></span>
+            <span class="row-main"><span class="row-title">用户名</span><span class="row-sub">linye</span></span>
+          </div>
+          <div class="list-row">
+            <span class="row-icon sage" aria-hidden="true"><svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-device-mobile-outline"></use></svg></span>
+            <span class="row-main"><span class="row-title">手机号</span><span class="row-sub">138 **** 0621</span></span>
+          </div>
+          <button class="list-row" type="button" data-demo="补填邮箱会在完整版本里展开。">
+            <span class="row-icon sun" aria-hidden="true"><svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-mail-outline"></use></svg></span>
+            <span class="row-main"><span class="row-title">邮箱</span><span class="row-sub">未填写 · 去补填</span></span>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </button>
+        </div>
+      </section>
+
+      <section aria-labelledby="safety-title">
+        <div class="section-head">
+          <h2 class="section-title" id="safety-title">账号与边界</h2>
+        </div>
+        <div class="list-card settings-list">
+          <a class="list-row" href="change-password.html">
+            <span class="row-icon"><svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-lock-outline"></use></svg></span>
+            <span class="row-main"><span class="row-title">修改密码</span><span class="row-sub">定期换一个更安心的密码</span></span>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+          <a class="list-row" href="blacklist.html">
+            <span class="row-icon"><svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-check-outline"></use></svg></span>
+            <span class="row-main"><span class="row-title">黑名单</span><span class="row-sub">看看被你挡在门外的人</span></span>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+          <button class="list-row" type="button" data-logout>
+            <span class="row-icon"><svg class="icon danger-text" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-logout-outline"></use></svg></span>
+            <span class="row-main"><span class="row-title danger-text">退出登录</span><span class="row-sub">下次回来，再慢慢认识</span></span>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </button>
+        </div>
+      </section>
+
+      <p class="settings-version">UniLink · 日光会客厅 · v0.1.0<br>界面原型 · 演示数据</p>
+    </main>
+    <div class="home-bar" aria-hidden="true"></div>
+
+    <div class="sheet-layer" id="logout-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭退出确认"></button>
+      <div class="sheet">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">要离开会客厅吗？</h2>
+            <p class="sheet-sub">退出后，下次回来再登录就好。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" type="button" data-sheet-close>再坐会儿</button>
+          <button class="btn btn-danger" type="button" data-logout-confirm>退出登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="web 1440x900">
+  <title>队伍管理 · UniLink 管理后台</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body data-page="admin-teams">
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="管理后台导航">
+      <a class="side-brand" href="index.html" aria-label="UniLink 管理后台概览">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#17223B"/><path d="M10 9.5V17c0 4.2 2.5 6.3 6 6.3s6-2.1 6-6.3V9.5" fill="none" stroke="#F8F4EA" stroke-width="3" stroke-linecap="round"/><circle cx="23.4" cy="9.4" r="2.6" fill="#FFD34E"/></svg>
+        <div><strong>UniLink</strong><span>日光会客厅 · 管理后台</span></div>
+      </a>
+      <p class="side-kicker">照看会客厅</p>
+      <nav class="side-nav">
+        <a href="index.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-layout-grid-outline"></use></svg>概览</a>
+        <a href="reports.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg>举报管理<span class="nav-badge">3</span></a>
+        <a href="users.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg>用户管理</a>
+        <a href="posts.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg>动态管理</a>
+        <a class="is-active" href="teams.html" aria-current="page"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg>队伍管理</a>
+        <a href="tags.html"><span class="nav-glyph" aria-hidden="true">#</span>标签管理</a>
+      </nav>
+      <div class="side-foot">
+        <div class="side-note">
+          <span>值班便签</span>
+          <p>慢慢处理，也是在照看会客厅。</p>
+          <small>今天也请留意每一条求助。</small>
+        </div>
+        <div class="side-admin">
+          <span class="avatar-dot" aria-hidden="true">光</span>
+          <div><strong>小光</strong><small>平台管理员</small></div>
+          <a class="side-logout" href="login.html" aria-label="退出管理后台"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="icons.svg#ic-tabler-logout-outline"></use></svg></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs"><span>管理后台</span><svg class="icon" width="14" height="14" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg><strong>队伍管理</strong></div>
+        <div class="topbar-right"><span class="topbar-date">2026 年 12 月 17 日 · 周四</span><span class="env-badge">演示环境</span></div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <p class="page-eyebrow">TEAMS · 小局也需要被照看</p>
+            <h1 class="page-title">队伍管理</h1>
+            <p class="page-sub">看看这些小局正在发生什么。确认后可以解散队伍，成员会收到通知。</p>
+          </div>
+        </div>
+
+        <section class="panel list-panel" aria-label="队伍列表">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="search-field">
+                <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-search-outline"></use></svg>
+                <input type="search" data-admin-search placeholder="搜队伍名或队长" aria-label="搜索队伍">
+              </div>
+            </div>
+            <div class="toolbar-right"><span class="toolbar-note">共 326 支队伍 · 最近活跃 <strong data-search-count>7</strong> 支</span></div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="table" id="teams-table">
+              <thead>
+                <tr>
+                  <th>队伍编号</th>
+                  <th>队伍</th>
+                  <th>队长</th>
+                  <th>可见性</th>
+                  <th>人数</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-search-row data-team-id="T-0012">
+                  <td><span class="mono">T-0012</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-sage" aria-hidden="true">花</span><div class="cell-copy"><strong>周末拍花小队</strong><span class="subtle">周日 09:30 · 太子湾公园</span></div></div></td>
+                  <td>林野</td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="mono">4 / 6</span></td>
+                  <td><span class="status is-ok" data-team-status>招募中</span></td>
+                  <td><div class="actions" data-team-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="队伍详情会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="team-dissolve" data-target-id="T-0012" data-confirm-eyebrow="队伍管理 / 解散" data-confirm-title="解散周末拍花小队？" data-confirm-sub="解散后，队伍会从 App 端关闭，4 位成员会收到通知；这个操作不能撤销。" data-confirm-label="解散队伍">解散</button></div></td>
+                </tr>
+                <tr data-search-row data-team-id="T-0008">
+                  <td><span class="mono">T-0008</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">跑</span><div class="cell-copy"><strong>今晚西湖夜跑 · 5km</strong><span class="subtle">今天 19:00 · 西湖断桥</span></div></div></td>
+                  <td>陈野</td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="mono">6 / 8</span></td>
+                  <td><span class="status is-ok" data-team-status>招募中</span></td>
+                  <td><div class="actions" data-team-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="队伍详情会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="team-dissolve" data-target-id="T-0008" data-confirm-eyebrow="队伍管理 / 解散" data-confirm-title="解散今晚西湖夜跑？" data-confirm-sub="解散后，队伍会从 App 端关闭，6 位成员会收到通知；这个操作不能撤销。" data-confirm-label="解散队伍">解散</button></div></td>
+                </tr>
+                <tr data-search-row data-team-id="T-0005">
+                  <td><span class="mono">T-0005</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-sage" aria-hidden="true">市</span><div class="cell-copy"><strong>周六早市慢逛队</strong><span class="subtle">周六 09:00 · 大马弄口</span></div></div></td>
+                  <td>周姨</td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="mono">7 / 8</span></td>
+                  <td><span class="status is-blue" data-team-status>已满员</span></td>
+                  <td><div class="actions" data-team-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="队伍详情会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="team-dissolve" data-target-id="T-0005" data-confirm-eyebrow="队伍管理 / 解散" data-confirm-title="解散周六早市慢逛队？" data-confirm-sub="解散后，队伍会从 App 端关闭，7 位成员会收到通知；这个操作不能撤销。" data-confirm-label="解散队伍">解散</button></div></td>
+                </tr>
+                <tr data-search-row data-team-id="T-0021">
+                  <td><span class="mono">T-0021</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-blue" aria-hidden="true">运</span><div class="cell-copy"><strong>周日一起逛运河</strong><span class="subtle">周日 15:00 · 拱宸桥</span></div></div></td>
+                  <td>阿哲</td>
+                  <td><span class="tag-chip">私密</span></td>
+                  <td><span class="mono">5 / 6</span></td>
+                  <td><span class="status is-ok" data-team-status>招募中</span></td>
+                  <td><div class="actions" data-team-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="队伍详情会在完整版本里展开。">查看</button><button class="btn btn-danger-soft btn-sm" type="button" data-confirm-action="team-dissolve" data-target-id="T-0021" data-confirm-eyebrow="队伍管理 / 解散" data-confirm-title="解散周日一起逛运河？" data-confirm-sub="解散后，队伍会从 App 端关闭，5 位成员会收到通知；这个操作不能撤销。" data-confirm-label="解散队伍">解散</button></div></td>
+                </tr>
+                <tr data-search-row data-team-id="T-0003">
+                  <td><span class="mono">T-0003</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-sage" aria-hidden="true">散</span><div class="cell-copy"><strong>晨间散步小队</strong><span class="subtle">周六 07:30 · 河滨公园</span></div></div></td>
+                  <td>阿禾</td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="mono">4 / 8</span></td>
+                  <td><span class="status is-neutral" data-team-status>已结束</span></td>
+                  <td><div class="actions" data-team-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="这是一支已结束的队伍，记录只读。">查看</button></div></td>
+                </tr>
+                <tr data-search-row data-team-id="T-0017">
+                  <td><span class="mono">T-0017</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-coral" aria-hidden="true">摄</span><div class="cell-copy"><strong>手机摄影：拍下你的周末</strong><span class="subtle">12-08 10:00 · 西湖文化广场</span></div></div></td>
+                  <td>周姨</td>
+                  <td><span class="tag-chip is-sage">公开</span></td>
+                  <td><span class="mono">8 / 8</span></td>
+                  <td><span class="status is-neutral" data-team-status>已解散</span></td>
+                  <td><div class="actions" data-team-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="这是一支已解散的队伍，记录只读。">查看</button></div></td>
+                </tr>
+                <tr data-search-row data-team-id="T-0009">
+                  <td><span class="mono">T-0009</span></td>
+                  <td><div class="cell-main"><span class="cell-avatar is-teal" aria-hidden="true">读</span><div class="cell-copy"><strong>雨夜读书会</strong><span class="subtle">周五 19:30 · 晓风书屋</span></div></div></td>
+                  <td>老程</td>
+                  <td><span class="tag-chip">私密</span></td>
+                  <td><span class="mono">3 / 6</span></td>
+                  <td><span class="status is-neutral" data-team-status>已结束</span></td>
+                  <td><div class="actions" data-team-actions><button class="btn btn-ghost btn-sm" type="button" data-admin-demo="这是一支已结束的队伍，记录只读。">查看</button></div></td>
+                </tr>
+
+                <tr class="table-empty" data-search-empty hidden>
+                  <td colspan="7"><div class="empty-inline"><strong>没有找到相关队伍</strong>换个队伍名或队长试试。</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-foot">
+            <span>共 326 支队伍 · 当前显示 <strong data-search-count>7</strong> 支</span>
+            <span>解散后，成员会在 App 内收到通知</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="admin-dialog" id="action-dialog" aria-labelledby="action-title">
+    <div class="dialog-head">
+      <div>
+        <p class="dialog-eyebrow" id="action-eyebrow">请确认</p>
+        <h2 class="dialog-title" id="action-title">确认操作</h2>
+        <p class="dialog-sub" id="action-sub">这个操作完成后会立即生效。</p>
+      </div>
+      <button class="dialog-close" type="button" data-dialog-close aria-label="关闭确认"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg></button>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-secondary" type="button" data-dialog-close>先不处理</button>
+      <button class="btn btn-danger" type="button" id="action-confirm" data-action-confirm>解散队伍</button>
+    </div>
+  </dialog>
+</body>
+</html>

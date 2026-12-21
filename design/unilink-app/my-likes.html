@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>我的点赞 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="collections.css">
+  <script src="app.js"></script>
+</head>
+<body data-page="my-likes">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen collection-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="me.html" aria-label="返回我的会客厅">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">我的点赞</h1>
+      </div>
+
+      <p class="collection-lead">你点亮过的动态和队伍，都在这里。</p>
+
+      <div data-tab-root>
+        <div class="segment collection-tabs" role="tablist" aria-label="点赞内容分类">
+          <button class="seg-btn" type="button" role="tab" data-tab-btn="posts" aria-selected="true">点赞的动态<span class="seg-count">2</span></button>
+          <button class="seg-btn" type="button" role="tab" data-tab-btn="teams" aria-selected="false">点赞的队伍<span class="seg-count">2</span></button>
+        </div>
+
+        <div class="collection-panel" role="tabpanel" data-tab-panel="posts">
+          <article class="card saved-card" data-collection-item>
+            <div class="saved-post-head">
+              <span class="avatar coral sm" aria-hidden="true">周</span>
+              <div class="who">
+                <strong>周姨</strong>
+                <span>2 小时前 · 动态</span>
+              </div>
+              <button class="saved-remove like" type="button" data-remove-from-list="已取消点赞" aria-label="取消点赞周姨的动态">
+                <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-filled"></use></svg>
+                已赞
+              </button>
+            </div>
+            <p class="saved-text">早市买到了很甜的番茄，顺便拍了几张摊位的颜色。周六早市小分队还差 2 个人，慢慢走，不赶时间。</p>
+            <div class="saved-foot">
+              <span>3 张照片</span>
+              <a class="textlink" href="post-detail.html">看看这条动态 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></a>
+            </div>
+          </article>
+
+          <article class="card saved-card" data-collection-item>
+            <div class="saved-post-head">
+              <span class="avatar indigo sm" aria-hidden="true">哲</span>
+              <div class="who">
+                <strong>阿哲</strong>
+                <span>昨天 18:40 · 动态</span>
+              </div>
+              <button class="saved-remove like" type="button" data-remove-from-list="已取消点赞" aria-label="取消点赞阿哲的动态">
+                <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-filled"></use></svg>
+                已赞
+              </button>
+            </div>
+            <p class="saved-text">周日下午的运河边，光线刚好。有人想一起走走、顺便互拍几张吗？我带了相机，也可以教你。</p>
+            <div class="saved-foot">
+              <span>3 张照片</span>
+              <a class="textlink" href="post-detail.html">看看这条动态 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></a>
+            </div>
+          </article>
+
+          <div class="collection-empty" data-collection-empty hidden>
+            <svg class="icon" width="34" height="34" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-outline"></use></svg>
+            <strong>还没有点赞的动态</strong>
+            <span>在广场上看到喜欢的，就轻轻点一下。</span>
+            <a class="btn btn-secondary btn-sm" href="plaza.html">去广场逛逛</a>
+          </div>
+        </div>
+
+        <div class="collection-panel" role="tabpanel" data-tab-panel="teams" hidden>
+          <article class="card saved-team" data-collection-item>
+            <span class="saved-thumb run" aria-hidden="true">跑</span>
+            <div class="grow">
+              <h2>今晚西湖夜跑 · 5km</h2>
+              <p class="team-meta-line">今天 19:00 · 西湖断桥 · 陈野带队</p>
+              <div class="team-tagline"><span class="tag sun">招募中</span><span class="tag">自由加入</span></div>
+            </div>
+            <button class="saved-remove like" type="button" data-remove-from-list="已取消点赞" aria-label="取消点赞今晚西湖夜跑队伍">
+              <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-filled"></use></svg>
+              已赞
+            </button>
+          </article>
+
+          <article class="card saved-team" data-collection-item>
+            <span class="saved-thumb market" aria-hidden="true">市</span>
+            <div class="grow">
+              <h2>周六早市慢逛队</h2>
+              <p class="team-meta-line">周六 09:00 · 大马弄口 · 周姨带队</p>
+              <div class="team-tagline"><span class="tag sun">招募中</span><span class="tag coral">答个小题</span></div>
+            </div>
+            <button class="saved-remove like" type="button" data-remove-from-list="已取消点赞" aria-label="取消点赞周六早市慢逛队">
+              <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-heart-filled"></use></svg>
+              已赞
+            </button>
+          </article>
+
+          <div class="collection-empty" data-collection-empty hidden>
+            <svg class="icon" width="34" height="34" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg>
+            <strong>还没有点赞的队伍</strong>
+            <span>在队伍页看到想去的小局，就点亮它吧。</span>
+            <a class="btn btn-secondary btn-sm" href="teams.html">去看队伍</a>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

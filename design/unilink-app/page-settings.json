@@ -1,0 +1,230 @@
+{
+  "screens": {
+    "plaza.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "chat.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "messages.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "me.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "login.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "onboarding.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "recommend.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "teams.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "settings.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "splash.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "blacklist.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "preview-plaza.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "my-favorites.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "my-posts.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "edit-profile.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "post-detail.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "my-likes.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "my-teams.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "team-approvals.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "report.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "join-answer.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "profile.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "team-detail.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "group-chat.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "publish.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "search.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "create-team.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "friends.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "change-password.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "register.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "friend-picker.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "tag-users.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "image-viewer.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "friend-requests.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "join-password.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "edit-team.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "onboarding-flow.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    }
+  },
+  "devices": [
+    "390x844"
+  ],
+  "format": "dsh-design-studio/page-settings@1"
+}

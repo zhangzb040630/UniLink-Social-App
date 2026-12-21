@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>举报 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .report-screen { padding-bottom: 22px; }
+    .report-target { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 11px 13px; border-radius: var(--radius-lg); background: var(--surface-2); }
+    .report-target .avatar { width: 40px; height: 40px; font-size: var(--text-md); }
+    .report-target strong { display: block; color: var(--ink); font-size: var(--text-md); font-weight: 700; line-height: 1.45; }
+    .report-target span { display: block; margin-top: 1px; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+    .report-form { display: flex; flex-direction: column; gap: 15px; }
+    .report-legend { padding: 0; border: 0; margin: 0; }
+    .report-legend legend { margin: 0 0 8px; padding: 0; color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; line-height: 1.5; }
+    .report-options { display: flex; flex-direction: column; gap: 8px; }
+    .report-option { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-size: var(--text-base); line-height: 1.5; cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+    .report-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .report-option .radio-mark { width: 20px; height: 20px; flex: none; border: 1.5px solid var(--line-strong); border-radius: 50%; background: transparent; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+    .report-option input:checked + .radio-mark { border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 42%, transparent 46%); }
+    .report-option:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-soft-ink); font-weight: 600; }
+    .report-option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .report-form .textarea { min-height: 104px; }
+    .report-tip { margin: -2px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.65; }
+    .report-form .btn { min-height: 50px; margin-top: 2px; }
+  </style>
+</head>
+<body data-page="report">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen report-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="profile.html" aria-label="返回用户主页">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">举报</h1>
+      </div>
+
+      <div class="report-target">
+        <span class="avatar sun" aria-hidden="true">野</span>
+        <div>
+          <strong>陈野</strong>
+          <span>举报对象：用户主页 · 提交后由平台核实</span>
+        </div>
+      </div>
+
+      <form class="report-form" data-report-form novalidate>
+        <fieldset class="report-legend">
+          <legend>发生了什么？</legend>
+          <div class="report-options">
+            <label class="report-option">
+              <input type="radio" name="report-reason" value="广告引流">
+              <span class="radio-mark" aria-hidden="true"></span>
+              <span>广告或引流</span>
+            </label>
+            <label class="report-option">
+              <input type="radio" name="report-reason" value="色情低俗">
+              <span class="radio-mark" aria-hidden="true"></span>
+              <span>色情低俗</span>
+            </label>
+            <label class="report-option">
+              <input type="radio" name="report-reason" value="人身攻击">
+              <span class="radio-mark" aria-hidden="true"></span>
+              <span>人身攻击或骚扰</span>
+            </label>
+            <label class="report-option">
+              <input type="radio" name="report-reason" value="诈骗">
+              <span class="radio-mark" aria-hidden="true"></span>
+              <span>诈骗或虚假信息</span>
+            </label>
+            <label class="report-option">
+              <input type="radio" name="report-reason" value="其他">
+              <span class="radio-mark" aria-hidden="true"></span>
+              <span>其他让我不舒服的情况</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label class="field-label" for="report-detail">补充说明 <span class="muted">· 选填，最多 300 字</span></label>
+          <textarea class="textarea" id="report-detail" maxlength="300" placeholder="可以写清楚发生了什么、在哪个页面看到的。"></textarea>
+          <p class="report-tip">你的补充会帮助平台更快判断。举报内容只有处理人员能看到。</p>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit">
+          <svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg>
+          提交举报
+        </button>
+      </form>
+    </main>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

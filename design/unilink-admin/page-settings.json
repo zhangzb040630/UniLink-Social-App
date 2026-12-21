@@ -1,0 +1,51 @@
+{
+  "screens": {
+    "index.html": {
+      "original": {
+        "kind": "web",
+        "size": "1440x900"
+      },
+      "followSource": true
+    },
+    "login.html": {
+      "original": {
+        "kind": "web",
+        "size": "1440x900"
+      }
+    },
+    "reports.html": {
+      "original": {
+        "kind": "web",
+        "size": "1440x900"
+      }
+    },
+    "users.html": {
+      "original": {
+        "kind": "web",
+        "size": "1440x900"
+      }
+    },
+    "posts.html": {
+      "original": {
+        "kind": "web",
+        "size": "1440x900"
+      }
+    },
+    "teams.html": {
+      "original": {
+        "kind": "web",
+        "size": "1440x900"
+      }
+    },
+    "tags.html": {
+      "original": {
+        "kind": "web",
+        "size": "1440x900"
+      }
+    }
+  },
+  "devices": [
+    "1440x900"
+  ],
+  "format": "dsh-design-studio/page-settings@1"
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>今晚西湖夜跑 · 群聊 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="chat.css">
+  <script src="app.js"></script>
+</head>
+<body data-page="group-chat">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <header class="chat-topbar">
+      <a class="icon-btn" href="team-detail.html" aria-label="返回队伍详情">
+        <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+      </a>
+      <div class="chat-person">
+        <span class="chat-team-mini" aria-hidden="true">跑</span>
+        <div class="chat-person-copy">
+          <strong>今晚西湖夜跑 · 5km</strong>
+          <span class="person-sub">5 位成员 · 刚刚活跃</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="chat-stage">
+      <div class="pin-banner">
+        <svg class="icon" width="16" height="16" aria-hidden="true"><use href="icons.svg#ic-tabler-bell-outline"></use></svg>
+        <span><strong>队长公告：</strong>今晚 19:00 断桥集合，穿亮一点，跑前吃点东西。</span>
+      </div>
+
+      <div class="chat-messages" data-chat-messages aria-label="今晚西湖夜跑队伍群聊">
+        <div class="msg-date">今天 18:02</div>
+        <div class="msg-row them">
+          <span class="avatar sun" aria-hidden="true">野</span>
+          <div class="msg-stack">
+            <span class="msg-sender">陈野</span>
+            <div class="bubble them">今晚 19:00 断桥见，大家穿亮一点，方便认人。</div>
+          </div>
+        </div>
+        <div class="msg-row them">
+          <span class="avatar sage" aria-hidden="true">禾</span>
+          <div class="msg-stack">
+            <span class="msg-sender">阿禾</span>
+            <div class="bubble them">收到！我会提前十分钟到。</div>
+          </div>
+        </div>
+        <div class="msg-row them">
+          <span class="avatar sage" aria-hidden="true">禾</span>
+          <div class="msg-stack">
+            <span class="msg-sender">阿禾</span>
+            <div class="bubble them photo">
+              <div class="art lake bubble-art" role="img" aria-label="从断桥看向湖面的傍晚"></div>
+            </div>
+          </div>
+        </div>
+        <div class="msg-row them">
+          <span class="avatar coral" aria-hidden="true">舟</span>
+          <div class="msg-stack">
+            <span class="msg-sender">小舟</span>
+            <div class="bubble them">第一次跑 5 公里，有点紧张哈哈。</div>
+          </div>
+        </div>
+        <div class="msg-row them">
+          <span class="avatar sun" aria-hidden="true">野</span>
+          <div class="msg-stack">
+            <span class="msg-sender">陈野</span>
+            <div class="bubble them">没关系，我压最慢的配速，不会丢下任何人。</div>
+          </div>
+        </div>
+        <div class="msg-row me">
+          <div class="msg-stack"><div class="bubble me">好呀，那我也来。零基础可以吗？</div></div>
+        </div>
+      </div>
+    </div>
+
+    <form class="chat-compose" data-chat-form>
+      <input class="input chat-input" type="text" data-chat-input maxlength="1000" autocomplete="off" placeholder="和队友说点什么…" aria-label="群聊消息内容">
+      <button class="chat-send" type="submit" aria-label="发送消息" disabled>
+        <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-send-outline"></use></svg>
+      </button>
+    </form>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

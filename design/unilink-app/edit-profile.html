@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>编辑资料 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .edit-screen { padding-bottom: 20px; }
+    .edit-avatar-row { display: flex; align-items: center; gap: 15px; margin: 2px 0 16px; }
+    .edit-avatar-wrap { position: relative; display: inline-flex; flex: none; }
+    .edit-avatar-wrap .avatar { width: 76px; height: 76px; font-size: var(--text-3xl); }
+    .avatar-camera { position: absolute; right: -8px; bottom: -8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--primary-ink); box-shadow: 0 0 0 3px var(--bg); }
+    .avatar-camera .icon { width: 19px; height: 19px; pointer-events: none; }
+    .avatar-camera:active { transform: translateY(1px); }
+    .edit-name { display: block; color: var(--ink); font-size: var(--text-lg); font-weight: 700; line-height: 1.4; }
+    .edit-fields { display: flex; flex-direction: column; gap: 13px; }
+    .choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choice-row .filter-chip { justify-content: center; min-width: 44px; font-weight: 500; }
+    .edit-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+    .edit-tags .tag { min-height: 30px; padding: 5px 11px; }
+    .edit-dock { position: sticky; bottom: 0; z-index: 30; flex: none; padding: 9px var(--page-x) 0; border-top: 1px solid var(--line); background: var(--bg); }
+    .edit-dock .home-bar { background: transparent; }
+    .edit-dock .btn { min-height: 50px; }
+  </style>
+</head>
+<body data-page="edit-profile">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen edit-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="me.html" aria-label="返回我的会客厅">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">编辑资料</h1>
+      </div>
+
+      <form id="edit-profile-form" data-edit-profile-form novalidate>
+        <div class="edit-avatar-row">
+          <div class="edit-avatar-wrap">
+            <span class="avatar sun" aria-hidden="true">野</span>
+            <button class="avatar-camera" type="button" data-demo="更换头像会在完整版本里展开。" aria-label="更换头像">
+              <svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-camera-outline"></use></svg>
+            </button>
+          </div>
+          <div>
+            <strong class="edit-name">林野</strong>
+            <p class="field-hint">换一张你喜欢的头像，不用露脸。</p>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2 class="section-title">基本资料</h2>
+        </div>
+        <div class="edit-fields">
+          <div class="field">
+            <label class="field-label" for="edit-nickname">昵称</label>
+            <input class="input" id="edit-nickname" name="nickname" type="text" maxlength="20" value="林野" autocomplete="off">
+          </div>
+          <div class="field">
+            <span class="field-label" id="edit-gender-label">性别</span>
+            <div class="choice-row" role="group" aria-labelledby="edit-gender-label" data-visibility-group>
+              <button class="filter-chip is-active" type="button" data-visibility aria-pressed="true">女</button>
+              <button class="filter-chip" type="button" data-visibility aria-pressed="false">男</button>
+              <button class="filter-chip" type="button" data-visibility aria-pressed="false">不公开</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="edit-birthday">生日</label>
+            <input class="input" id="edit-birthday" name="birthday" type="date" value="2005-06-18">
+          </div>
+          <div class="field">
+            <label class="field-label" for="edit-city">城市</label>
+            <input class="input" id="edit-city" name="city" type="text" value="杭州" autocomplete="address-level2">
+          </div>
+          <div class="field">
+            <label class="field-label" for="edit-school">学校</label>
+            <input class="input" id="edit-school" name="school" type="text" value="中国美院" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="edit-major">专业 / 职业</label>
+            <input class="input" id="edit-major" name="major" type="text" value="视觉传达 · 大三" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2 class="section-title">我的标签</h2>
+          <button class="textlink section-link" type="button" data-demo="调整标签会在完整版本里展开。">调整标签</button>
+        </div>
+        <div class="edit-tags" aria-label="我的标签">
+          <span class="tag solid-primary">#夜跑</span>
+          <span class="tag">#摄影</span>
+          <span class="tag sun">#零基础友好</span>
+          <span class="tag">#Citywalk</span>
+        </div>
+
+        <div class="section-head">
+          <h2 class="section-title">说给自己听</h2>
+        </div>
+        <div class="edit-fields">
+          <div class="field">
+            <label class="field-label" for="edit-bio">个性签名</label>
+            <textarea class="textarea" id="edit-bio" name="bio" maxlength="100" placeholder="写一点关于你的小事。">白天拍照，晚上跑步。想认识一些愿意慢慢熟悉的人。</textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="edit-status">当前状态</label>
+            <input class="input" id="edit-status" name="status" type="text" maxlength="50" value="今晚想沿西湖跑 5 公里，有人一起吗？" autocomplete="off">
+            <p class="field-hint">最多 50 字，一句话就够。</p>
+          </div>
+        </div>
+      </form>
+    </main>
+
+    <div class="edit-dock">
+      <button class="btn btn-primary btn-block" type="submit" form="edit-profile-form">
+        <span>保存修改</span>
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg>
+      </button>
+      <div class="home-bar" aria-hidden="true"></div>
+    </div>
+  </div>
+</body>
+</html>

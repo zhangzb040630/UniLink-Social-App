@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="web 1440x900">
+  <title>概览 · UniLink 管理后台</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body data-page="admin-overview">
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="管理后台导航">
+      <a class="side-brand" href="index.html" aria-label="UniLink 管理后台概览">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#17223B"/><path d="M10 9.5V17c0 4.2 2.5 6.3 6 6.3s6-2.1 6-6.3V9.5" fill="none" stroke="#F8F4EA" stroke-width="3" stroke-linecap="round"/><circle cx="23.4" cy="9.4" r="2.6" fill="#FFD34E"/></svg>
+        <div><strong>UniLink</strong><span>日光会客厅 · 管理后台</span></div>
+      </a>
+      <p class="side-kicker">照看会客厅</p>
+      <nav class="side-nav">
+        <a class="is-active" href="index.html" aria-current="page"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-layout-grid-outline"></use></svg>概览</a>
+        <a href="reports.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg>举报管理<span class="nav-badge">3</span></a>
+        <a href="users.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg>用户管理</a>
+        <a href="posts.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg>动态管理</a>
+        <a href="teams.html"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg>队伍管理</a>
+        <a href="tags.html"><span class="nav-glyph" aria-hidden="true">#</span>标签管理</a>
+      </nav>
+      <div class="side-foot">
+        <div class="side-note">
+          <span>值班便签</span>
+          <p>慢慢处理，也是在照看会客厅。</p>
+          <small>今天也请留意每一条求助。</small>
+        </div>
+        <div class="side-admin">
+          <span class="avatar-dot" aria-hidden="true">光</span>
+          <div><strong>小光</strong><small>平台管理员</small></div>
+          <a class="side-logout" href="login.html" aria-label="退出管理后台"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="icons.svg#ic-tabler-logout-outline"></use></svg></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs"><span>管理后台</span><svg class="icon" width="14" height="14" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg><strong>概览</strong></div>
+        <div class="topbar-right"><span class="topbar-date">2026 年 12 月 17 日 · 周四</span><span class="env-badge">演示环境</span></div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <p class="page-eyebrow">OVERVIEW · 今天的日光会客厅</p>
+            <h1 class="page-title">今天，先照看什么？</h1>
+            <p class="page-sub">从最需要被回应的那一条开始。其余的事，慢慢来。</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-primary" href="reports.html">
+              <svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg>
+              去处理举报
+            </a>
+          </div>
+        </div>
+
+        <section class="stat-grid" aria-label="平台数据概览">
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-label">注册用户</span><span class="stat-icon"><svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg></span></div>
+            <strong class="stat-value">2,486</strong>
+            <div class="stat-foot"><strong>+32</strong><span>本周新增</span></div>
+          </article>
+          <article class="stat-card is-primary">
+            <div class="stat-top"><span class="stat-label">动态总数</span><span class="stat-icon"><svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg></span></div>
+            <strong class="stat-value">8,912</strong>
+            <div class="stat-foot"><strong>+146</strong><span>本周新增</span></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-label">队伍总数</span><span class="stat-icon"><svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg></span></div>
+            <strong class="stat-value">326</strong>
+            <div class="stat-foot"><strong>+9</strong><span>本周新增</span></div>
+          </article>
+          <article class="stat-card is-alert">
+            <div class="stat-top"><span class="stat-label">待处理举报</span><span class="stat-icon"><svg class="icon" width="17" height="17" aria-hidden="true"><use href="icons.svg#ic-tabler-flag-outline"></use></svg></span></div>
+            <strong class="stat-value">3</strong>
+            <div class="stat-foot"><strong>1 条用户举报</strong><span>今天新增 2 条</span></div>
+          </article>
+        </section>
+
+        <div class="overview-grid">
+          <section class="panel" aria-labelledby="pending-title">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="pending-title">待处理的举报</h2>
+                <p class="panel-sub">最近这 3 条，先看看事实，再做决定。</p>
+              </div>
+              <a class="btn btn-link" href="reports.html">查看全部 <svg class="icon" width="14" height="14" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></a>
+            </div>
+            <div class="queue">
+              <article class="queue-item">
+                <span class="queue-mark is-user" aria-hidden="true">用</span>
+                <div class="queue-main">
+                  <div class="queue-top"><strong>陈野</strong><span class="tag-chip is-sun">用户</span><span class="tag-chip is-coral">广告引流</span></div>
+                  <p>疑似在个人介绍里留下引流联系方式 · 举报人 林野</p>
+                </div>
+                <div class="queue-side"><span class="queue-time">20:41</span><a class="btn btn-soft btn-sm" href="reports.html">去看</a></div>
+              </article>
+              <article class="queue-item">
+                <span class="queue-mark is-post" aria-hidden="true">帖</span>
+                <div class="queue-main">
+                  <div class="queue-top"><strong>今晚想沿西湖跑 5 公里…</strong><span class="tag-chip is-coral">人身攻击或骚扰</span></div>
+                  <p>评论中出现带有攻击性的措辞 · 举报人 阿禾</p>
+                </div>
+                <div class="queue-side"><span class="queue-time">19:26</span><a class="btn btn-soft btn-sm" href="reports.html">去看</a></div>
+              </article>
+              <article class="queue-item">
+                <span class="queue-mark is-team" aria-hidden="true">队</span>
+                <div class="queue-main">
+                  <div class="queue-top"><strong>周末拍花小队</strong><span class="tag-chip is-sun">队伍</span><span class="tag-chip is-coral">虚假信息</span></div>
+                  <p>活动地点与实际情况不符 · 举报人 小满</p>
+                </div>
+                <div class="queue-side"><span class="queue-time">17:02</span><a class="btn btn-soft btn-sm" href="reports.html">去看</a></div>
+              </article>
+            </div>
+            <div class="table-foot">
+              <span>处理结果会同步到 App 端</span>
+              <span>待处理 <strong>3</strong> 条</span>
+            </div>
+          </section>
+
+          <div class="overview-stack">
+            <aside class="note-card" aria-label="值班便签">
+              <p class="eyebrow">A NOTE FOR TODAY</p>
+              <h3>先处理，<br>再慢慢看。</h3>
+              <p>新人的第一次活动，最容易让人犹豫。遇到举报时，先把事实看清楚，再做决定。</p>
+              <small>值班便签 · 12 月 17 日</small>
+            </aside>
+
+            <section class="panel day-pulse" aria-labelledby="pulse-title">
+              <div class="panel-head" style="padding:17px 18px 3px">
+                <div>
+                  <h2 class="panel-title" id="pulse-title">今天的节奏</h2>
+                  <p class="panel-sub">截至 20:50 的治理摘要</p>
+                </div>
+              </div>
+              <div style="padding:0 18px 15px">
+                <div class="day-pulse-row"><span>今日新增举报</span><strong>7</strong></div>
+                <div class="day-pulse-row"><span>今天已处理</span><strong>4</strong></div>
+                <div class="day-pulse-row"><span>平均处理用时</span><strong>18 分钟</strong></div>
+                <div class="day-pulse-row"><span>本周友善提醒</span><strong>12 次</strong></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

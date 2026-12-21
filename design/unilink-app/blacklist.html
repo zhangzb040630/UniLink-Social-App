@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>黑名单 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .blacklist-screen { padding-bottom: 22px; }
+    .blacklist-screen .notice { margin-bottom: 14px; }
+    .blacklist-row { display: flex; align-items: center; gap: 10px; padding: 12px 13px 12px 14px; }
+    .blacklist-row + .blacklist-row { border-top: 1px solid var(--line); }
+    .blacklist-person { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .blacklist-person .avatar { width: 42px; height: 42px; font-size: var(--text-md); }
+    .blacklist-person strong { display: block; color: var(--ink); font-size: var(--text-md); font-weight: 700; line-height: 1.45; }
+    .blacklist-person span { display: block; margin-top: 2px; color: var(--muted); font-size: var(--text-xs); line-height: 1.55; }
+    .blacklist-row .btn { flex: none; min-height: 44px; padding: 8px 11px; font-size: var(--text-xs); }
+    .empty-state { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 20px; border: 1px dashed var(--line-strong); border-radius: var(--radius-xl); color: var(--muted); font-size: var(--text-base); line-height: 1.7; text-align: center; }
+    .empty-state .icon { width: 34px; height: 34px; margin-bottom: 2px; color: var(--sage); }
+    .empty-state strong { color: var(--ink); font-size: var(--text-md); font-weight: 700; }
+    .blacklist-note { margin: 14px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.65; text-align: center; }
+  </style>
+</head>
+<body data-page="blacklist">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen blacklist-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="settings.html" aria-label="返回设置">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">黑名单</h1>
+      </div>
+
+      <div class="notice">
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-check-outline"></use></svg>
+        <span><strong>保护你的边界。</strong> 被拉黑的人不会出现在广场、推荐和搜索里，也无法再给你发消息。</span>
+      </div>
+
+      <div class="section-head">
+        <h2 class="section-title">已拉黑的人</h2>
+        <span class="small muted"><span data-blocked-count>2</span> 位</span>
+      </div>
+
+      <div class="list-card" data-blacklist-list>
+        <div class="blacklist-row blacklist-item" data-user="远山">
+          <div class="blacklist-person">
+            <span class="avatar indigo" aria-hidden="true">山</span>
+            <div>
+              <strong>远山</strong>
+              <span>男 · 32 · 拉黑于 11 月 28 日</span>
+            </div>
+          </div>
+          <button class="btn btn-secondary" type="button" data-unblock data-name="远山">解除拉黑</button>
+        </div>
+        <div class="blacklist-row blacklist-item" data-user="周周">
+          <div class="blacklist-person">
+            <span class="avatar rose" aria-hidden="true">周</span>
+            <div>
+              <strong>周周</strong>
+              <span>女 · 26 · 拉黑于 10 月 12 日</span>
+            </div>
+          </div>
+          <button class="btn btn-secondary" type="button" data-unblock data-name="周周">解除拉黑</button>
+        </div>
+      </div>
+
+      <div class="empty-state" data-blacklist-empty hidden>
+        <svg class="icon" width="34" height="34" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-check-outline"></use></svg>
+        <strong>黑名单为空</strong>
+        <span>没有需要挡在门外的人，会客厅很清爽。</span>
+      </div>
+
+    </main>
+    <div class="home-bar" aria-hidden="true"></div>
+
+    <div class="sheet-layer" id="unblock-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭解除拉黑确认"></button>
+      <div class="sheet">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">解除对 <span id="unblock-name">TA</span> 的拉黑？</h2>
+            <p class="sheet-sub">解除后，对方会重新出现在广场和搜索里，也可以再给你发消息。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" type="button" data-sheet-close>先不解除</button>
+          <button class="btn btn-primary" type="button" data-confirm-unblock>解除拉黑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>先坐一会儿 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    /* 新手引导页的外层排版；三页轨道组件本体见 data-comp 样式块。 */
+    .guide-screen { display: flex; flex-direction: column; padding-bottom: 12px; }
+    .guide-head { flex: none; padding: 9px 0 18px; }
+    .guide-title { margin: 0; color: var(--ink); font-family: var(--font-serif); font-size: var(--text-4xl); font-weight: 900; line-height: 1.28; letter-spacing: -0.03em; text-wrap: balance; }
+    .guide-lead { margin: 10px 0 0; color: var(--muted); font-size: var(--text-md); line-height: 1.65; }
+    .guide-hint { flex: none; margin: 12px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.6; text-align: center; }
+  </style>
+  <style data-comp>
+/* 新手引导页：三页跟手左右滑动轨道、内联 SVG 插画与胶囊指示点。读 --color-surface / --color-text / --color-muted / --color-line / --color-primary / --color-warning / --color-success */
+.c-app-onboard { --color-surface: var(--surface); --color-text: var(--ink); --color-muted: var(--muted); --color-line: var(--line); --color-primary: var(--primary); --color-success: var(--sage); --color-warning: var(--sun); position: relative; width: 100%; flex: 1; min-height: 400px; border: 1px solid var(--line); border-radius: var(--radius-2xl); overflow: hidden; display: flex; flex-direction: column; background: var(--surface); box-shadow: var(--shadow-sm); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; color: var(--ink); }
+.c-app-onboard .ob-stage { flex: 1; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.c-app-onboard .ob-stage:active { cursor: grabbing; }
+.c-app-onboard .ob-stage:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.c-app-onboard .ob-track { display: flex; height: 100%; will-change: transform; transition: transform .36s cubic-bezier(.22,1,.36,1); }
+.c-app-onboard .ob-track.is-drag { transition: none; }
+.c-app-onboard .ob-slide { flex: none; width: 100%; height: 100%; padding: 22px 26px 17px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; background: var(--surface); }
+.c-app-onboard .ob-svg { width: 190px; height: 140px; flex: none; margin-bottom: 2px; }
+.c-app-onboard .ob-slide b { color: var(--ink); font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 800; line-height: 1.42; letter-spacing: -0.02em; }
+.c-app-onboard .ob-slide p { max-width: 268px; margin: 0; color: var(--muted); font-size: var(--text-base); line-height: 1.75; text-wrap: pretty; }
+.c-app-onboard .ob-foot { flex: none; height: 68px; padding: 0 15px 0 8px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--color-line); }
+.c-app-onboard .ob-dots { display: flex; align-items: center; }
+.c-app-onboard .ob-dot { position: relative; width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.c-app-onboard .ob-dot::before { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 5px; border-radius: 4px; background: color-mix(in srgb, var(--color-text) 20%, transparent); transform: translate(-50%, -50%); transition: width .32s cubic-bezier(.3,1.25,.45,1), background-color .2s; }
+.c-app-onboard .ob-dot.is-on::before { width: 18px; background: var(--color-primary); }
+.c-app-onboard .ob-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 19px; flex: none; border: 0; border-radius: var(--radius-pill); background: var(--color-primary); color: var(--primary-ink); font-family: var(--font-sans); font-size: var(--text-base); font-weight: 600; line-height: 1.4; text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform .18s, background-color .2s; }
+.c-app-onboard .ob-btn:active { transform: scale(.96); }
+.c-app-onboard .ob-btn.is-last { background: var(--color-success); }
+.c-app-onboard button:focus-visible, .c-app-onboard a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.c-app-onboard .ob-dot:focus-visible { border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .c-app-onboard * { transition: none !important; } }
+  </style>
+</head>
+<body data-page="onboarding-flow">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen guide-screen">
+      <header class="guide-head">
+        <p class="kicker">第一次来 · 慢慢坐</p>
+        <h1 class="guide-title">先坐一会儿，<br>再慢慢认识。</h1>
+        <p class="guide-lead">左右滑一滑，看看这里怎么用。</p>
+      </header>
+
+      <div class="c-app-onboard" data-comp="app-onboard" aria-label="新手引导">
+        <div class="ob-stage" tabindex="0" aria-label="新手引导，左右滑动翻页">
+          <div class="ob-track">
+            <div class="ob-slide ob-s0">
+              <svg class="ob-svg" viewBox="0 0 200 146" aria-hidden="true">
+                <circle cx="100" cy="73" r="65" fill="var(--sun-soft)"/>
+                <g transform="rotate(-5 100 73)">
+                  <rect x="54" y="31" width="92" height="82" rx="18" fill="var(--color-surface)" stroke="var(--color-primary)" stroke-width="2.5"/>
+                  <path d="M70 54h60M70 66h44M70 78h30" stroke="var(--color-primary)" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+                  <circle cx="129" cy="99" r="9" fill="var(--color-warning)"/>
+                </g>
+                <circle cx="153" cy="35" r="13" fill="var(--color-warning)" stroke="var(--color-surface)" stroke-width="3"/>
+                <path d="M48 112c8 8 19 12 31 12" fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+                <circle cx="44" cy="42" r="5" fill="var(--coral)"/>
+              </svg>
+              <b>把想做的事，<br>先说出来。</b>
+              <p>想夜跑、想逛早市，或只是想找人吃顿饭，都可以轻轻发出来。</p>
+            </div>
+
+            <div class="ob-slide ob-s1">
+              <svg class="ob-svg" viewBox="0 0 200 146" aria-hidden="true">
+                <circle cx="100" cy="73" r="65" fill="var(--primary-soft)"/>
+                <circle cx="62" cy="86" r="25" fill="var(--sun)"/>
+                <circle cx="138" cy="84" r="25" fill="var(--coral-soft)"/>
+                <circle cx="100" cy="66" r="29" fill="var(--color-surface)" stroke="var(--color-primary)" stroke-width="2.5"/>
+                <circle cx="100" cy="61" r="8" fill="var(--color-primary)"/>
+                <path d="M86 80c2-8 6-11 14-11s12 3 14 11" fill="var(--color-primary)" opacity=".82"/>
+                <circle cx="62" cy="80" r="7" fill="var(--color-surface)"/>
+                <path d="M51 98c2-7 5-10 11-10s9 3 11 10" fill="var(--color-surface)" opacity=".88"/>
+                <circle cx="138" cy="78" r="7" fill="var(--color-primary)"/>
+                <path d="M127 96c2-7 5-10 11-10s9 3 11 10" fill="var(--color-primary)" opacity=".68"/>
+                <path d="M160 48c3-4 7-4 9 0M167 55c3-4 7-4 9 0" fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M112 42c3-4 7-4 9 0" fill="none" stroke="var(--color-warning)" stroke-width="2.8" stroke-linecap="round"/>
+                <circle cx="45" cy="42" r="5" fill="var(--coral)"/>
+              </svg>
+              <b>同频的人，<br>会举手。</b>
+              <p>不用把每个人都请进会客厅。聊得来，再慢慢认识。</p>
+            </div>
+
+            <div class="ob-slide ob-s2">
+              <svg class="ob-svg" viewBox="0 0 200 146" aria-hidden="true">
+                <circle cx="100" cy="73" r="65" fill="var(--sage-soft)"/>
+                <circle cx="45" cy="107" r="11" fill="var(--color-warning)" stroke="var(--color-surface)" stroke-width="3"/>
+                <path d="M45 107c23-27 38 2 59-15 11-9 14-25 36-35" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10"/>
+                <path d="M143 57v37M143 58l24 7-24 10" fill="var(--coral)" stroke="var(--coral)" stroke-width="3" stroke-linejoin="round"/>
+                <circle cx="167" cy="37" r="12" fill="var(--color-warning)" stroke="var(--color-surface)" stroke-width="3"/>
+                <path d="M82 103c4-5 9-5 13 0M103 100c4-5 9-5 13 0" fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+                <path d="M35 53c3-4 7-4 9 0M42 60c3-4 7-4 9 0" fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+              </svg>
+              <b>从小局开始，<br>慢慢熟悉。</b>
+              <p>一起跑一段、逛一次早市，比隔着屏幕更容易认识彼此。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ob-foot">
+          <div class="ob-dots" role="tablist" aria-label="引导页码">
+            <button class="ob-dot is-on" type="button" role="tab" aria-selected="true" aria-label="第 1 页：把想做的事说出来"></button>
+            <button class="ob-dot" type="button" role="tab" aria-selected="false" aria-label="第 2 页：同频的人会举手"></button>
+            <button class="ob-dot" type="button" role="tab" aria-selected="false" aria-label="第 3 页：从小局开始慢慢熟悉"></button>
+          </div>
+          <a class="ob-btn" href="onboarding.html">下一步</a>
+        </div>
+      </div>
+
+      <p class="guide-hint">左右滑动，或点「下一步」。三页之后就可以开始了。</p>
+    </main>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script data-comp>
+/* 新手引导页：三页跟手拖拽、松手超过 26px 吸附翻页、指示点点击；末页「立即开启」进入选标签。 */
+(() => {
+  const N = 3;
+  document.querySelectorAll('.c-app-onboard').forEach((el) => {
+    const stage = el.querySelector('.ob-stage');
+    const track = el.querySelector('.ob-track');
+    const dots = [...el.querySelectorAll('.ob-dot')];
+    const btn = el.querySelector('.ob-btn');
+    const slides = [...el.querySelectorAll('.ob-slide')];
+    let cur = 0;
+    let drag = null;
+    let settleTimer = 0;
+    const revealAll = () => slides.forEach((slide) => {
+      slide.style.visibility = 'visible';
+      slide.inert = false;
+      slide.removeAttribute('aria-hidden');
+    });
+    const hideOthers = () => slides.forEach((slide, k) => {
+      const on = k === cur;
+      slide.style.visibility = on ? 'visible' : 'hidden';
+      slide.inert = !on;
+      slide.setAttribute('aria-hidden', on ? 'false' : 'true');
+    });
+    const go = (i, anim = true, dx = 0) => {
+      cur = (i + N) % N;
+      window.clearTimeout(settleTimer);
+      revealAll();
+      track.classList.toggle('is-drag', !anim);
+      track.style.transform = `translate3d(calc(${-cur * 100}% + ${dx.toFixed(1)}px),0,0)`;
+      dots.forEach((d, k) => {
+        d.classList.toggle('is-on', k === cur);
+        d.setAttribute('aria-selected', k === cur ? 'true' : 'false');
+      });
+      const last = cur === N - 1;
+      btn.textContent = last ? '立即开启' : '下一步';
+      btn.classList.toggle('is-last', last);
+      if (anim) settleTimer = window.setTimeout(hideOthers, 380);
+      else hideOthers();
+    };
+    stage.addEventListener('pointerdown', (e) => {
+      window.clearTimeout(settleTimer);
+      revealAll();
+      drag = { x: e.clientX, dx: 0 };
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      drag.dx = e.clientX - drag.x;
+      track.classList.add('is-drag');
+      track.style.transform = `translate3d(calc(${-cur * 100}% + ${drag.dx.toFixed(1)}px),0,0)`;
+    });
+    const end = () => {
+      if (!drag) return;
+      const dx = drag.dx;
+      drag = null;
+      if (dx < -26) go(cur + 1, true);
+      else if (dx > 26) go(cur - 1, true);
+      else go(cur, true);
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    stage.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1, true); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1, true); }
+    });
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i, true)));
+    btn.addEventListener('click', (e) => {
+      if (cur === N - 1) return;
+      e.preventDefault();
+      go(cur + 1, true);
+    });
+    go(0, false);
+  });
+})();
+  </script>
+</body>
+</html>

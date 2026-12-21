@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>创建账号 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .register-screen { padding-bottom: 22px; }
+    .register-hero { position: relative; overflow: hidden; margin-bottom: 16px; padding: 18px 18px 17px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: linear-gradient(150deg, var(--surface) 0%, var(--surface-2) 100%); }
+    .register-hero::before { content: ""; position: absolute; top: -62px; right: -38px; width: 144px; height: 144px; border-radius: 50%; background: var(--sun-soft); }
+    .register-hero .kicker { position: relative; z-index: 1; margin-bottom: 7px; }
+    .register-title { position: relative; z-index: 1; margin: 0 0 7px; color: var(--ink); font-family: var(--font-serif); font-size: var(--text-4xl); font-weight: 900; line-height: 1.22; letter-spacing: -0.035em; }
+    .register-title .lit { color: var(--primary); }
+    .register-lead { position: relative; z-index: 1; margin: 0; color: var(--ink-2); font-size: var(--text-sm); line-height: 1.7; }
+    .register-form { display: flex; flex-direction: column; gap: 13px; }
+    .register-form .input-wrap .input { padding-left: 14px; padding-right: 48px; }
+    .register-form .field { gap: 6px; }
+    .register-form .field + .field { margin-top: 0; }
+    .register-submit { min-height: 52px; margin-top: 3px; font-size: var(--text-md); }
+    .register-alt { margin: 12px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; text-align: center; }
+    .register-alt a { color: var(--primary-soft-ink); font-weight: 600; }
+  </style>
+</head>
+<body data-page="register">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen register-screen">
+      <div class="topbar-nav">
+        <a class="icon-btn" href="login.html" aria-label="返回登录">
+          <svg class="icon" width="23" height="23" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+        </a>
+        <h1 class="nav-title">创建账号</h1>
+      </div>
+
+      <section class="register-hero" aria-labelledby="register-title">
+        <p class="kicker">JOIN THE COMMONS</p>
+        <h2 class="register-title" id="register-title">给会客厅<br>留个<span class="lit">名字。</span></h2>
+        <p class="register-lead">用户名、密码和手机号就可以开始；邮箱可以以后再补。</p>
+      </section>
+
+      <form class="register-form" data-register-form novalidate>
+        <div class="field">
+          <label class="field-label" for="reg-username">用户名</label>
+          <input class="input" id="reg-username" name="username" type="text" autocomplete="username" placeholder="3–20 位字母、数字或下划线" maxlength="20">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="reg-password">密码</label>
+          <div class="input-wrap">
+            <input class="input" id="reg-password" name="password" type="password" autocomplete="new-password" placeholder="设置 8–20 位密码" maxlength="20">
+            <button class="input-end-btn" type="button" data-toggle-password="reg-password" aria-label="显示密码" aria-pressed="false">
+              <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-eye-outline"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="reg-confirm">再输入一次密码</label>
+          <div class="input-wrap">
+            <input class="input" id="reg-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="和上面的密码保持一致" maxlength="20">
+            <button class="input-end-btn" type="button" data-toggle-password="reg-confirm" aria-label="显示确认密码" aria-pressed="false">
+              <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-eye-outline"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="reg-phone">手机号 <span class="muted">· 必填</span></label>
+          <input class="input" id="reg-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="输入 11 位手机号" maxlength="11">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="reg-email">邮箱 <span class="muted">· 选填</span></label>
+          <input class="input" id="reg-email" name="email" type="email" autocomplete="email" placeholder="name@example.com">
+        </div>
+
+        <button class="btn btn-primary btn-block register-submit" type="submit">
+          <span>注册并继续</span>
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-right-outline"></use></svg>
+        </button>
+      </form>
+
+      <p class="register-alt">已经有账号了？<a href="login.html">返回登录</a></p>
+    </main>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app 390x844">
+  <title>队伍 · UniLink</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js"></script>
+  <style>
+    .team-search { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-bottom: 12px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--muted); font-size: var(--text-base); line-height: 1.4; }
+    .team-search .icon { width: 20px; height: 20px; }
+    .team-search span { flex: 1; min-width: 0; }
+    .team-search small { color: var(--primary-soft-ink); font-size: var(--text-xs); font-weight: 600; }
+
+    .my-teams-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 66px; margin-bottom: 14px; padding: 10px 13px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); text-align: left; box-shadow: var(--shadow-sm); }
+    .my-teams-row:active { background: var(--surface-2); }
+    .my-teams-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .my-teams-row strong { display: block; color: var(--ink); font-size: var(--text-base); font-weight: 700; line-height: 1.45; }
+    .my-teams-row .my-sub { display: block; margin-top: 1px; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+    .my-teams-row > .icon { width: 20px; height: 20px; color: var(--muted); }
+    .tiny-team { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 12px; color: #fff9ed; font-family: var(--font-serif); font-size: var(--text-base); font-weight: 700; line-height: 1; }
+    .tiny-team.sun { background: var(--avatar-coral); }
+    .tiny-team.blue { background: #2348d8; }
+    .my-teams-row .tiny-team + .tiny-team { margin-left: -17px; box-shadow: 0 0 0 2px var(--surface); }
+
+    .team-list { display: flex; flex-direction: column; gap: 14px; }
+    .team-card { overflow: hidden; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); }
+    .team-cover { position: relative; display: block; width: 100%; height: 142px; overflow: hidden; padding: 0; border: 0; background: #2348d8; color: #fff9ed; text-align: left; text-decoration: none; cursor: pointer; }
+    .team-cover::before, .team-cover::after { content: ""; position: absolute; pointer-events: none; }
+    .team-cover:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+    .cover-run { background: linear-gradient(155deg, #223f9b 0%, #2348d8 54%, #4f78f0 100%); }
+    .cover-run::before { left: -20px; bottom: -76px; width: 322px; height: 190px; border: 20px solid rgba(255, 255, 255, 0.23); border-radius: 50%; transform: rotate(-11deg); }
+    .cover-run::after { right: 26px; top: 18px; width: 86px; height: 86px; border-radius: 50%; background: #ffd34e; box-shadow: 0 0 0 14px rgba(255, 211, 78, 0.16); }
+    .cover-market { background: linear-gradient(155deg, #2f5d50 0%, #4b7e69 55%, #e2aa51 100%); }
+    .cover-market::before { right: -24px; top: -42px; width: 142px; height: 142px; border-radius: 50%; background: rgba(255, 211, 78, 0.86); }
+    .cover-market::after { left: -40px; bottom: -92px; width: 280px; height: 170px; border: 20px solid rgba(255, 255, 255, 0.17); border-radius: 50%; transform: rotate(-8deg); }
+    .cover-photo { background: linear-gradient(155deg, #273c68 0%, #5c5d84 50%, #c18e78 100%); filter: saturate(0.72); }
+    .cover-photo::before { left: 22px; bottom: -28px; width: 160px; height: 110px; border-radius: 50% 50% 0 0; background: rgba(10, 18, 34, 0.24); }
+    .cover-photo::after { right: 28px; top: 20px; width: 84px; height: 84px; border: 8px solid rgba(255, 249, 237, 0.86); border-radius: 20px; background: rgba(255, 211, 78, 0.38); transform: rotate(8deg); }
+    .cover-badge { position: absolute; top: 14px; left: 14px; z-index: 2; display: inline-flex; align-items: center; padding: 5px 10px; border-radius: var(--radius-pill); background: var(--sun); color: var(--sun-ink); font-size: var(--text-xs); font-weight: 700; line-height: 1.4; }
+    .cover-state { position: absolute; top: 14px; right: 14px; z-index: 2; display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: var(--radius-pill); background: rgba(23, 34, 59, 0.26); color: #fff9ed; font-size: var(--text-xs); font-weight: 600; line-height: 1.4; backdrop-filter: blur(6px); }
+    .cover-state.ended { background: rgba(14, 23, 43, 0.52); }
+    .cover-caption { position: absolute; left: 16px; bottom: 78px; z-index: 2; color: #fff9ed; font-size: var(--text-xs); font-weight: 600; line-height: 1.4; letter-spacing: 0.1em; opacity: 0.88; }
+    .cover-big { position: absolute; left: 16px; bottom: 7px; z-index: 2; padding: 5px 0; color: #fff9ed; font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+    .team-body { padding: 14px 16px 15px; }
+    .team-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .team-title-row h2 { margin: 0; color: var(--ink); font-size: var(--text-lg); font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; }
+    .team-title-row h2 a { display: inline-flex; align-items: center; min-height: 44px; margin-top: -10px; margin-bottom: -8px; color: inherit; }
+    .team-title-row .tag { flex: none; margin-top: 2px; }
+    .team-sub { margin: 4px 0 0; color: var(--ink-2); font-size: var(--text-sm); line-height: 1.6; }
+    .team-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+    .team-meta span { display: inline-flex; align-items: center; gap: 4px; }
+    .team-meta .icon { width: 15px; height: 15px; }
+    .team-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+    .team-foot .avatar-stack .avatar { width: 28px; height: 28px; font-size: var(--text-xs); box-shadow: 0 0 0 2px var(--surface); }
+    .team-count { color: var(--muted); font-size: var(--text-xs); line-height: 1.5; white-space: nowrap; }
+    .team-count strong { color: var(--ink); font-weight: 700; }
+    .team-end { margin: 18px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.6; text-align: center; }
+
+    /* 队伍卡内部重排：封面、圆角、阴影、头像叠放和底部操作条保留，只调整卡内信息。 */
+    .team-list { gap: 24px; }
+    .team-body { padding: 18px 18px 16px; }
+    .team-title-row { align-items: baseline; }
+    .team-title-row h2 { font-family: var(--font-serif); font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.025em; }
+    .team-state { flex: none; color: var(--sage-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.5; white-space: nowrap; }
+    .team-state.is-ended { color: var(--muted); }
+    .team-sub { margin-top: 7px; font-size: var(--text-base); line-height: 1.65; }
+    .team-meta { gap: 6px 16px; margin-top: 12px; }
+    .team-meta .icon { width: 14px; height: 14px; }
+    .team-foot { margin-top: 15px; padding-top: 13px; }
+  </style>
+</head>
+<body data-page="teams">
+  <div class="app">
+    <c-status-bar></c-status-bar>
+    <main class="screen">
+      <header class="pagebar">
+        <div class="pagebar-main">
+          <p class="kicker">小一点的局 · 更容易开口</p>
+          <h1 class="page-title">找个局，一起呀。</h1>
+        </div>
+      </header>
+
+      <a class="team-search" href="search.html?tab=teams">
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-search-outline"></use></svg>
+        <span>搜队伍、活动或想做的事</span>
+        <small>搜索</small>
+      </a>
+
+      <button class="my-teams-row" type="button" data-open-sheet="my-teams-sheet">
+        <span class="tiny-team sun" aria-hidden="true">市</span>
+        <span class="tiny-team blue" aria-hidden="true">跑</span>
+        <span class="grow">
+          <strong>我的队伍</strong>
+          <span class="my-sub">1 个在招募 · 1 个收藏着周末</span>
+        </span>
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+      </button>
+
+      <section class="team-list" aria-label="正在招募的队伍">
+        <article class="card team-card">
+          <a class="team-cover cover-run" href="team-detail.html" aria-label="查看队伍：今晚西湖夜跑 · 5km">
+            <span class="cover-big">夜跑<br>一起？</span>
+          </a>
+          <div class="team-body">
+            <div class="team-title-row">
+              <h2><a href="team-detail.html">今晚西湖夜跑 · 5km</a></h2>
+              <span class="team-state">招募中</span>
+            </div>
+            <p class="team-sub">陈野带队 · 从断桥出发，慢慢跑</p>
+            <div class="team-meta">
+              <span><svg class="icon" width="15" height="15" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg>今天 19:00</span>
+              <span><svg class="icon" width="15" height="15" aria-hidden="true"><use href="icons.svg#ic-tabler-map-pin-outline"></use></svg>西湖断桥</span>
+              <span>自由加入</span>
+            </div>
+            <div class="team-foot">
+              <div class="avatar-stack" aria-label="已有 4 人加入">
+                <span class="avatar sun xs" aria-hidden="true">野</span>
+                <span class="avatar sage xs" aria-hidden="true">禾</span>
+                <span class="avatar coral xs" aria-hidden="true">舟</span>
+                <span class="avatar indigo xs" aria-hidden="true">+1</span>
+              </div>
+              <span class="team-count">4 / 6 人 · 还差 <strong>2</strong> 人</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card team-card">
+          <button class="team-cover cover-market" type="button" data-demo="周六早市慢逛队的详情会在完整版本里展开。">
+            <span class="cover-big">早市<br>慢慢逛</span>
+          </button>
+          <div class="team-body">
+            <div class="team-title-row">
+              <h2>周六早市慢逛队</h2>
+              <span class="team-state">招募中</span>
+            </div>
+            <p class="team-sub">周姨带队 · 不赶时间，新手也欢迎</p>
+            <div class="team-meta">
+              <span><svg class="icon" width="15" height="15" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg>周六 09:00</span>
+              <span><svg class="icon" width="15" height="15" aria-hidden="true"><use href="icons.svg#ic-tabler-map-pin-outline"></use></svg>大马弄口</span>
+              <span>答个小问题</span>
+            </div>
+            <div class="team-foot">
+              <div class="avatar-stack" aria-label="已有 6 人加入">
+                <span class="avatar coral xs" aria-hidden="true">周</span>
+                <span class="avatar indigo xs" aria-hidden="true">蓝</span>
+                <span class="avatar teal xs" aria-hidden="true">安</span>
+                <span class="avatar rose xs" aria-hidden="true">+3</span>
+              </div>
+              <span class="team-count">6 / 8 人 · 还差 <strong>2</strong> 人</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card team-card">
+          <button class="team-cover cover-photo" type="button" data-demo="这支摄影小队已经结束，去看看其他正在招募的局吧。">
+            <span class="cover-big">去拍<br>周末</span>
+          </button>
+          <div class="team-body">
+            <div class="team-title-row">
+              <h2>手机摄影：拍下你的周末</h2>
+              <span class="team-state is-ended">已结束</span>
+            </div>
+            <p class="team-sub">阿哲带队 · 下次见啦，照片都收在队伍相册里。</p>
+            <div class="team-meta">
+              <span><svg class="icon" width="15" height="15" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg>上周日</span>
+              <span><svg class="icon" width="15" height="15" aria-hidden="true"><use href="icons.svg#ic-tabler-map-pin-outline"></use></svg>运河广场</span>
+            </div>
+            <div class="team-foot">
+              <div class="avatar-stack" aria-label="共 7 人参与">
+                <span class="avatar indigo xs" aria-hidden="true">哲</span>
+                <span class="avatar sage xs" aria-hidden="true">禾</span>
+                <span class="avatar sun xs" aria-hidden="true">野</span>
+                <span class="avatar coral xs" aria-hidden="true">+4</span>
+              </div>
+              <span class="team-count">7 人参与 · 已结束</span>
+            </div>
+          </div>
+        </article>
+      </section>
+      <p class="team-end">先到这里。没有合适的？去广场点右下角的「＋」，发起一个小局。</p>
+    </main>
+    <c-bottom-nav active="teams"></c-bottom-nav>
+
+    <div class="sheet-layer" id="my-teams-sheet" aria-hidden="true">
+      <button class="sheet-scrim" type="button" data-sheet-close tabindex="-1" aria-label="关闭我的队伍"></button>
+      <div class="sheet">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">我的队伍</h2>
+            <p class="sheet-sub">你在的队伍，都在这里慢慢攒着。</p>
+          </div>
+          <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">
+            <svg class="icon" width="22" height="22" aria-hidden="true"><use href="icons.svg#ic-tabler-x-outline"></use></svg>
+          </button>
+        </div>
+        <div class="list-card">
+          <button class="list-row" type="button" data-demo="你发起的队伍详情会在完整版本里展开。">
+            <span class="row-icon coral"><svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg></span>
+            <span class="row-main">
+              <span class="row-title">周末拍花小队</span>
+              <span class="row-sub">我创建的 · 队长 · 还差 1 人</span>
+            </span>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </button>
+          <button class="list-row" type="button" data-demo="你加入的队伍详情会在完整版本里展开。">
+            <span class="row-icon sage"><svg class="icon" width="21" height="21" aria-hidden="true"><use href="icons.svg#ic-tabler-users-outline"></use></svg></span>
+            <span class="row-main">
+              <span class="row-title">晨间散步小队</span>
+              <span class="row-sub">我加入的 · 周六 07:30 · 河滨公园</span>
+            </span>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
