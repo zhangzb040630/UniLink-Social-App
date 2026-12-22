@@ -92,7 +92,7 @@ backend/
 | 段 | 含义 | 示例 |
 |---|---|---|
 | 0 | 成功 | OK |
-| 40000–40099 | 通用参数/业务 400 | BAD_REQUEST、VALIDATION_FAILED、SENSITIVE_WORD |
+| 40000–40099 | 通用参数/业务错误 | BAD_REQUEST(40000)、VALIDATION_FAILED(40001)、SENSITIVE_WORD(40002)、METHOD_NOT_ALLOWED(40500) |
 | 40100 | 未登录/会话失效 | UNAUTHORIZED |
 | 40300–40399 | 无权限/门禁 | FORBIDDEN、ONBOARDING_REQUIRED(40301) |
 | 40400–40499 | 不存在/不可见 | NOT_FOUND、USER_NOT_FOUND、POST_NOT_FOUND、TEAM_NOT_FOUND |
@@ -102,7 +102,7 @@ backend/
 | 100xx | auth/user | USERNAME_TAKEN(10001)、PHONE_TAKEN(10002)、EMAIL_TAKEN(10003)、BAD_CREDENTIALS(10004)、ACCOUNT_LOCKED(10005)、ACCOUNT_BANNED(10006) |
 | 200xx | friend/block | ALREADY_FRIEND(20001)、REQUEST_PENDING(20002)、REVERSE_PENDING(20003)、BLOCKED(20004)、FRIEND_LIMIT(20005) |
 | 300xx | post | POST_INVISIBLE(30001)、NOT_POST_AUTHOR(30002)、DAILY_LIMIT(30003) |
-| 400xx | team | TEAM_FULL(40001)、TEAM_ENDED(40002)、TEAM_DISSOLVED(40003)、ALREADY_MEMBER(40004)、JOIN_PENDING(40005)、WRONG_PASSWORD(40006)、LEADER_CANNOT_LEAVE(40007)、NOT_LEADER(40008)、NOT_MEMBER(40009)、MAX_MEMBERS_TOO_SMALL(40010)、PRIVATE_FORBIDDEN(40011) |
+| 410xx | team | TEAM_FULL(41001)、TEAM_ENDED(41002)、TEAM_DISSOLVED(41003)、ALREADY_MEMBER(41004)、JOIN_PENDING(41005)、WRONG_PASSWORD(41006)、LEADER_CANNOT_LEAVE(41007)、NOT_LEADER(41008)、NOT_MEMBER(41009)、MAX_MEMBERS_TOO_SMALL(41010)、PRIVATE_FORBIDDEN(41011) |
 | 500xx | chat | NOT_FRIEND_LIMIT(50001)、MSG_TOO_LONG(50002)、STRANGER_NO_IMAGE(50003)、NOT_CONVERSATION_MEMBER(50004)、TEAM_CHAT_READONLY(50005) |
 | 600xx | moderation/admin | ALREADY_REPORTED(60001)、REPORT_NOT_PENDING(60002)、CANNOT_BAN_ADMIN(60003) |
 
@@ -110,7 +110,7 @@ backend/
 
 - `JwtAuthFilter` 解析 `Authorization: Bearer <token>` → 校验 Redis 会话 → 写入 `SecurityContext`，principal 为 `AuthUser(userId, role, sid)`（`@AuthenticationPrincipal AuthUser me` 取用）。
 - 白名单：`/api/auth/register`、`/api/auth/login`、`/uploads/**`、`/swagger-ui/**`、`/v3/api-docs/**`、`/ws/**`（握手单独鉴权）。其余需登录；`/api/admin/**` 需 `ROLE_ADMIN`。
-- `OnboardingGateFilter`：已登录但 `users.onboarding_done=0` 的用户，只允许访问 `/api/auth/**`、`/api/users/me`（GET）、`/api/users/me/profile`、`/api/users/me/onboarding`、`/api/users/me/tags`、`/api/users/me/email`、`/api/users/me/password`、`/api/users/me/avatar`、`/api/tags/**`、`/api/files/**`、`/uploads/**`，其他返回 403 `ONBOARDING_REQUIRED`。
+- `OnboardingGateFilter`：已登录但 `users.onboarding_done=0` 的用户，只允许访问前缀 `/api/auth/**`、`/api/files/**`、`/uploads/**` 以及**精确路径** `/api/tags`、`/api/tags/custom`、`/api/users/me`、`/api/users/me/profile`、`/api/users/me/onboarding`、`/api/users/me/tags`、`/api/users/me/email`、`/api/users/me/password`、`/api/users/me/avatar`（不得放行 `/api/tags` 前缀，防止越权访问 `/api/tags/{id}/users`），其他返回 403 `ONBOARDING_REQUIRED`。
 - 越权/不可见资源统一返回 404 语义（`*_NOT_FOUND`/`*_INVISIBLE`），不泄露存在性；只有明确权限错误才用 403。
 - 被封禁（BANNED）用户的会话在封禁时被 `SessionService.revokeAll(userId)` 清除。
 
@@ -298,7 +298,7 @@ ORDER BY p.created_at DESC, p.id DESC
 
 ### Phase 2 验收清单
 - [ ] 发布/查看/点赞/收藏/评论全部接口可用，`PostVisibilityIT`、`CommentFlowIT`、`PlazaIT` 通过
-- [ ] `./mvnw.cmd test` 全绿
+- [ ] `./mvnw.cmd test` 全绿（注意：Phase 2 实现 `GET /api/plaza/posts` 后，需把 `OnboardingGateIT.onboarded_user_passes_the_gate` 的断言从 404/40400 更新为 200/code 0）
 - [ ] 提交完成，spec 无遗漏项
 
 ---

@@ -4310,3 +4310,22 @@ git commit -m "chore(backend): 初始化管理员账号、OpenAPI 配置与 READ
 1. **Subagent-Driven（推荐）**：每个任务派发独立子代理执行，任务间由主会话审查（使用 `superpowers:subagent-driven-development`）
 2. **Inline Execution**：在当前会话中按 `superpowers:executing-plans` 批量执行并设置检查点
 
+---
+
+## 附录：实施期评审修订记录（Phase 1 已落库）
+
+以下修订在逐任务两阶段审查中落地，均已提交并跑通测试（当前 52 个测试全绿）：
+
+1. **T2/T3 测试运行与隔离**：pom 增加 maven-surefire-plugin 包含 `**/*Test.java` 与 `**/*IT.java`；`application-test.yml` 迁至 `src/test/resources/` 且 Redis 使用 db 1（`database: 1`）；`TestFlywayConfig` 在测试上下文启动执行 Flyway clean+migrate；`AbstractIntegrationTest` 每测试前 flushDb。
+2. **T4 异常映射**：`GlobalExceptionHandler` 增补 NoResourceFoundException→404、HttpRequestMethodNotSupportedException→405（新增 `METHOD_NOT_ALLOWED(40500)`）、缺失参数/类型不匹配→400、ConstraintViolationException→400、Multipart 异常→400；`BusinessException` 空/空白 message 回退默认文案。
+3. **T6 会话吊销**：`SessionService` 改为「会话版本号」方案（`session:{sid} = userId:version`，`user:session-ver:{userId}` 递增使旧会话全部失效，撤销单会话仅删 key）；`JwtParser` 复用；新增 `SessionServiceIT`（4 个用例）。
+4. **T7 登录锁定**：失败计数 key 统一 `strip().toLowerCase(Locale.ROOT)`，Lua 脚本原子 INCR+EXPIRE，缺失用户执行 dummy bcrypt 对齐耗时，last_active_at 目标化更新，`LoginRequest` 增加长度上限，密码 72 字节上限校验；新增大小写/空白变体锁定测试。
+5. **T9 引导门禁**：门禁通过 `UserService.isOnboardingDone` 访问用户数据（不再直接注入 UserMapper），缺失用户 fail-closed；`OnboardingGateIT` 3 个用例（拦截 `/api/plaza/posts` 与 `/api/tags/1/users`、放行 `/api/auth/me` `/api/users/me` `/api/auth/logout`、引导后放行——当前期望 404/40400，**Phase 2 实现 `/api/plaza/posts` 后需改为 200/0**）。
+6. **T10 用户 API**：`PasswordEncoder` 从 SecurityConfig 拆到独立 `PasswordConfig`；`updateProfile` 采用全量替换语义（gender 缺省 → UNKNOWN，UTC 日期校验）；`completeOnboarding` 禁止重复提交；`TagService` 依赖冲突改用 REQUIRES_NEW 回查；增加邮箱长度上限、`Locale.ROOT` 小写化；`UserFlowIT` 10 个用例。
+7. **T11 文件**：追加 Multipart 异常 400 映射；`FileUploadIT` 6 个用例（含静态资源访问、目录穿越拦截、魔数不匹配、缺文件、非法场景）。
+8. **T12 管理员种子**：`AdminInitializer` 仅委托 `UserService.seedAdminIfMissing`（用户名被普通用户占用时告警跳过、并发 DuplicateKey 告警跳过、ADMIN_PASSWORD 不一致告警不覆盖）；`AdminInitializerIT` 3 个用例。
+9. **最终整仓评审修复**：登录用户名 `strip()` 后再查库与计数（修复 MySQL PAD SPACE 导致的 `"admin "` 锁定绕过）；`auth` 模块与 `AdminInitializer` 全部改经 `UserService` 访问用户数据（无跨模块 Mapper 访问）；`RegisterRequest` 邮箱长度上限；CORS `allowCredentials(false)`；数据源配置 `${DB_URL/DB_USERNAME/DB_PASSWORD:默认}`；新增空白变体锁定与魔数不匹配测试。
+10. **环境适配**：本地使用 MySQL 8 服务（unilink/unilink_test）+ 本地 Redis 3.2.100（db1 供测试），Docker 非必需（docker-compose.yml 保留）。
+
+当前状态：Phase 1 完成定义全部满足（启动正常、52 个测试全绿、手工 curl 冒烟 5 项通过、Swagger 可访问）；所有提交为中文 commit message 且未推送到远端（等用户决定）。
+
