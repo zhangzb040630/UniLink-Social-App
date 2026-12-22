@@ -64,7 +64,8 @@ backend/
     │   ├── user/controller/{UserController,TagController}.java
     │   ├── user/dto/{MeResponse,TagDto,UpdateProfileRequest,UpdateTagsRequest,OnboardingRequest,ChangePasswordRequest,UpdateEmailRequest,CreateTagRequest}.java
     │   └── file/{FileStorageService,LocalFileStorageService,FileController}.java
-    ├── main/resources/{application.yml,application-test.yml,sensitive-words.txt,db/migration/V1__init_schema.sql,db/migration/V2__seed_tags.sql}
+    ├── main/resources/{application.yml,sensitive-words.txt,db/migration/V1__init_schema.sql,db/migration/V2__seed_tags.sql}
+    ├── test/resources/application-test.yml
     └── test/java/com/unilink/
         ├── AbstractIntegrationTest.java
         ├── migration/FlywaySchemaIT.java
@@ -173,7 +174,7 @@ git commit -m "chore(infra): 添加本地数据库初始化与 docker compose �
 **Files:**
 - Create: `backend/pom.xml`
 - Create: `backend/src/main/resources/application.yml`
-- Create: `backend/src/main/resources/application-test.yml`
+- Create: `backend/src/test/resources/application-test.yml`
 - Create: `backend/src/main/resources/sensitive-words.txt`
 - Create: `backend/src/main/java/com/unilink/UniLinkApplication.java`
 
@@ -303,6 +304,16 @@ git commit -m "chore(infra): 添加本地数据库初始化与 docker compose �
                     </excludes>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <includes>
+                        <pattern>**/*Test.java</pattern>
+                        <pattern>**/*IT.java</pattern>
+                    </includes>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
@@ -358,7 +369,7 @@ springdoc:
     path: /swagger-ui.html
 ```
 
-- [ ] **Step 3: 写 `backend/src/main/resources/application-test.yml`**
+- [ ] **Step 3: 写 `backend/src/test/resources/application-test.yml`**
 
 ```yaml
 spring:
@@ -371,6 +382,7 @@ spring:
     redis:
       host: localhost
       port: 6379
+      database: 1
   flyway:
     enabled: true
     clean-disabled: false
@@ -380,7 +392,7 @@ unilink:
     dir: ${java.io.tmpdir}/unilink-test-uploads
 ```
 
-（集成测试连接本机 MySQL 测试库 `unilink_test` 与本地 Redis；`TestFlywayConfig` 在测试上下文启动时执行 Flyway clean + migrate 重置表结构，`AbstractIntegrationTest` 在每条测试前 flushDb 清空 Redis。）
+（测试专用配置放在 `src/test/resources`，不进入生产 jar。集成测试连接本机 MySQL 测试库 `unilink_test` 与本地 Redis db 1（与开发 db 0 隔离）；`TestFlywayConfig` 在测试上下文启动时执行 Flyway clean + migrate 重置表结构，`AbstractIntegrationTest` 在每条测试前 flushDb 清空测试库 Redis。）
 
 - [ ] **Step 4: 写 `backend/src/main/resources/sensitive-words.txt`**
 
@@ -420,7 +432,7 @@ Expected: `BUILD SUCCESS`（`target/classes/com/unilink/UniLinkApplication.class
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/pom.xml backend/src/main/resources/application.yml backend/src/main/resources/application-test.yml backend/src/main/resources/sensitive-words.txt backend/src/main/java/com/unilink/UniLinkApplication.java backend/mvnw backend/mvnw.cmd backend/.mvn
+git add backend/pom.xml backend/src/main/resources/application.yml backend/src/test/resources/application-test.yml backend/src/main/resources/sensitive-words.txt backend/src/main/java/com/unilink/UniLinkApplication.java backend/mvnw backend/mvnw.cmd backend/.mvn
 git commit -m "chore(backend): 初始化 Spring Boot 工程骨架"
 ```
 
