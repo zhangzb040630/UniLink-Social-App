@@ -48,4 +48,25 @@ cd backend && ./mvnw.cmd test
 | POST | `/api/tags/custom` | 新建自定义标签（2-10 字） |
 | POST | `/api/files/upload?scene=` | 图片上传（≤10MB jpg/png/webp/gif） |
 
+## Phase 2 已实现接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/plaza/profiles` | 资料卡广场（标签/性别/年龄/城市/学校职业筛选与分页） |
+| GET | `/api/plaza/posts` | 广场动态流（按可见性与拉黑过滤，首页 Redis 30s 缓存） |
+| GET | `/api/users/{id}` | 用户主页（全量标签、关系态、可见动态分页） |
+| GET | `/api/users/online?ids=` | 批量查询在线状态（最多 100 人） |
+| POST | `/api/posts` | 发布动态（图文/纯图、四档可见性、过期时间、50/天限流） |
+| GET | `/api/posts/{id}` | 动态详情（不可见返回 404 `30001`） |
+| DELETE | `/api/posts/{id}` | 作者逻辑删除动态 |
+| POST / DELETE | `/api/posts/{id}/like` | 幂等点赞/取消点赞（首次触发 `POST_LIKE` 通知） |
+| POST / DELETE | `/api/posts/{id}/favorite` | 幂等收藏/取消收藏（首次触发 `POST_FAVORITE` 通知） |
+| GET | `/api/posts/{id}/comments` | 一级评论分页（含 `replyCount` 与前 3 条 `topReplies`） |
+| GET | `/api/posts/{id}/comments/{rootId}/replies` | 二级回复分页 |
+| POST | `/api/posts/{id}/comments` | 发布一级评论/二级回复（100/天限流，触发通知） |
+| DELETE | `/api/posts/{id}/comments/{commentId}` | 删除评论（一级级联软删，精确扣减计数） |
+| GET | `/api/me/posts` | 我的动态（含私密与过期标记） |
+| GET | `/api/me/liked/posts` | 我点赞的动态（自动过滤失效/不可见） |
+| GET | `/api/me/favorites/posts` | 我收藏的动态（自动过滤失效/不可见） |
+
 统一响应：`{code, message, data}`；错误码见 `ErrorCode` 枚举。

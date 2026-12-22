@@ -11,56 +11,56 @@
 ## 任务清单
 
 ### Task 2.1 — 公共扩展 + 好友只读基础 + 通知写入基础 + 动态实体/Mapper/可见性判定
-- [ ] 修改 `common/error/ErrorCode.java`：追加 `POST_NOT_FOUND(40402)`、`COMMENT_NOT_FOUND(40403)`、`POST_INVISIBLE(30001)`、`NOT_POST_AUTHOR(30002)`、`DAILY_LIMIT(30003)`。
-- [ ] 新建 `common/ratelimit/RateLimiter.java`（Redis Lua 固定窗口限流）。
-- [ ] 新建 `config/JacksonConfig.java`（支持无偏移与带 `Z`/偏移量的 ISO-8601 `LocalDateTime` 反序列化为 UTC）。
-- [ ] 新建 `friend` 模块只读基础：`Friendship`、`Block`、`FriendRequest`、对应 Mapper、`UserRelation`、`RelationService`。
-- [ ] 新建 `notification` 模块写入基础：`NotificationType`（14 类）、`TargetType`、`Notification`、`NotificationMapper`、`NotificationService.create`（忽略本人通知）。
-- [ ] 扩展 `UserService`：`isActiveUser(Long)`、`getNickname(Long)`。
-- [ ] 新建 `post` 模块：`PostVisibility`、6 个实体（`deleted` 不加 `@TableLogic`，联合主键不加 `@TableId`）、6 个 Mapper、`PostAccessService`。
-- [ ] 单测：`PostAccessServiceTest`（≥14 条矩阵断言）。
-- [ ] 验证：`.\mvnw.cmd test -Dtest=PostAccessServiceTest`；提交 `feat(post): 添加动态与通知基础实体及可见性判定矩阵`。
+- [x] 修改 `common/error/ErrorCode.java`：追加 `POST_NOT_FOUND(40402)`、`COMMENT_NOT_FOUND(40403)`、`POST_INVISIBLE(30001)`、`NOT_POST_AUTHOR(30002)`、`DAILY_LIMIT(30003)`。
+- [x] 新建 `common/ratelimit/RateLimiter.java`（Redis Lua 固定窗口限流）。
+- [x] 新建 `config/JacksonConfig.java`（支持无偏移与带 `Z`/偏移量的 ISO-8601 `LocalDateTime` 反序列化为 UTC）。
+- [x] 新建 `friend` 模块只读基础：`Friendship`、`Block`、`FriendRequest`、对应 Mapper、`UserRelation`、`RelationService`。
+- [x] 新建 `notification` 模块写入基础：`NotificationType`（14 类）、`TargetType`、`Notification`、`NotificationMapper`、`NotificationService.create`（忽略本人通知）。
+- [x] 扩展 `UserService`：`isActiveUser(Long)`、`getNickname(Long)`。
+- [x] 新建 `post` 模块：`PostVisibility`、6 个实体（`deleted` 不加 `@TableLogic`，联合主键不加 `@TableId`）、6 个 Mapper、`PostAccessService`。
+- [x] 单测：`PostAccessServiceTest`（≥14 条矩阵断言）。
+- [x] 验证：`.\mvnw.cmd test -Dtest=PostAccessServiceTest`；提交 `feat(post): 添加动态与通知基础实体及可见性判定矩阵`。
 
 ### Task 2.2 — `UserCardAssembler` + 发布 / 删除 / 我的动态 / 我的点赞 / 我的收藏
-- [ ] 新建 `user/dto/UserCard.java`、`user/service/UserCardAssembler.java`（UTC 年龄、标签排序、Redis 在线状态）。
-- [ ] 新建 `post/dto/{CreatePostRequest,PostCard,PostDetail}.java`。
-- [ ] 新建 `src/main/resources/com/unilink/post/mapper/PostMapper.xml`（`selectLikedPosts`、`selectFavoritedPosts`）。
-- [ ] 新建 `post/service/PostService.java`、`post/controller/PostController.java`（`POST /api/posts`、`DELETE /api/posts/{id}`）、`post/controller/MePostController.java`（`GET /api/me/posts`、`/api/me/liked/posts`、`/api/me/favorites/posts`）。
-- [ ] 集成测试：`PostFlowIT`。
-- [ ] 验证：`.\mvnw.cmd test -Dtest=PostFlowIT`；提交 `feat(post): 实现动态发布删除与我的动态点赞收藏列表`。
+- [x] 新建 `user/dto/UserCard.java`、`user/service/UserCardAssembler.java`（UTC 年龄、标签排序、Redis 在线状态）。
+- [x] 新建 `post/dto/{CreatePostRequest,PostCard,PostDetail}.java`。
+- [x] 新建 `src/main/resources/com/unilink/post/mapper/PostMapper.xml`（`selectLikedPosts`、`selectFavoritedPosts`）。
+- [x] 新建 `post/service/PostService.java`、`post/controller/PostController.java`（`POST /api/posts`、`DELETE /api/posts/{id}`）、`post/controller/MePostController.java`（`GET /api/me/posts`、`/api/me/liked/posts`、`/api/me/favorites/posts`）。
+- [x] 集成测试：`PostFlowIT`。
+- [x] 验证：`.\mvnw.cmd test -Dtest=PostFlowIT`；提交 `feat(post): 实现动态发布删除与我的动态点赞收藏列表`。
 
 ### Task 2.3 — 动态详情 + 广场动态流 + 首页 Redis 缓存 + 更新门禁测试
-- [ ] 扩展 `PostMapper.xml`：`selectFeed`、`selectUserHomePosts`。
-- [ ] 新建 `post/service/FeedCacheEvictor.java`（版本号键 `feed:posts:p1:{globalVer}:{userVer}:{viewerId}`，TTL 30s）。
-- [ ] 新增 `GET /api/posts/{id}` 与 `PlazaPostController`（`GET /api/plaza/posts`）。
-- [ ] 更新 `security/OnboardingGateIT.java`：`onboarded_user_passes_the_gate` 断言从 `404/40400` 改为 `200/0`。
-- [ ] 集成测试：`PostVisibilityIT`（4 账号完整矩阵）。
-- [ ] 验证：`.\mvnw.cmd test -Dtest=PostVisibilityIT,OnboardingGateIT`；提交 `feat(post): 实现动态详情、广场动态流与可见性缓存`。
+- [x] 扩展 `PostMapper.xml`：`selectFeed`、`selectUserHomePosts`。
+- [x] 新建 `post/service/FeedCacheEvictor.java`（版本号键 `feed:posts:p1:{globalVer}:{userVer}:{viewerId}`，TTL 30s）。
+- [x] 新增 `GET /api/posts/{id}` 与 `PlazaPostController`（`GET /api/plaza/posts`）。
+- [x] 更新 `security/OnboardingGateIT.java`：`onboarded_user_passes_the_gate` 断言从 `404/40400` 改为 `200/0`。
+- [x] 集成测试：`PostVisibilityIT`（4 账号完整矩阵）。
+- [x] 验证：`.\mvnw.cmd test -Dtest=PostVisibilityIT,OnboardingGateIT`；提交 `feat(post): 实现动态详情、广场动态流与可见性缓存`。
 
 ### Task 2.4 — 动态点赞与收藏（含通知写入）
-- [ ] 新建 `post/dto/{LikeStatusResponse,FavoriteStatusResponse}.java`。
-- [ ] 为 `PostLikeMapper`、`PostFavoriteMapper`、`PostMapper` 添加幂等 `insertIgnore`、条件删除与原子计数增减 SQL。
-- [ ] 新增 `POST/DELETE /api/posts/{id}/like`、`POST/DELETE /api/posts/{id}/favorite`（首次成功触发 `POST_LIKE` / `POST_FAVORITE` 通知）。
-- [ ] 集成测试：`PostInteractionIT`。
-- [ ] 验证：`.\mvnw.cmd test -Dtest=PostInteractionIT`；提交 `feat(post): 实现动态点赞收藏幂等切换与通知写入`。
+- [x] 新建 `post/dto/{LikeStatusResponse,FavoriteStatusResponse}.java`。
+- [x] 为 `PostLikeMapper`、`PostFavoriteMapper`、`PostMapper` 添加幂等 `insertIgnore`、条件删除与原子计数增减 SQL。
+- [x] 新增 `POST/DELETE /api/posts/{id}/like`、`POST/DELETE /api/posts/{id}/favorite`（首次成功触发 `POST_LIKE` / `POST_FAVORITE` 通知）。
+- [x] 集成测试：`PostInteractionIT`。
+- [x] 验证：`.\mvnw.cmd test -Dtest=PostInteractionIT`；提交 `feat(post): 实现动态点赞收藏幂等切换与通知写入`。
 
 ### Task 2.5 — 一级评论与二级回复
-- [ ] 新建 `post/dto/{CreateCommentRequest,ReplyDto,CommentDto}.java`。
-- [ ] 为 `PostCommentMapper`、`PostMapper` 添加条件软删、级联软删与精确扣减 SQL。
-- [ ] 新建 `post/service/PostCommentService.java`、`post/controller/PostCommentController.java`（4 个接口）。
-- [ ] 集成测试：`CommentFlowIT`。
-- [ ] 验证：`.\mvnw.cmd test -Dtest=CommentFlowIT`；提交 `feat(post): 实现动态二级评论、通知与条件级联删除`。
+- [x] 新建 `post/dto/{CreateCommentRequest,ReplyDto,CommentDto}.java`。
+- [x] 为 `PostCommentMapper`、`PostMapper` 添加条件软删、级联软删与精确扣减 SQL。
+- [x] 新建 `post/service/PostCommentService.java`、`post/controller/PostCommentController.java`（4 个接口）。
+- [x] 集成测试：`CommentFlowIT`。
+- [x] 验证：`.\mvnw.cmd test -Dtest=CommentFlowIT`；提交 `feat(post): 实现动态二级评论、通知与条件级联删除`。
 
 ### Task 2.6 — 资料卡广场 + 用户主页 + 批量在线状态
-- [ ] 新建 `user/dto/{ProfileSearchRequest,UserHomeResponse}.java`。
-- [ ] 新建 `user/mapper/UserQueryMapper.java` 与 `src/main/resources/com/unilink/user/mapper/UserQueryMapper.xml`（`selectPlazaUsers`）。
-- [ ] 新建 `user/service/UserQueryService.java`、`user/controller/PublicUserController.java`（`GET /api/plaza/profiles`、`GET /api/users/{id}`、`GET /api/users/online`）。
-- [ ] 集成测试：`PlazaIT`。
-- [ ] 验证：`.\mvnw.cmd test -Dtest=PlazaIT`；提交 `feat(user): 实现资料卡广场筛选、用户主页与批量在线状态`。
+- [x] 新建 `user/dto/{ProfileSearchRequest,UserHomeResponse}.java`。
+- [x] 新建 `user/mapper/UserQueryMapper.java` 与 `src/main/resources/com/unilink/user/mapper/UserQueryMapper.xml`（`selectPlazaUsers`）。
+- [x] 新建 `user/service/UserQueryService.java`、`user/controller/PublicUserController.java`（`GET /api/plaza/profiles`、`GET /api/users/{id}`、`GET /api/users/online`）。
+- [x] 集成测试：`PlazaIT`。
+- [x] 验证：`.\mvnw.cmd test -Dtest=PlazaIT`；提交 `feat(user): 实现资料卡广场筛选、用户主页与批量在线状态`。
 
 ---
 
 ## Phase 2 验收清单
-- [ ] Task 2.1–2.6 全部完成并逐任务提交
-- [ ] `.\mvnw.cmd test` 全量通过（Phase 1 + Phase 2）
-- [ ] 更新 Master Plan §3 勾选状态与 `backend/README.md` 接口清单
+- [x] Task 2.1–2.6 全部完成并逐任务提交
+- [x] `.\mvnw.cmd test` 全量通过（Phase 1 + Phase 2）
+- [x] 更新 Master Plan §3 勾选状态与 `backend/README.md` 接口清单

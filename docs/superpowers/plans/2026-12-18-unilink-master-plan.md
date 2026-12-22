@@ -297,9 +297,9 @@ ORDER BY p.created_at DESC, p.id DESC
 **验收**：`PlazaIT` 筛选（标签任一、性别、年龄、城市、关键字）、排除规则、主页关系态与动态过滤。提交 `feat(user): profile plaza and user home page`。
 
 ### Phase 2 验收清单
-- [ ] 发布/查看/点赞/收藏/评论全部接口可用，`PostVisibilityIT`、`CommentFlowIT`、`PlazaIT` 通过
-- [ ] `./mvnw.cmd test` 全绿（注意：Phase 2 实现 `GET /api/plaza/posts` 后，需把 `OnboardingGateIT.onboarded_user_passes_the_gate` 的断言从 404/40400 更新为 200/code 0）
-- [ ] 提交完成，spec 无遗漏项
+- [x] 发布/查看/点赞/收藏/评论全部接口可用，`PostVisibilityIT`、`CommentFlowIT`、`PlazaIT` 通过
+- [x] `./mvnw.cmd test` 全绿（注意：Phase 2 实现 `GET /api/plaza/posts` 后，需把 `OnboardingGateIT.onboarded_user_passes_the_gate` 的断言从 404/40400 更新为 200/code 0）
+- [x] 提交完成，spec 无遗漏项
 
 ---
 
