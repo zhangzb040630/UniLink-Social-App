@@ -121,6 +121,10 @@ public class UserQueryService {
         return userCardAssembler.getOnlineMap(ids);
     }
 
+    public List<Long> listRecommendCandidateIds(Long viewerId) {
+        return userQueryMapper.selectRecommendCandidateIds(viewerId);
+    }
+
     private static String trimToNull(String value) {
         if (value == null) {
             return null;

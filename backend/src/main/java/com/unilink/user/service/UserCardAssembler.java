@@ -72,6 +72,10 @@ public class UserCardAssembler {
         return assembleCards(userIds, CARD_TAG_LIMIT);
     }
 
+    public Map<Long, UserCard> assembleFullCardMap(Collection<Long> userIds) {
+        return assembleCards(userIds, Integer.MAX_VALUE);
+    }
+
     public Map<Long, Boolean> getOnlineMap(Collection<Long> userIds) {
         Map<Long, Boolean> result = new LinkedHashMap<>();
         if (userIds == null || userIds.isEmpty()) {

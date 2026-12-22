@@ -10,6 +10,7 @@ import com.unilink.friend.mapper.BlockMapper;
 import com.unilink.friend.mapper.FriendRequestMapper;
 import com.unilink.friend.mapper.FriendshipMapper;
 import com.unilink.post.service.FeedCacheEvictor;
+import com.unilink.recommend.service.RecommendCache;
 import com.unilink.user.dto.UserCard;
 import com.unilink.user.service.UserCardAssembler;
 import com.unilink.user.service.UserService;
@@ -29,19 +30,22 @@ public class BlockService {
     private final UserService userService;
     private final UserCardAssembler userCardAssembler;
     private final FeedCacheEvictor feedCacheEvictor;
+    private final RecommendCache recommendCache;
 
     public BlockService(BlockMapper blockMapper,
                         FriendshipMapper friendshipMapper,
                         FriendRequestMapper friendRequestMapper,
                         UserService userService,
                         UserCardAssembler userCardAssembler,
-                        FeedCacheEvictor feedCacheEvictor) {
+                        FeedCacheEvictor feedCacheEvictor,
+                        RecommendCache recommendCache) {
         this.blockMapper = blockMapper;
         this.friendshipMapper = friendshipMapper;
         this.friendRequestMapper = friendRequestMapper;
         this.userService = userService;
         this.userCardAssembler = userCardAssembler;
         this.feedCacheEvictor = feedCacheEvictor;
+        this.recommendCache = recommendCache;
     }
 
     @Transactional
@@ -61,6 +65,7 @@ public class BlockService {
         friendRequestMapper.cancelPendingBetween(meId, targetId);
         feedCacheEvictor.evict(meId);
         feedCacheEvictor.evict(targetId);
+        recommendCache.evictBoth(meId, targetId);
     }
 
     @Transactional
@@ -73,6 +78,7 @@ public class BlockService {
                 .eq(Block::getBlockedId, targetId));
         feedCacheEvictor.evict(meId);
         feedCacheEvictor.evict(targetId);
+        recommendCache.evictBoth(meId, targetId);
     }
 
     public List<BlockItemDto> listBlocks(Long meId) {

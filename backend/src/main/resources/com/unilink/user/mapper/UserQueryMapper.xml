@@ -50,4 +50,30 @@
         ORDER BY u.id DESC
     </select>
 
+    <select id="selectRecommendCandidateIds" resultType="java.lang.Long">
+        SELECT u.id
+        FROM users u
+        WHERE u.id &lt;&gt; #{viewerId}
+          AND u.status = 'ACTIVE'
+          AND u.onboarding_done = 1
+          AND u.role = 'USER'
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = #{viewerId})
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM friendships f
+              WHERE f.user_a_id = LEAST(#{viewerId}, u.id)
+                AND f.user_b_id = GREATEST(#{viewerId}, u.id)
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM friend_requests fr
+              WHERE fr.status = 'PENDING'
+                AND ((fr.from_user_id = #{viewerId} AND fr.to_user_id = u.id)
+                  OR (fr.from_user_id = u.id AND fr.to_user_id = #{viewerId}))
+          )
+        ORDER BY u.id DESC
+    </select>
+
 </mapper>

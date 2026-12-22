@@ -19,4 +19,6 @@ public interface UserQueryMapper {
                                  @Param("birthdayMax") LocalDate birthdayMax,
                                  @Param("city") String city,
                                  @Param("keyword") String keyword);
+
+    List<Long> selectRecommendCandidateIds(@Param("viewerId") Long viewerId);
 }

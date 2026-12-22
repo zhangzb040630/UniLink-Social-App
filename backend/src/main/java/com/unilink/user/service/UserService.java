@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.unilink.common.error.BusinessException;
 import com.unilink.common.error.ErrorCode;
 import com.unilink.common.sensitive.SensitiveWordFilter;
+import com.unilink.recommend.service.RecommendCache;
 import com.unilink.user.dto.ChangePasswordRequest;
 import com.unilink.user.dto.MeResponse;
 import com.unilink.user.dto.OnboardingRequest;
@@ -49,11 +50,12 @@ public class UserService {
     private final TagService tagService;
     private final SensitiveWordFilter sensitiveWordFilter;
     private final PasswordEncoder passwordEncoder;
+    private final RecommendCache recommendCache;
 
     public UserService(UserMapper userMapper, UserProfileMapper userProfileMapper,
                        UserTagMapper userTagMapper, TagMapper tagMapper,
                        TagService tagService, SensitiveWordFilter sensitiveWordFilter,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder, RecommendCache recommendCache) {
         this.userMapper = userMapper;
         this.userProfileMapper = userProfileMapper;
         this.userTagMapper = userTagMapper;
@@ -61,6 +63,7 @@ public class UserService {
         this.tagService = tagService;
         this.sensitiveWordFilter = sensitiveWordFilter;
         this.passwordEncoder = passwordEncoder;
+        this.recommendCache = recommendCache;
     }
 
     public boolean isOnboardingDone(Long userId) {
@@ -222,6 +225,7 @@ public class UserService {
                 .set(UserProfile::getCity, trimToNull(req.city()))
                 .set(UserProfile::getBio, trimToNull(req.bio()))
                 .set(UserProfile::getCurrentStatus, trimToNull(req.currentStatus())));
+        recommendCache.evict(userId);
         return getMe(userId);
     }
 
@@ -232,6 +236,7 @@ public class UserService {
             throw new BusinessException(ErrorCode.TAG_COUNT_INVALID);
         }
         replaceTags(userId, ids);
+        recommendCache.evict(userId);
         return getMe(userId);
     }
 
@@ -253,6 +258,7 @@ public class UserService {
         userMapper.update(null, new LambdaUpdateWrapper<User>()
                 .eq(User::getId, userId)
                 .set(User::getOnboardingDone, true));
+        recommendCache.evict(userId);
         return getMe(userId);
     }
 

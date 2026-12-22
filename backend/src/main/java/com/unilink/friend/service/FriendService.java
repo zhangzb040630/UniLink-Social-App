@@ -21,6 +21,7 @@ import com.unilink.notification.NotificationType;
 import com.unilink.notification.TargetType;
 import com.unilink.notification.service.NotificationService;
 import com.unilink.post.service.FeedCacheEvictor;
+import com.unilink.recommend.service.RecommendCache;
 import com.unilink.user.dto.UserCard;
 import com.unilink.user.service.UserCardAssembler;
 import com.unilink.user.service.UserService;
@@ -52,6 +53,7 @@ public class FriendService {
     private final SensitiveWordFilter sensitiveWordFilter;
     private final RateLimiter rateLimiter;
     private final FeedCacheEvictor feedCacheEvictor;
+    private final RecommendCache recommendCache;
 
     public FriendService(FriendRequestMapper friendRequestMapper,
                          FriendshipMapper friendshipMapper,
@@ -62,7 +64,8 @@ public class FriendService {
                          NotificationService notificationService,
                          SensitiveWordFilter sensitiveWordFilter,
                          RateLimiter rateLimiter,
-                         FeedCacheEvictor feedCacheEvictor) {
+                         FeedCacheEvictor feedCacheEvictor,
+                         RecommendCache recommendCache) {
         this.friendRequestMapper = friendRequestMapper;
         this.friendshipMapper = friendshipMapper;
         this.relationService = relationService;
@@ -73,6 +76,7 @@ public class FriendService {
         this.sensitiveWordFilter = sensitiveWordFilter;
         this.rateLimiter = rateLimiter;
         this.feedCacheEvictor = feedCacheEvictor;
+        this.recommendCache = recommendCache;
     }
 
     @Transactional
@@ -141,6 +145,7 @@ public class FriendService {
         String actor = userService.getNickname(fromId);
         notificationService.create(toUserId, NotificationType.FRIEND_REQUEST, fromId,
                 TargetType.FRIEND_REQUEST, saved.getId(), actor + " 请求加你为好友");
+        recommendCache.evictBoth(fromId, toUserId);
         UserCard targetCard = userCardAssembler.assembleCard(toUserId);
         return toDto(saved, targetCard);
     }
@@ -197,6 +202,7 @@ public class FriendService {
         conversationService.ensurePrivate(a, b);
         feedCacheEvictor.evict(meId);
         feedCacheEvictor.evict(fromId);
+        recommendCache.evictBoth(meId, fromId);
 
         String actor = userService.getNickname(meId);
         notificationService.create(fromId, NotificationType.FRIEND_ACCEPTED, meId,
@@ -213,6 +219,7 @@ public class FriendService {
         if (updated == 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "该好友申请已被处理");
         }
+        recommendCache.evictBoth(meId, req.getFromUserId());
         String actor = userService.getNickname(meId);
         notificationService.create(req.getFromUserId(), NotificationType.FRIEND_REJECTED, meId,
                 TargetType.FRIEND_REQUEST, requestId, actor + " 婉拒了你的好友申请");
@@ -228,6 +235,7 @@ public class FriendService {
         if (updated == 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "该好友申请已无法撤回");
         }
+        recommendCache.evictBoth(meId, req.getToUserId());
     }
 
     public List<UserCard> listFriends(Long meId) {
@@ -268,6 +276,7 @@ public class FriendService {
                 .eq(Friendship::getUserBId, b));
         feedCacheEvictor.evict(meId);
         feedCacheEvictor.evict(targetId);
+        recommendCache.evictBoth(meId, targetId);
     }
 
     private static FriendRequestDto toDto(FriendRequest r, UserCard user) {
