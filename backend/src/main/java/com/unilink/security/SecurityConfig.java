@@ -1,5 +1,7 @@
 package com.unilink.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unilink.user.mapper.UserMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -25,17 +27,23 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final SessionService sessionService;
     private final RestAuthHandlers restAuthHandlers;
+    private final UserMapper userMapper;
+    private final ObjectMapper objectMapper;
 
     public SecurityConfig(JwtService jwtService, SessionService sessionService,
-                          RestAuthHandlers restAuthHandlers) {
+                          RestAuthHandlers restAuthHandlers, UserMapper userMapper,
+                          ObjectMapper objectMapper) {
         this.jwtService = jwtService;
         this.sessionService = sessionService;
         this.restAuthHandlers = restAuthHandlers;
+        this.userMapper = userMapper;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         JwtAuthFilter jwtAuthFilter = new JwtAuthFilter(jwtService, sessionService);
+        OnboardingGateFilter onboardingGateFilter = new OnboardingGateFilter(userMapper, objectMapper);
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -49,7 +57,8 @@ public class SecurityConfig {
                 .exceptionHandling(eh -> eh
                         .authenticationEntryPoint(restAuthHandlers)
                         .accessDeniedHandler(restAuthHandlers))
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(onboardingGateFilter, JwtAuthFilter.class);
         return http.build();
     }
 
