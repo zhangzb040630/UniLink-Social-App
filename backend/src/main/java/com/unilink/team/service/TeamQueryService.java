@@ -30,6 +30,7 @@ import com.unilink.team.mapper.TeamMapper;
 import com.unilink.team.mapper.TeamMemberMapper;
 import com.unilink.user.dto.UserCard;
 import com.unilink.user.service.UserCardAssembler;
+import com.unilink.user.service.UserService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -56,6 +57,7 @@ public class TeamQueryService {
     private final RelationService relationService;
     private final ConversationService conversationService;
     private final UserCardAssembler userCardAssembler;
+    private final UserService userService;
 
     public TeamQueryService(TeamMapper teamMapper,
                             TeamMemberMapper teamMemberMapper,
@@ -64,7 +66,8 @@ public class TeamQueryService {
                             TeamFavoriteMapper teamFavoriteMapper,
                             RelationService relationService,
                             ConversationService conversationService,
-                            UserCardAssembler userCardAssembler) {
+                            UserCardAssembler userCardAssembler,
+                            UserService userService) {
         this.teamMapper = teamMapper;
         this.teamMemberMapper = teamMemberMapper;
         this.teamJoinRequestMapper = teamJoinRequestMapper;
@@ -73,6 +76,7 @@ public class TeamQueryService {
         this.relationService = relationService;
         this.conversationService = conversationService;
         this.userCardAssembler = userCardAssembler;
+        this.userService = userService;
     }
 
     public PageResult<TeamCard> listTeams(Long viewerId, Integer page, Integer pageSize) {
@@ -238,6 +242,29 @@ public class TeamQueryService {
                 memberDtos,
                 team.getCreatedAt()
         );
+    }
+
+    public void requireReportableTeam(Long teamId, Long reporterId) {
+        if (teamId == null) {
+            throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
+        }
+        Team team = teamMapper.selectById(teamId);
+        if (team == null || !TeamStatus.ACTIVE.name().equals(team.getStatus())) {
+            throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
+        }
+        if (!userService.isActiveUser(team.getLeaderId())) {
+            throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
+        }
+        if (TeamVisibility.PRIVATE.name().equals(team.getVisibility())
+                && !reporterId.equals(team.getLeaderId())) {
+            Long memberCount = teamMemberMapper.selectCount(new LambdaQueryWrapper<TeamMember>()
+                    .eq(TeamMember::getTeamId, teamId)
+                    .eq(TeamMember::getUserId, reporterId));
+            boolean isMember = memberCount != null && memberCount > 0;
+            if (!isMember && !relationService.areFriends(reporterId, team.getLeaderId())) {
+                throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
+            }
+        }
     }
 
     private PageResult<TeamCard> mapInteractionPage(IPage<TeamInteractionRow> page, Long viewerId, boolean isLike) {

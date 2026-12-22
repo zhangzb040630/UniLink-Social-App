@@ -79,6 +79,14 @@ public class UserService {
         return user != null && "ACTIVE".equals(user.getStatus());
     }
 
+    public boolean isReportableUser(Long userId) {
+        if (userId == null) {
+            return false;
+        }
+        User user = userMapper.selectById(userId);
+        return user != null && "ACTIVE".equals(user.getStatus()) && "USER".equals(user.getRole());
+    }
+
     public Set<Long> filterActiveUserIds(Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
             return Set.of();

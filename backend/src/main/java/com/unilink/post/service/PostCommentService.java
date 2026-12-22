@@ -274,6 +274,36 @@ public class PostCommentService {
         }
     }
 
+    public void requireReportableComment(Long commentId, Long reporterId) {
+        if (commentId == null) {
+            throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
+        }
+        PostComment comment = postCommentMapper.selectById(commentId);
+        if (comment == null || Boolean.TRUE.equals(comment.getDeleted())) {
+            throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
+        }
+        try {
+            postAccessService.requireVisiblePost(comment.getPostId(), reporterId);
+        } catch (BusinessException e) {
+            throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
+        }
+        if (!userService.isActiveUser(comment.getAuthorId())
+                || (!reporterId.equals(comment.getAuthorId())
+                && relationService.isBlockedEitherWay(reporterId, comment.getAuthorId()))) {
+            throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
+        }
+        if (comment.getRootId() != null) {
+            PostComment root = postCommentMapper.selectById(comment.getRootId());
+            if (root == null
+                    || Boolean.TRUE.equals(root.getDeleted())
+                    || !userService.isActiveUser(root.getAuthorId())
+                    || (!reporterId.equals(root.getAuthorId())
+                    && relationService.isBlockedEitherWay(reporterId, root.getAuthorId()))) {
+                throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
+            }
+        }
+    }
+
     private ReplyDto toReplyDto(PostComment r, Map<Long, UserCard> cardMap, Long viewerId, boolean isPostAuthor) {
         UserCard replyTo = r.getReplyToUserId() == null ? null : cardMap.get(r.getReplyToUserId());
         return new ReplyDto(

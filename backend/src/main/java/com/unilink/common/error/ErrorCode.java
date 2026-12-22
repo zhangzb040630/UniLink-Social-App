@@ -55,7 +55,11 @@ public enum ErrorCode {
     MSG_TOO_LONG(50002, HttpStatus.BAD_REQUEST, "消息长度超出限制"),
     STRANGER_NO_IMAGE(50003, HttpStatus.FORBIDDEN, "成为好友后才能发送图片"),
     NOT_CONVERSATION_MEMBER(50004, HttpStatus.FORBIDDEN, "你不是该会话的成员"),
-    TEAM_CHAT_READONLY(50005, HttpStatus.FORBIDDEN, "队伍已解散，群聊仅支持查看历史消息");
+    TEAM_CHAT_READONLY(50005, HttpStatus.FORBIDDEN, "队伍已解散，群聊仅支持查看历史消息"),
+    REPORT_NOT_FOUND(40410, HttpStatus.NOT_FOUND, "举报记录不存在"),
+    ALREADY_REPORTED(60001, HttpStatus.CONFLICT, "你已举报过该内容"),
+    REPORT_NOT_PENDING(60002, HttpStatus.CONFLICT, "该举报已被处理"),
+    CANNOT_BAN_ADMIN(60003, HttpStatus.FORBIDDEN, "不能封禁管理员账号");
 
     private final int code;
     private final HttpStatus httpStatus;
