@@ -65,6 +65,26 @@ public class UserService {
         return user != null && Boolean.TRUE.equals(user.getOnboardingDone());
     }
 
+    public boolean isActiveUser(Long userId) {
+        if (userId == null) {
+            return false;
+        }
+        User user = userMapper.selectById(userId);
+        return user != null && "ACTIVE".equals(user.getStatus());
+    }
+
+    public String getNickname(Long userId) {
+        if (userId == null) {
+            return "";
+        }
+        UserProfile profile = userProfileMapper.selectById(userId);
+        if (profile != null && profile.getNickname() != null && !profile.getNickname().isBlank()) {
+            return profile.getNickname();
+        }
+        User user = userMapper.selectById(userId);
+        return user != null && user.getUsername() != null ? user.getUsername() : "";
+    }
+
     public User findByUsername(String username) {
         return userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
     }

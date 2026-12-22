@@ -23,7 +23,12 @@ public enum ErrorCode {
     ACCOUNT_LOCKED(10005, HttpStatus.TOO_MANY_REQUESTS, "登录失败次数过多，请稍后再试"),
     ACCOUNT_BANNED(10006, HttpStatus.FORBIDDEN, "账号已被封禁"),
     OLD_PASSWORD_WRONG(10007, HttpStatus.BAD_REQUEST, "旧密码不正确"),
-    TAG_COUNT_INVALID(10008, HttpStatus.BAD_REQUEST, "标签数量需在 3~15 个之间");
+    TAG_COUNT_INVALID(10008, HttpStatus.BAD_REQUEST, "标签数量需在 3~15 个之间"),
+    POST_NOT_FOUND(40402, HttpStatus.NOT_FOUND, "动态不存在或已删除"),
+    COMMENT_NOT_FOUND(40403, HttpStatus.NOT_FOUND, "评论不存在或已删除"),
+    POST_INVISIBLE(30001, HttpStatus.NOT_FOUND, "动态不存在或无权查看"),
+    NOT_POST_AUTHOR(30002, HttpStatus.FORBIDDEN, "无权操作该动态"),
+    DAILY_LIMIT(30003, HttpStatus.TOO_MANY_REQUESTS, "今日操作次数已达上限，请明天再试");
 
     private final int code;
     private final HttpStatus httpStatus;
