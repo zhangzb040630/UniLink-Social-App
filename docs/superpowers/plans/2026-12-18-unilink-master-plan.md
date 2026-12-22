@@ -530,7 +530,7 @@ reason: 共同标签 ≥1 → "你们都喜欢 {共同标签前2个，顿号分�
 **验收**：`ReportAdminIT`（重复举报 409；越权访问 admin 接口 403；处理举报四种动作；封禁联动踢会话 + 解散队伍；解封；下架动态；删除标签级联）。提交 `feat(admin): moderation and admin APIs`。
 
 ### Phase 5 验收清单
-- [ ] 举报与管理后台接口全部通过测试；`./mvnw.cmd test` 全绿并提交
+- [x] 举报与管理后台接口全部通过测试；`./mvnw.cmd test` 全绿并提交
 
 ---
 

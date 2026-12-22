@@ -60,9 +60,9 @@
 
 ## 4. 验收清单
 
-- [ ] 新增错误码与 `POST /api/reports` 举报提交及可见性校验完成
-- [ ] `ModerationService` 封禁联动、举报处理矩阵与跨模块管理服务完成
-- [ ] `AdminController` 全部 12 个管理后台接口完成
-- [ ] `ReportAdminIT` 覆盖防重、防探测、越权 403、四种动作、封禁联动、解封、下架、解散与标签级联删除
-- [ ] `.\mvnw.cmd test` 全量通过；无 `NOW()` 与跨模块 `mapper`/`entity` 违规引用
-- [ ] 同步更新 Master Plan 与 `backend/README.md`
+- [x] 新增错误码与 `POST /api/reports` 举报提交及可见性校验完成
+- [x] `ModerationService` 封禁联动、举报处理矩阵与跨模块管理服务完成
+- [x] `AdminController` 全部 12 个管理后台接口完成
+- [x] `ReportAdminIT` 覆盖防重、防探测、越权 403、四种动作、封禁联动、解封、下架、解散与标签级联删除
+- [x] `.\mvnw.cmd test` 全量通过（90/90）；无 `NOW()` 与跨模块 `mapper`/`entity` 违规引用
+- [x] 同步更新 Master Plan 与 `backend/README.md`

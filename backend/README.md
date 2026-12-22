@@ -123,4 +123,24 @@ cd backend && ./mvnw.cmd test
 | GET | `/api/search/tags?keyword=` | 搜索标签（含使用人数） |
 | GET | `/api/tags/{id}/users` | 某标签下的用户列表 |
 
+## Phase 5 已实现接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/reports` | 提交举报（用户/动态/评论/队伍，防探测 404 与防重 409 `60001`） |
+| GET | `/api/admin/overview` | 后台总览统计（用户/未删动态/活跃队伍/待处理举报） |
+| GET | `/api/admin/reports?status=&targetType=&page=&pageSize=` | 举报列表（含对象摘要/作者/举报人/处理状态） |
+| POST | `/api/admin/reports/{id}/handle` | 处理举报（`DISMISS`/`DELETE_CONTENT`/`BAN_USER`/`DISSOLVE_TEAM`） |
+| GET | `/api/admin/users?keyword=&status=&page=&pageSize=` | 用户列表（含手机号/邮箱/状态） |
+| POST | `/api/admin/users/{id}/ban` | 封禁用户（联动解散所带队伍、踢会话、断 WS、清缓存） |
+| POST | `/api/admin/users/{id}/unban` | 解封用户 |
+| GET | `/api/admin/posts?keyword=&deleted=&page=&pageSize=` | 动态列表（默认包含已下架） |
+| DELETE | `/api/admin/posts/{id}` | 下架动态（逻辑删除） |
+| GET | `/api/admin/teams?keyword=&status=&page=&pageSize=` | 队伍列表 |
+| POST | `/api/admin/teams/{id}/dissolve` | 解散队伍（通知成员，群聊保留只读） |
+| GET | `/api/admin/tags?onlyCustom=true&keyword=&page=&pageSize=` | 标签列表（默认仅自定义，含创建者与使用人数） |
+| DELETE | `/api/admin/tags/{id}` | 删除自定义标签（预设标签返回 400，级联删除 `user_tags`） |
+
+当前全量后端测试：**90/90 通过**（`.\mvnw.cmd test`）。
+
 统一响应：`{code, message, data}`；错误码见 `ErrorCode` 枚举。
