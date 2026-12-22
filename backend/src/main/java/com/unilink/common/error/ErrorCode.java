@@ -28,7 +28,26 @@ public enum ErrorCode {
     COMMENT_NOT_FOUND(40403, HttpStatus.NOT_FOUND, "评论不存在或已删除"),
     POST_INVISIBLE(30001, HttpStatus.NOT_FOUND, "动态不存在或无权查看"),
     NOT_POST_AUTHOR(30002, HttpStatus.FORBIDDEN, "无权操作该动态"),
-    DAILY_LIMIT(30003, HttpStatus.TOO_MANY_REQUESTS, "今日操作次数已达上限，请明天再试");
+    DAILY_LIMIT(30003, HttpStatus.TOO_MANY_REQUESTS, "今日操作次数已达上限，请明天再试"),
+    TEAM_NOT_FOUND(40404, HttpStatus.NOT_FOUND, "队伍不存在或无法查看"),
+    FRIEND_REQUEST_NOT_FOUND(40405, HttpStatus.NOT_FOUND, "好友申请不存在"),
+    JOIN_REQUEST_NOT_FOUND(40406, HttpStatus.NOT_FOUND, "入队申请不存在"),
+    ALREADY_FRIEND(20001, HttpStatus.CONFLICT, "你们已经是好友了"),
+    REQUEST_PENDING(20002, HttpStatus.CONFLICT, "已发送过好友申请，请等待对方处理"),
+    REVERSE_PENDING(20003, HttpStatus.CONFLICT, "对方已向你发送好友申请，请直接同意"),
+    BLOCKED(20004, HttpStatus.FORBIDDEN, "由于拉黑关系，无法执行此操作"),
+    FRIEND_LIMIT(20005, HttpStatus.BAD_REQUEST, "好友数量已达上限"),
+    TEAM_FULL(41001, HttpStatus.CONFLICT, "队伍人数已满"),
+    TEAM_ENDED(41002, HttpStatus.BAD_REQUEST, "活动已结束，暂不可加入"),
+    TEAM_DISSOLVED(41003, HttpStatus.BAD_REQUEST, "队伍已解散"),
+    ALREADY_MEMBER(41004, HttpStatus.CONFLICT, "你已经在队伍中"),
+    JOIN_PENDING(41005, HttpStatus.CONFLICT, "你已提交入队申请，请等待队长审批"),
+    WRONG_PASSWORD(41006, HttpStatus.BAD_REQUEST, "入队密码不正确"),
+    LEADER_CANNOT_LEAVE(41007, HttpStatus.BAD_REQUEST, "队长不能直接退出队伍，如需退出请解散队伍"),
+    NOT_LEADER(41008, HttpStatus.FORBIDDEN, "仅队长可执行此操作"),
+    NOT_MEMBER(41009, HttpStatus.FORBIDDEN, "你不是该队伍成员"),
+    MAX_MEMBERS_TOO_SMALL(41010, HttpStatus.BAD_REQUEST, "人数上限不能小于当前成员数"),
+    PRIVATE_FORBIDDEN(41011, HttpStatus.FORBIDDEN, "该私密队伍仅队长及其好友可见");
 
     private final int code;
     private final HttpStatus httpStatus;
