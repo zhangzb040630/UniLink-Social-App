@@ -10,7 +10,7 @@ public class BusinessException extends RuntimeException {
     }
 
     public BusinessException(ErrorCode errorCode, String message) {
-        super(message);
+        super((message == null || message.isBlank()) ? errorCode.getMessage() : message);
         this.errorCode = errorCode;
     }
 

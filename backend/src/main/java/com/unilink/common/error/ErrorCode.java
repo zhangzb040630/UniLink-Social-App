@@ -14,6 +14,7 @@ public enum ErrorCode {
     USER_NOT_FOUND(40401, HttpStatus.NOT_FOUND, "用户不存在或无法查看"),
     CONFLICT(40900, HttpStatus.CONFLICT, "操作冲突，请稍后再试"),
     RATE_LIMITED(42900, HttpStatus.TOO_MANY_REQUESTS, "操作过于频繁，请稍后再试"),
+    METHOD_NOT_ALLOWED(40500, HttpStatus.METHOD_NOT_ALLOWED, "请求方法不支持"),
     INTERNAL_ERROR(50000, HttpStatus.INTERNAL_SERVER_ERROR, "服务器开小差了"),
     USERNAME_TAKEN(10001, HttpStatus.CONFLICT, "用户名已被占用"),
     PHONE_TAKEN(10002, HttpStatus.CONFLICT, "手机号已被注册"),
