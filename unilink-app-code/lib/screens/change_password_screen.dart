@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/network/api_exception.dart';
+import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class ChangePasswordScreen extends StatefulWidget {
+class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
   @override
-  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+  ConsumerState<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
 }
 
-class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _old = TextEditingController();
   final _new = TextEditingController();
   final _confirm = TextEditingController();
   final _show = [false, false, false];
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -22,7 +26,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_submitting) return;
     if (_old.text.isEmpty) {
       showUniToast(context, '先输入当前密码。');
       return;
@@ -35,11 +40,25 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       showUniToast(context, '两次输入的新密码不一致。');
       return;
     }
-    showUniToast(context, '新密码已保存，下次登录请使用新密码。');
-    Navigator.of(context).maybePop();
+    setState(() => _submitting = true);
+    try {
+      await ref.read(userRepositoryProvider).updatePassword(
+            oldPassword: _old.text,
+            newPassword: _new.text,
+          );
+      if (!mounted) return;
+      showUniToast(context, '新密码已保存，下次登录请使用新密码。');
+      Navigator.of(context).maybePop();
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } catch (_) {
+      if (mounted) showUniToast(context, '修改密码失败，请重试。');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
-  Widget _passwordField(BuildContext context, String label, TextEditingController ctrl, int i, {String? hint}) {
+  Widget _passwordField(BuildContext context, String label, TextEditingController ctrl, int i, {required String hint}) {
     final c = context.c;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,7 +67,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         const SizedBox(height: 7),
         UniTextField(
           controller: ctrl,
-          hint: hint!,
+          hint: hint,
           obscureText: !_show[i],
           maxLength: 20,
           suffix: IconButton(
@@ -69,7 +88,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TopNav(title: '修改密码', onBack: () => Navigator.of(context).pushReplacementNamed('/settings')),
+            TopNav(title: '修改密码', onBack: () => Navigator.of(context).maybePop()),
             Text(
               '换一个新密码，给自己加一层安心。\n改完以后，下一次登录请使用新密码。',
               style: uiSans(size: 14, color: c.ink2, height: 1.7),
@@ -96,7 +115,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '不要和其他网站用同一个密码。改完后，其他设备上的登录会失效。',
+                      '不要和其他网站用同一个密码。请妥善保管你的新密码。',
                       style: uiSans(size: 12, color: c.muted, height: 1.65),
                     ),
                   ),
@@ -106,7 +125,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             const SizedBox(height: 16),
             SizedBox(
               height: 50,
-              child: UniButton('保存新密码', block: true, trailingIcon: 'check-outline', onTap: _submit),
+              child: UniButton(
+                _submitting ? '正在保存…' : '保存新密码',
+                block: true,
+                disabled: _submitting,
+                trailingIcon: _submitting ? null : 'check-outline',
+                onTap: _submit,
+              ),
             ),
           ],
         ),

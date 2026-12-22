@@ -1,12 +1,73 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/network/api_exception.dart';
 import '../core/utils/format_utils.dart';
 import '../features/auth/providers/session_provider.dart';
+import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  Future<void> _openEmailSheet(BuildContext context, WidgetRef ref, String? currentEmail) async {
+    final ctrl = TextEditingController(text: currentEmail ?? '');
+    var saving = false;
+    await showUniSheet(
+      context,
+      StatefulBuilder(builder: (ctx, setLocal) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            UniSheetHeader(
+              title: '绑定 / 修改邮箱',
+              subtitle: '用于接收重要账号通知。',
+              onClose: () => Navigator.of(ctx).pop(),
+            ),
+            UniTextField(
+              controller: ctrl,
+              hint: 'name@example.com',
+              keyboardType: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: UniButton('取消', kind: UniButtonKind.secondary, onTap: () => Navigator.of(ctx).pop()),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: UniButton(
+                    saving ? '正在保存…' : '保存邮箱',
+                    disabled: saving,
+                    onTap: () async {
+                      final mail = ctrl.text.trim();
+                      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(mail)) {
+                        showUniToast(ctx, '请输入正确的邮箱格式。');
+                        return;
+                      }
+                      setLocal(() => saving = true);
+                      try {
+                        final updated = await ref.read(userRepositoryProvider).updateEmail(mail);
+                        ref.read(sessionProvider.notifier).setUser(updated);
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        if (context.mounted) showUniToast(context, '邮箱已更新。');
+                      } on ApiException catch (e) {
+                        setLocal(() => saving = false);
+                        if (ctx.mounted) showUniToast(ctx, e.message);
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      }),
+    );
+    ctrl.dispose();
+  }
 
   void _openLogout(BuildContext context, WidgetRef ref) {
     showUniSheet(
@@ -50,7 +111,7 @@ class SettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TopNav(title: '设置', onBack: () => Navigator.of(context).pushReplacementNamed('/me')),
+            TopNav(title: '设置', onBack: () => Navigator.of(context).maybePop()),
             const SectionTitle('账号', padding: EdgeInsets.only(top: 1, bottom: 10)),
             UniListCard(
               children: [
@@ -61,7 +122,7 @@ class SettingsScreen extends ConsumerWidget {
                   title: '邮箱',
                   subtitle: emailText,
                   minHeight: 68,
-                  onTap: () => showUniToast(context, '补填邮箱将在下一步接入。'),
+                  onTap: () => _openEmailSheet(context, ref, user?.email),
                 ),
               ],
             ),
@@ -95,7 +156,7 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 22),
             Center(
               child: Text(
-                'UniLink · 日光会客厅 · v0.1.0\n界面原型 · 演示数据',
+                'UniLink · 日光会客厅 · v1.0.0',
                 textAlign: TextAlign.center,
                 style: uiSans(size: 12, color: c.muted, height: 1.7),
               ),

@@ -1,22 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import '../core/network/api_exception.dart';
+import '../core/utils/format_utils.dart';
+import '../features/auth/models/auth_models.dart';
+import '../features/auth/providers/session_provider.dart';
+import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class EditProfileScreen extends StatefulWidget {
+class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
   @override
-  State<EditProfileScreen> createState() => _EditProfileScreenState();
+  ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen> {
-  final _nick = TextEditingController(text: '林野');
-  final _birthday = TextEditingController(text: '2005-06-18');
-  final _city = TextEditingController(text: '杭州');
-  final _school = TextEditingController(text: '中国美院');
-  final _major = TextEditingController(text: '视觉传达 · 大三');
-  final _bio = TextEditingController(text: '白天拍照，晚上跑步。想认识一些愿意慢慢熟悉的人。');
-  final _status = TextEditingController(text: '今晚想沿西湖跑 5 公里，有人一起吗？');
-  int _gender = 0;
+class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
+  final _nick = TextEditingController();
+  final _birthday = TextEditingController();
+  final _city = TextEditingController();
+  final _school = TextEditingController();
+  final _major = TextEditingController();
+  final _bio = TextEditingController();
+  final _status = TextEditingController();
+  String _gender = 'UNKNOWN';
+  List<TagModel> _tags = const [];
+  String? _avatarUrl;
+  bool _saving = false;
+  bool _uploadingAvatar = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fillFromUser(ref.read(sessionProvider).user);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final fresh = await ref.read(sessionProvider.notifier).refreshMe();
+      if (mounted && fresh != null) {
+        setState(() => _fillFromUser(fresh));
+      }
+    });
+  }
+
+  void _fillFromUser(MeUser? user) {
+    if (user == null) return;
+    final p = user.profile;
+    _nick.text = p.nickname;
+    _birthday.text = p.birthday ?? '';
+    _city.text = p.city ?? '';
+    _school.text = p.school ?? '';
+    _major.text = p.majorOrJob ?? '';
+    _bio.text = p.bio ?? '';
+    _status.text = p.currentStatus ?? '';
+    _gender = p.gender;
+    _tags = List.of(p.tags);
+    _avatarUrl = p.avatarUrl;
+  }
 
   @override
   void dispose() {
@@ -30,9 +68,224 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _pickAvatar() async {
+    if (_uploadingAvatar) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1080,
+      );
+      if (picked == null) return;
+      setState(() => _uploadingAvatar = true);
+      final bytes = await picked.readAsBytes();
+      final updated = await ref.read(userRepositoryProvider).uploadAvatar(
+            bytes: bytes,
+            filename: picked.name.isNotEmpty ? picked.name : 'avatar.jpg',
+          );
+      ref.read(sessionProvider.notifier).setUser(updated);
+      if (!mounted) return;
+      setState(() {
+        _avatarUrl = updated.profile.avatarUrl;
+        _uploadingAvatar = false;
+      });
+      showUniToast(context, '头像已更新。');
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() => _uploadingAvatar = false);
+        showUniToast(context, e.message);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _uploadingAvatar = false);
+        showUniToast(context, '上传头像失败，请重试。');
+      }
+    }
+  }
+
+  Future<void> _openTagEditor() async {
+    List<TagModel> allTags;
+    try {
+      allTags = await ref.read(authRepositoryProvider).listTags();
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+      return;
+    }
+    if (!mounted) return;
+
+    final selectedIds = _tags.map((t) => t.id).toSet();
+    final customTags = <String>[];
+    final customCtrl = TextEditingController();
+    var saving = false;
+
+    await showUniSheet(
+      context,
+      StatefulBuilder(builder: (ctx, setLocal) {
+        final totalSelected = selectedIds.length + customTags.length;
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.72),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                UniSheetHeader(
+                  title: '调整兴趣标签',
+                  subtitle: '选择 3–15 个标签（当前 $totalSelected / 15）',
+                  onClose: () => Navigator.of(ctx).pop(),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final tag in allTags)
+                      FilterPill(
+                        tag.name,
+                        selectable: true,
+                        active: selectedIds.contains(tag.id),
+                        onTap: () => setLocal(() {
+                          if (selectedIds.contains(tag.id)) {
+                            selectedIds.remove(tag.id);
+                          } else if (totalSelected < 15) {
+                            selectedIds.add(tag.id);
+                          } else {
+                            showUniToast(ctx, '最多选择 15 个标签。');
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: UniTextField(
+                        controller: customCtrl,
+                        hint: '新增自定义标签（2–10 字）',
+                        maxLength: 10,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    UniButton(
+                      '添加',
+                      kind: UniButtonKind.secondary,
+                      onTap: () {
+                        final name = customCtrl.text.trim();
+                        if (name.length < 2 || name.length > 10) {
+                          showUniToast(ctx, '自定义标签需为 2–10 个字。');
+                          return;
+                        }
+                        if (totalSelected >= 15) {
+                          showUniToast(ctx, '最多选择 15 个标签。');
+                          return;
+                        }
+                        final exists = allTags.where((t) => t.name == name).firstOrNull;
+                        setLocal(() {
+                          if (exists != null) {
+                            selectedIds.add(exists.id);
+                          } else if (!customTags.contains(name)) {
+                            customTags.add(name);
+                          }
+                          customCtrl.clear();
+                        });
+                      },
+                    ),
+                  ],
+                ),
+                if (customTags.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final name in customTags)
+                        FilterPill(
+                          '$name ×',
+                          selectable: true,
+                          active: true,
+                          onTap: () => setLocal(() => customTags.remove(name)),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
+                UniButton(
+                  saving ? '正在保存…' : '保存标签',
+                  block: true,
+                  disabled: saving,
+                  onTap: () async {
+                    if (totalSelected < 3 || totalSelected > 15) {
+                      showUniToast(ctx, '请保留 3–15 个标签。');
+                      return;
+                    }
+                    setLocal(() => saving = true);
+                    try {
+                      final updated = await ref.read(userRepositoryProvider).updateTags(
+                            tagIds: selectedIds.toList(),
+                            customTags: customTags,
+                          );
+                      ref.read(sessionProvider.notifier).setUser(updated);
+                      if (mounted) {
+                        setState(() => _tags = List.of(updated.profile.tags));
+                      }
+                      if (ctx.mounted) Navigator.of(ctx).pop();
+                      if (mounted) showUniToast(context, '标签已更新。');
+                    } on ApiException catch (e) {
+                      setLocal(() => saving = false);
+                      if (ctx.mounted) showUniToast(ctx, e.message);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+    customCtrl.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    if (_nick.text.trim().isEmpty) {
+      showUniToast(context, '昵称不能为空。');
+      return;
+    }
+    final birthday = _birthday.text.trim();
+    if (birthday.isNotEmpty && !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(birthday)) {
+      showUniToast(context, '生日格式请使用 YYYY-MM-DD。');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final updated = await ref.read(userRepositoryProvider).updateProfile(
+            nickname: _nick.text.trim(),
+            gender: _gender,
+            birthday: birthday.isEmpty ? null : birthday,
+            city: _city.text,
+            school: _school.text,
+            majorOrJob: _major.text,
+            bio: _bio.text,
+            currentStatus: _status.text,
+          );
+      ref.read(sessionProvider.notifier).setUser(updated);
+      if (!mounted) return;
+      showUniToast(context, '资料已保存。');
+      Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } catch (_) {
+      if (mounted) showUniToast(context, '保存失败，请稍后重试。');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final user = ref.watch(sessionProvider).user;
+    final displayName = _nick.text.trim().isNotEmpty ? _nick.text.trim() : (user?.displayName ?? 'U');
     return UniScaffold(
       homeBar: false,
       bottom: Container(
@@ -46,17 +299,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: SizedBox(
                 height: 50,
                 child: UniButton(
-                  '保存修改',
+                  _saving ? '正在保存…' : '保存修改',
                   block: true,
-                  trailingIcon: 'check-outline',
-                  onTap: () {
-                    if (_nick.text.trim().isEmpty) {
-                      showUniToast(context, '昵称不能为空。');
-                      return;
-                    }
-                    showUniToast(context, '资料已保存，回到会客厅看看。');
-                    Navigator.of(context).pushReplacementNamed('/me');
-                  },
+                  disabled: _saving,
+                  trailingIcon: _saving ? null : 'check-outline',
+                  onTap: _save,
                 ),
               ),
             ),
@@ -69,7 +316,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TopNav(title: '编辑资料', onBack: () => Navigator.of(context).pushReplacementNamed('/me')),
+            TopNav(title: '编辑资料', onBack: () => Navigator.of(context).maybePop()),
             Row(
               children: [
                 SizedBox(
@@ -78,13 +325,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      const Avatar('野', tone: 'sun', size: 76),
+                      Avatar(
+                        avatarInitial(displayName),
+                        tone: user == null ? 'sun' : avatarToneForId(user.id),
+                        size: 76,
+                        imageUrl: _avatarUrl,
+                      ),
                       Positioned(
                         right: -8,
                         bottom: -8,
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => showUniToast(context, '更换头像会在完整版本里展开。'),
+                          onTap: _pickAvatar,
                           child: Container(
                             width: 44,
                             height: 44,
@@ -94,7 +346,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               shape: BoxShape.circle,
                               boxShadow: [BoxShadow(color: c.bg, spreadRadius: 3)],
                             ),
-                            child: AppIcon('camera-outline', size: 19, color: c.primaryInk),
+                            child: _uploadingAvatar
+                                ? SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: c.primaryInk),
+                                  )
+                                : AppIcon('camera-outline', size: 19, color: c.primaryInk),
                           ),
                         ),
                       ),
@@ -106,7 +364,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('林野', style: uiSans(size: 18, weight: FontWeight.w700, color: c.ink, height: 1.4)),
+                      Text(displayName, style: uiSans(size: 18, weight: FontWeight.w700, color: c.ink, height: 1.4)),
                       const SizedBox(height: 3),
                       Text('换一张你喜欢的头像，不用露脸。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
                     ],
@@ -114,7 +372,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ],
             ),
-            // .edit-avatar-row 的 margin-bottom:16 与 .section-head 的 margin-top:22 折叠为 22px
             const SectionTitle('基本资料'),
             _field(context, '昵称', UniTextField(controller: _nick, hint: '你的昵称', maxLength: 20)),
             const SizedBox(height: 13),
@@ -123,41 +380,51 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Wrap(
               spacing: 8,
               children: [
-                FilterPill('女', active: _gender == 0, onTap: () => setState(() => _gender = 0)),
-                FilterPill('男', active: _gender == 1, onTap: () => setState(() => _gender = 1)),
-                FilterPill('不公开', active: _gender == 2, onTap: () => setState(() => _gender = 2)),
+                FilterPill('女', active: _gender == 'FEMALE', onTap: () => setState(() => _gender = 'FEMALE')),
+                FilterPill('男', active: _gender == 'MALE', onTap: () => setState(() => _gender = 'MALE')),
+                FilterPill('不公开', active: _gender == 'UNKNOWN', onTap: () => setState(() => _gender = 'UNKNOWN')),
               ],
             ),
             const SizedBox(height: 13),
-            _field(context, '生日', UniTextField(controller: _birthday, hint: '2005-06-18')),
+            _field(context, '生日', UniTextField(controller: _birthday, hint: 'YYYY-MM-DD（选填）')),
             const SizedBox(height: 13),
-            _field(context, '城市', UniTextField(controller: _city, hint: '杭州')),
+            _field(context, '城市', UniTextField(controller: _city, hint: '你所在的城市')),
             const SizedBox(height: 13),
-            _field(context, '学校', UniTextField(controller: _school, hint: '中国美院')),
+            _field(context, '学校', UniTextField(controller: _school, hint: '学校名称（选填）')),
             const SizedBox(height: 13),
-            _field(context, '专业 / 职业', UniTextField(controller: _major, hint: '视觉传达 · 大三')),
+            _field(context, '专业 / 职业', UniTextField(controller: _major, hint: '例如：视觉传达 · 大三')),
             SectionTitle(
               '我的标签',
               trailing: InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => showUniToast(context, '调整标签会在完整版本里展开。'),
+                onTap: _openTagEditor,
                 child: SizedBox(
-                  // .section-link 的 44px 高被 margin: -8px 0 抵消为 28px 行高
                   height: 28,
-                  child: Center(child: Text('调整标签', style: uiSans(size: 13, weight: FontWeight.w600, color: c.primarySoftInk, height: 1.4))),
+                  child: Center(
+                    child: Text('调整标签', style: uiSans(size: 13, weight: FontWeight.w600, color: c.primarySoftInk, height: 1.4)),
+                  ),
                 ),
               ),
             ),
-            const Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                UniTag('#夜跑', kind: UniTagKind.solidPrimary, fontSize: 13),
-                UniTag('#摄影', fontSize: 13),
-                UniTag('#零基础友好', kind: UniTagKind.sun, fontSize: 13),
-                UniTag('#Citywalk', fontSize: 13),
-              ],
-            ),
+            if (_tags.isEmpty)
+              Text('暂未设置标签，点击右上角「调整标签」。', style: uiSans(size: 13, color: c.muted, height: 1.5))
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < _tags.length; i++)
+                    UniTag(
+                      '#${_tags[i].name}',
+                      kind: i == 0
+                          ? UniTagKind.solidPrimary
+                          : i == 2
+                              ? UniTagKind.sun
+                              : UniTagKind.neutral,
+                      fontSize: 13,
+                    ),
+                ],
+              ),
             const SizedBox(height: 16),
             const SectionTitle('说给自己听'),
             _field(

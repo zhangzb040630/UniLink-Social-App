@@ -1,48 +1,111 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/navigation/route_args.dart';
+import '../core/network/api_exception.dart';
+import '../core/utils/format_utils.dart';
+import '../features/post/models/post_models.dart';
+import '../features/post/providers/post_providers.dart';
+import '../features/team/models/team_models.dart';
+import '../features/team/providers/team_providers.dart';
 import '../theme.dart';
-import '../widgets/common.dart';
 import '../widgets/collection_widgets.dart';
+import '../widgets/common.dart';
 
-class MyFavoritesScreen extends StatefulWidget {
+class MyFavoritesScreen extends ConsumerStatefulWidget {
   const MyFavoritesScreen({super.key});
   @override
-  State<MyFavoritesScreen> createState() => _MyFavoritesScreenState();
+  ConsumerState<MyFavoritesScreen> createState() => _MyFavoritesScreenState();
 }
 
-class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
+class _MyFavoritesScreenState extends ConsumerState<MyFavoritesScreen> {
   int _tab = 0;
-  final List<(String, String, String, String, String)> _posts = [
-    ('周姨', '周', 'coral', '2 小时前 · 动态', '早市买到了很甜的番茄，顺便拍了几张摊位的颜色。周六早市小分队还差 2 个人，慢慢走，不赶时间。'),
-    ('阿哲', '哲', 'indigo', '昨天 18:40 · 动态', '周日下午的运河边，光线刚好。有人想一起走走、顺便互拍几张吗？我带了相机，也可以教你。'),
-  ];
-  final List<(String, String, String, String, List<(String, UniTagKind)>)> _teams = [
-    ('市', 'market', '周六早市慢逛队', '周六 09:00 · 大马弄口 · 周姨带队', [('招募中', UniTagKind.sun), ('答个小题', UniTagKind.coral)]),
-    ('散', 'walk', '晨间散步小队', '周六 07:30 · 河滨公园 3 号门', [('我加入的', UniTagKind.sage), ('慢慢走', UniTagKind.neutral)]),
-  ];
+  List<PostCardModel> _posts = const [];
+  List<TeamCardModel> _teams = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        ref.read(postRepositoryProvider).listFavoritedPosts(page: 1, pageSize: 50),
+        ref.read(teamRepositoryProvider).listFavoritedTeams(page: 1, pageSize: 50),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _posts = (results[0] as dynamic).list as List<PostCardModel>;
+        _teams = (results[1] as dynamic).list as List<TeamCardModel>;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = '加载收藏列表失败，请重试。';
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return UniScaffold(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TopNav(title: '我的收藏', onBack: () => Navigator.of(context).pushReplacementNamed('/me')),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Text('你收好的动态和队伍，都在这里。', style: uiSans(size: 13, color: c.muted, height: 1.65)),
-            ),
-            SegmentedTabs(
-              labels: const ['收藏的动态', '收藏的队伍'],
-              counts: [_posts.length, _teams.length],
-              selected: _tab,
-              onChanged: (v) => setState(() => _tab = v),
-            ),
-            const SizedBox(height: 16),
-            if (_tab == 0) _postPanel(context) else _teamPanel(context),
-          ],
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TopNav(title: '我的收藏', onBack: () => Navigator.of(context).maybePop()),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text('你收好的动态和队伍，都在这里。', style: uiSans(size: 13, color: c.muted, height: 1.65)),
+              ),
+              SegmentedTabs(
+                labels: const ['收藏的动态', '收藏的队伍'],
+                counts: [_posts.length, _teams.length],
+                selected: _tab,
+                onChanged: (v) => setState(() => _tab = v),
+              ),
+              const SizedBox(height: 16),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 42),
+                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+                )
+              else if (_error != null)
+                Center(
+                  child: Column(
+                    children: [
+                      Text(_error!, style: uiSans(size: 13, color: c.danger)),
+                      const SizedBox(height: 10),
+                      UniButton('重试', kind: UniButtonKind.secondary, small: true, onTap: _load),
+                    ],
+                  ),
+                )
+              else if (_tab == 0)
+                _postPanel(context)
+              else
+                _teamPanel(context),
+            ],
+          ),
         ),
       ),
     );
@@ -57,21 +120,31 @@ class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
         for (var i = 0; i < _posts.length; i++) ...[
           if (i > 0) const SizedBox(height: 18),
           SavedPostCard(
-            avatar: _posts[i].$2,
-            tone: _posts[i].$3,
-            name: _posts[i].$1,
-            sub: _posts[i].$4,
-            source: '3 张照片',
-            text: _posts[i].$5,
+            avatar: avatarInitial(_posts[i].author.nickname),
+            tone: avatarToneForId(_posts[i].author.id),
+            avatarUrl: _posts[i].author.avatarUrl,
+            name: _posts[i].author.nickname,
+            sub: '${formatRelativeTime(_posts[i].createdAt)} · 动态',
+            source: _posts[i].images.isNotEmpty ? '${_posts[i].images.length} 张照片' : '${_posts[i].favoriteCount} 收藏 · ${_posts[i].commentCount} 评论',
+            text: _posts[i].content.isNotEmpty ? _posts[i].content : '[纯图片动态]',
             removeLabel: '已收藏',
             removeIcon: 'bookmark-filled',
             savedStyle: true,
-            onRemove: () {
-              final name = _posts[i].$1;
-              setState(() => _posts.removeAt(i));
-              showUniToast(context, '已取消收藏$name的动态。');
+            onRemove: () async {
+              final post = _posts[i];
+              try {
+                await ref.read(postRepositoryProvider).unfavoritePost(post.id);
+                if (!mounted) return;
+                setState(() => _posts = _posts.where((p) => p.id != post.id).toList());
+                showUniToast(context, '已取消收藏。');
+              } on ApiException catch (e) {
+                if (mounted) showUniToast(context, e.message);
+              }
             },
-            onOpen: () => Navigator.of(context).pushNamed('/post-detail'),
+            onOpen: () async {
+              await Navigator.of(context).pushNamed('/post-detail', arguments: PostDetailArgs(_posts[i].id));
+              if (mounted) _load();
+            },
           ),
         ],
       ],
@@ -87,22 +160,35 @@ class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
         for (var i = 0; i < _teams.length; i++) ...[
           if (i > 0) const SizedBox(height: 18),
           SavedTeamCard(
-            thumb: _teams[i].$1,
-            kind: _teams[i].$2,
-            title: _teams[i].$3,
-            meta: _teams[i].$4,
-            tags: [for (final t in _teams[i].$5) UniTag(t.$1, kind: t.$2)],
+            thumb: avatarInitial(_teams[i].title),
+            kind: _teams[i].kindForThumb,
+            title: _teams[i].title,
+            meta: _teams[i].metaSummary,
+            tags: [
+              UniTag(_teams[i].ended ? '已结束' : (_teams[i].isFull ? '已满员' : '招募中'),
+                  kind: _teams[i].ended ? UniTagKind.neutral : UniTagKind.sun),
+              UniTag(_teams[i].joinTypeLabel, kind: UniTagKind.neutral),
+            ],
             trailing: SavedRemove(
               label: '已收藏',
               icon: 'bookmark-filled',
               savedStyle: true,
-              onTap: () {
-                final name = _teams[i].$3;
-                setState(() => _teams.removeAt(i));
-                showUniToast(context, '已取消收藏$name。');
+              onTap: () async {
+                final team = _teams[i];
+                try {
+                  await ref.read(teamRepositoryProvider).unfavoriteTeam(team.id);
+                  if (!mounted) return;
+                  setState(() => _teams = _teams.where((t) => t.id != team.id).toList());
+                  showUniToast(context, '已取消收藏${team.title}。');
+                } on ApiException catch (e) {
+                  if (mounted) showUniToast(context, e.message);
+                }
               },
             ),
-            onTap: () => Navigator.of(context).pushNamed('/team-detail'),
+            onTap: () async {
+              await Navigator.of(context).pushNamed('/team-detail', arguments: TeamDetailArgs(_teams[i].id));
+              if (mounted) _load();
+            },
           ),
         ],
       ],
@@ -123,7 +209,7 @@ class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
           const SizedBox(height: 2),
           Text(desc, textAlign: TextAlign.center, style: uiSans(size: 14, color: c.muted, height: 1.7)),
           const SizedBox(height: 8),
-          UniButton(action, kind: UniButtonKind.secondary, small: true, onTap: () => Navigator.of(context).pushNamed(route)),
+          UniButton(action, kind: UniButtonKind.secondary, small: true, onTap: () => Navigator.of(context).pushReplacementNamed(route)),
         ],
       ),
     );
