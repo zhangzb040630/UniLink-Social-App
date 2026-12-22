@@ -11,6 +11,8 @@ import com.unilink.friend.service.RelationService;
 import com.unilink.post.dto.PostCard;
 import com.unilink.post.service.PostService;
 import com.unilink.user.dto.ProfileSearchRequest;
+import com.unilink.user.dto.SearchTagItem;
+import com.unilink.user.dto.SearchUserItem;
 import com.unilink.user.dto.UserCard;
 import com.unilink.user.dto.UserHomeResponse;
 import com.unilink.user.mapper.UserQueryMapper;
@@ -32,17 +34,20 @@ public class UserQueryService {
 
     private final UserQueryMapper userQueryMapper;
     private final UserService userService;
+    private final TagService tagService;
     private final UserCardAssembler userCardAssembler;
     private final RelationService relationService;
     private final PostService postService;
 
     public UserQueryService(UserQueryMapper userQueryMapper,
                             UserService userService,
+                            TagService tagService,
                             UserCardAssembler userCardAssembler,
                             RelationService relationService,
                             PostService postService) {
         this.userQueryMapper = userQueryMapper;
         this.userService = userService;
+        this.tagService = tagService;
         this.userCardAssembler = userCardAssembler;
         this.relationService = relationService;
         this.postService = postService;
@@ -123,6 +128,46 @@ public class UserQueryService {
 
     public List<Long> listRecommendCandidateIds(Long viewerId) {
         return userQueryMapper.selectRecommendCandidateIds(viewerId);
+    }
+
+    public PageResult<SearchUserItem> searchUsers(Long viewerId, String rawKeyword, Integer page, Integer pageSize) {
+        String keyword = validateSearchKeyword(rawKeyword);
+        Page<Long> p = PageUtils.of(page, pageSize);
+        IPage<Long> result = userQueryMapper.selectSearchUserIds(p, viewerId, escapeLike(keyword));
+        List<Long> ids = result.getRecords();
+        if (ids.isEmpty()) {
+            return PageUtils.result(result, List.of());
+        }
+        Map<Long, UserCard> cardMap = userCardAssembler.assembleCardMap(ids);
+        List<SearchUserItem> items = new ArrayList<>(ids.size());
+        for (Long id : ids) {
+            UserCard card = cardMap.get(id);
+            if (card != null) {
+                items.add(new SearchUserItem(card, relationService.getRelation(viewerId, id).name()));
+            }
+        }
+        return PageUtils.result(result, items);
+    }
+
+    public List<SearchTagItem> searchTags(String rawKeyword) {
+        String keyword = validateSearchKeyword(rawKeyword);
+        return userQueryMapper.selectSearchTags(escapeLike(keyword));
+    }
+
+    public PageResult<UserCard> listUsersByTag(Long viewerId, Long tagId, Integer page, Integer pageSize) {
+        if (!tagService.existsById(tagId)) {
+            throw new BusinessException(ErrorCode.TAG_NOT_FOUND);
+        }
+        return searchPlaza(viewerId, new ProfileSearchRequest(
+                List.of(tagId), null, null, null, null, null, page, pageSize));
+    }
+
+    private static String validateSearchKeyword(String rawKeyword) {
+        String keyword = rawKeyword == null ? "" : rawKeyword.strip();
+        if (keyword.isEmpty() || keyword.length() > 30) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "搜索关键词需为 1-30 字");
+        }
+        return keyword;
     }
 
     private static String trimToNull(String value) {

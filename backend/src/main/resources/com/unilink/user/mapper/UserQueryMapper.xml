@@ -76,4 +76,45 @@
         ORDER BY u.id DESC
     </select>
 
+    <select id="selectSearchUserIds" resultType="java.lang.Long">
+        SELECT u.id
+        FROM users u
+        JOIN user_profiles up ON up.user_id = u.id
+        WHERE u.id &lt;&gt; #{viewerId}
+          AND u.status = 'ACTIVE'
+          AND u.onboarding_done = 1
+          AND u.role = 'USER'
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = #{viewerId})
+          )
+          AND (
+              u.username LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+              OR up.nickname LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+              OR EXISTS (
+                  SELECT 1 FROM user_tags ut
+                  JOIN tags t ON t.id = ut.tag_id
+                  WHERE ut.user_id = u.id
+                    AND t.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+              )
+          )
+        ORDER BY u.id DESC
+    </select>
+
+    <select id="selectSearchTags" resultType="com.unilink.user.dto.SearchTagItem">
+        SELECT t.id, t.name, t.category, t.is_preset,
+               COUNT(DISTINCT u.id) AS user_count
+        FROM tags t
+        LEFT JOIN user_tags ut ON ut.tag_id = t.id
+        LEFT JOIN users u ON u.id = ut.user_id
+            AND u.status = 'ACTIVE'
+            AND u.onboarding_done = 1
+            AND u.role = 'USER'
+        WHERE t.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+        GROUP BY t.id, t.name, t.category, t.is_preset
+        ORDER BY user_count DESC, t.is_preset DESC, t.id ASC
+        LIMIT 20
+    </select>
+
 </mapper>

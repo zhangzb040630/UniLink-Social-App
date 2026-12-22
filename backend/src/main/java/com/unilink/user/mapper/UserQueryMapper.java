@@ -2,6 +2,7 @@ package com.unilink.user.mapper;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.unilink.user.dto.SearchTagItem;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -21,4 +22,10 @@ public interface UserQueryMapper {
                                  @Param("keyword") String keyword);
 
     List<Long> selectRecommendCandidateIds(@Param("viewerId") Long viewerId);
+
+    IPage<Long> selectSearchUserIds(Page<Long> page,
+                                    @Param("viewerId") Long viewerId,
+                                    @Param("keyword") String keyword);
+
+    List<SearchTagItem> selectSearchTags(@Param("keyword") String keyword);
 }

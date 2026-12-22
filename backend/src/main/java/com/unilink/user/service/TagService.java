@@ -70,6 +70,10 @@ public class TagService {
         return findOrCreateCustom(userId, rawName);
     }
 
+    public boolean existsById(Long tagId) {
+        return tagId != null && tagMapper.selectById(tagId) != null;
+    }
+
     private TagDto toDto(Tag t) {
         return new TagDto(t.getId(), t.getName(), t.getCategory(), Boolean.TRUE.equals(t.getIsPreset()));
     }
