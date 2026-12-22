@@ -13,9 +13,9 @@
 ## 2. 分波次任务分解
 
 ### Phase 6A — 管理后台全量接入 + App 基座与认证引导
-- [ ] **Task 6.8（管理后台）**：`unilink-admin-code/` 接入 `dio`、`shared_preferences`、`AdminApi`、`AdminStore` 及全部 7 屏真实 API（登录校验 `role=ADMIN`、概览、举报处理按 `targetType` 过滤动作、用户封禁/解封、动态下架、队伍解散、自定义标签删除），补充 `admin_api_test.dart`。
-- [ ] **Task 6.1（App core）**：`unilink-app-code/lib/core/` 搭建 `app_config.dart`、`api_exception.dart`、`page_result.dart`、`token_storage.dart`、`app_navigator.dart`、`api_client.dart`、`providers.dart`、`format_utils.dart`，补充 `api_client_test.dart`。
-- [ ] **Task 6.2（App auth）**：`lib/features/auth/` 搭建模型、仓库与 Riverpod `SessionController`，接入 `splash`、`login`、`register`、`onboarding` 与 `settings` 退出登录。
+- [x] **Task 6.8（管理后台）**：`unilink-admin-code/` 接入 `dio`、`shared_preferences`、`AdminApi`、`AdminStore` 及全部 7 屏真实 API（登录校验 `role=ADMIN`、概览、举报处理按 `targetType` 过滤动作、用户封禁/解封、动态下架、队伍解散、自定义标签删除），补充 `admin_api_test.dart`。
+- [x] **Task 6.1（App core）**：`unilink-app-code/lib/core/` 搭建 `app_config.dart`、`api_exception.dart`、`page_result.dart`、`token_storage.dart`、`app_navigator.dart`、`api_client.dart`、`providers.dart`、`format_utils.dart`，补充 `api_client_test.dart`。
+- [x] **Task 6.2（App auth）**：`lib/features/auth/` 搭建模型、仓库与 Riverpod `SessionController`，接入 `splash`、`login`、`register`、`onboarding` 与 `settings` 退出登录。
 
 ### Phase 6B — App 业务模块接入（待 Phase 6A 完成后推进）
 - [ ] **Task 6.3**：我的/编辑资料/头像上传/设置（补填邮箱）/修改密码/我的动态/我的点赞/我的收藏/黑名单
