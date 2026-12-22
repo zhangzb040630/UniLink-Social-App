@@ -30,9 +30,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
@@ -71,6 +74,22 @@ public class UserService {
         }
         User user = userMapper.selectById(userId);
         return user != null && "ACTIVE".equals(user.getStatus());
+    }
+
+    public Set<Long> filterActiveUserIds(Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> uniqueIds = userIds.stream()
+                .filter(id -> id != null)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (uniqueIds.isEmpty()) {
+            return Set.of();
+        }
+        return userMapper.selectBatchIds(uniqueIds).stream()
+                .filter(u -> "ACTIVE".equals(u.getStatus()))
+                .map(User::getId)
+                .collect(Collectors.toSet());
     }
 
     public String getNickname(Long userId) {
