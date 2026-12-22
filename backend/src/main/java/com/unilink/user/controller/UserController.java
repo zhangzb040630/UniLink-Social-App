@@ -1,6 +1,7 @@
 package com.unilink.user.controller;
 
 import com.unilink.common.api.ApiResponse;
+import com.unilink.file.FileStorageService;
 import com.unilink.security.AuthUser;
 import com.unilink.user.dto.ChangePasswordRequest;
 import com.unilink.user.dto.MeResponse;
@@ -10,21 +11,27 @@ import com.unilink.user.dto.UpdateProfileRequest;
 import com.unilink.user.dto.UpdateTagsRequest;
 import com.unilink.user.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
 
     private final UserService userService;
+    private final FileStorageService fileStorageService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, FileStorageService fileStorageService) {
         this.userService = userService;
+        this.fileStorageService = fileStorageService;
     }
 
     @GetMapping("/me")
@@ -61,5 +68,12 @@ public class UserController {
     public ApiResponse<MeResponse> updateEmail(@AuthenticationPrincipal AuthUser me,
                                                @Valid @RequestBody UpdateEmailRequest req) {
         return ApiResponse.ok(userService.updateEmail(me.id(), req.email()));
+    }
+
+    @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<MeResponse> updateAvatar(@AuthenticationPrincipal AuthUser me,
+                                                @RequestParam("file") MultipartFile file) {
+        String url = fileStorageService.store(file, "avatar");
+        return ApiResponse.ok(userService.updateAvatar(me.id(), url));
     }
 }
