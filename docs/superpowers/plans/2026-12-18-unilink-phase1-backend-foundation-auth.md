@@ -2696,14 +2696,22 @@ git commit -m "feat(common): 实现可配置的敏感词过滤"
 ```java
 package com.unilink.security;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.unilink.AbstractIntegrationTest;
+import com.unilink.user.entity.User;
+import com.unilink.user.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class OnboardingGateIT extends AbstractIntegrationTest {
+
+    @Autowired
+    private UserMapper userMapper;
 
     @Test
     void new_user_is_blocked_from_non_allowlisted_endpoints() throws Exception {
@@ -2711,18 +2719,35 @@ class OnboardingGateIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/plaza/posts").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(40301));
+        mockMvc.perform(get("/api/tags/1/users").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(40301));
     }
 
     @Test
     void new_user_can_still_access_allowlisted_endpoints() throws Exception {
         String token = registerFresh();
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/api/tags").header("Authorization", "Bearer " + token))
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/api/tags/1/users").header("Authorization", "Bearer " + token))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(40301));
+    }
+
+    @Test
+    void onboarded_user_passes_the_gate() throws Exception {
+        String username = uniqueUsername();
+        String token = registerAndGetToken(username, "Passw0rd1", uniquePhone());
+        User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
+        User patch = new User();
+        patch.setId(user.getId());
+        patch.setOnboardingDone(true);
+        userMapper.updateById(patch);
+
+        mockMvc.perform(get("/api/plaza/posts").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(40400));
     }
 }
 ```
@@ -2740,8 +2765,7 @@ package com.unilink.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unilink.common.api.ApiResponse;
 import com.unilink.common.error.ErrorCode;
-import com.unilink.user.entity.User;
-import com.unilink.user.mapper.UserMapper;
+import com.unilink.user.service.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -2769,11 +2793,11 @@ public class OnboardingGateFilter extends OncePerRequestFilter {
             "/api/users/me/password",
             "/api/users/me/avatar");
 
-    private final UserMapper userMapper;
+    private final UserService userService;
     private final ObjectMapper objectMapper;
 
-    public OnboardingGateFilter(UserMapper userMapper, ObjectMapper objectMapper) {
-        this.userMapper = userMapper;
+    public OnboardingGateFilter(UserService userService, ObjectMapper objectMapper) {
+        this.userService = userService;
         this.objectMapper = objectMapper;
     }
 
@@ -2782,8 +2806,7 @@ public class OnboardingGateFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AuthUser me && !isAllowed(request.getRequestURI())) {
-            User user = userMapper.selectById(me.id());
-            if (user != null && !Boolean.TRUE.equals(user.getOnboardingDone())) {
+            if (!userService.isOnboardingDone(me.id())) {
                 response.setStatus(ErrorCode.ONBOARDING_REQUIRED.getHttpStatus().value());
                 response.setContentType("application/json;charset=UTF-8");
                 response.getWriter().write(objectMapper.writeValueAsString(ApiResponse.error(
@@ -2808,13 +2831,22 @@ public class OnboardingGateFilter extends OncePerRequestFilter {
 }
 ```
 
+- [ ] **Step 3b: 在 `UserService` 中增加 `isOnboardingDone` 方法（门禁经由 user 模块 service 访问数据，禁止跨模块直接用 UserMapper）**
+
+```java
+    public boolean isOnboardingDone(Long userId) {
+        User user = userMapper.selectById(userId);
+        return user != null && Boolean.TRUE.equals(user.getOnboardingDone());
+    }
+```
+
 - [ ] **Step 4: 修改 `SecurityConfig.java` 接入门禁（完整替换为以下内容）**
 
 ```java
 package com.unilink.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.unilink.user.mapper.UserMapper;
+import com.unilink.user.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -2840,23 +2872,23 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final SessionService sessionService;
     private final RestAuthHandlers restAuthHandlers;
-    private final UserMapper userMapper;
+    private final UserService userService;
     private final ObjectMapper objectMapper;
 
     public SecurityConfig(JwtService jwtService, SessionService sessionService,
-                          RestAuthHandlers restAuthHandlers, UserMapper userMapper,
+                          RestAuthHandlers restAuthHandlers, UserService userService,
                           ObjectMapper objectMapper) {
         this.jwtService = jwtService;
         this.sessionService = sessionService;
         this.restAuthHandlers = restAuthHandlers;
-        this.userMapper = userMapper;
+        this.userService = userService;
         this.objectMapper = objectMapper;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         JwtAuthFilter jwtAuthFilter = new JwtAuthFilter(jwtService, sessionService);
-        OnboardingGateFilter onboardingGateFilter = new OnboardingGateFilter(userMapper, objectMapper);
+        OnboardingGateFilter onboardingGateFilter = new OnboardingGateFilter(userService, objectMapper);
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -2902,7 +2934,7 @@ Expected: 全部通过（`AuthFlowIT` 中的注册/登录/me 均在允许清单�
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/src/main/java/com/unilink/security/OnboardingGateFilter.java backend/src/main/java/com/unilink/security/SecurityConfig.java backend/src/test/java/com/unilink/security/OnboardingGateIT.java
+git add backend/src/main/java/com/unilink/security/OnboardingGateFilter.java backend/src/main/java/com/unilink/security/SecurityConfig.java backend/src/main/java/com/unilink/user/service/UserService.java backend/src/test/java/com/unilink/security/OnboardingGateIT.java
 git commit -m "feat(security): 添加新手引导门禁过滤器"
 ```
 
@@ -3342,6 +3374,11 @@ public class UserService {
         this.tagService = tagService;
         this.sensitiveWordFilter = sensitiveWordFilter;
         this.passwordEncoder = passwordEncoder;
+    }
+
+    public boolean isOnboardingDone(Long userId) {
+        User user = userMapper.selectById(userId);
+        return user != null && Boolean.TRUE.equals(user.getOnboardingDone());
     }
 
     public MeResponse getMe(Long userId) {
