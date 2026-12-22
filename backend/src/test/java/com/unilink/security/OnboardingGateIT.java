@@ -50,7 +50,7 @@ class OnboardingGateIT extends AbstractIntegrationTest {
         userMapper.updateById(patch);
 
         mockMvc.perform(get("/api/plaza/posts").header("Authorization", "Bearer " + token))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(40400));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
     }
 }

@@ -14,4 +14,8 @@ public interface PostMapper extends BaseMapper<Post> {
     IPage<PostInteractionRow> selectLikedPosts(Page<PostInteractionRow> page, @Param("viewerId") Long viewerId);
 
     IPage<PostInteractionRow> selectFavoritedPosts(Page<PostInteractionRow> page, @Param("viewerId") Long viewerId);
+
+    IPage<Post> selectFeed(Page<Post> page, @Param("viewerId") Long viewerId);
+
+    IPage<Post> selectUserHomePosts(Page<Post> page, @Param("authorId") Long authorId, @Param("viewerId") Long viewerId);
 }

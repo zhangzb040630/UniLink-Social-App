@@ -7,6 +7,7 @@ import com.unilink.post.service.PostService;
 import com.unilink.security.AuthUser;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,6 +28,12 @@ public class PostController {
     public ApiResponse<PostDetail> create(@AuthenticationPrincipal AuthUser me,
                                           @RequestBody CreatePostRequest req) {
         return ApiResponse.ok(postService.create(me.id(), req));
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<PostDetail> detail(@AuthenticationPrincipal AuthUser me,
+                                          @PathVariable Long id) {
+        return ApiResponse.ok(postService.getDetail(me.id(), id));
     }
 
     @DeleteMapping("/{id}")

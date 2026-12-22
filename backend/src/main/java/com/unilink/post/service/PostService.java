@@ -26,11 +26,17 @@ import com.unilink.post.mapper.PostImageMapper;
 import com.unilink.post.mapper.PostLikeMapper;
 import com.unilink.post.mapper.PostMapper;
 import com.unilink.post.mapper.PostVisibleUserMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unilink.user.dto.UserCard;
 import com.unilink.user.service.UserCardAssembler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -45,6 +51,10 @@ import java.util.stream.Collectors;
 @Service
 public class PostService {
 
+    private static final Logger log = LoggerFactory.getLogger(PostService.class);
+    private static final Duration FEED_CACHE_TTL = Duration.ofSeconds(30);
+    private static final TypeReference<PageResult<PostCard>> POST_CARD_PAGE_TYPE = new TypeReference<>() {};
+
     private static final int MAX_CONTENT_LENGTH = 2000;
     private static final int MAX_IMAGE_COUNT = 9;
     private static final int MAX_IMAGE_URL_LENGTH = 255;
@@ -55,29 +65,41 @@ public class PostService {
     private final PostVisibleUserMapper postVisibleUserMapper;
     private final PostLikeMapper postLikeMapper;
     private final PostFavoriteMapper postFavoriteMapper;
+    private final PostAccessService postAccessService;
+    private final FeedCacheEvictor feedCacheEvictor;
     private final RelationService relationService;
     private final UserCardAssembler userCardAssembler;
     private final SensitiveWordFilter sensitiveWordFilter;
     private final RateLimiter rateLimiter;
+    private final StringRedisTemplate redis;
+    private final ObjectMapper objectMapper;
 
     public PostService(PostMapper postMapper,
                        PostImageMapper postImageMapper,
                        PostVisibleUserMapper postVisibleUserMapper,
                        PostLikeMapper postLikeMapper,
                        PostFavoriteMapper postFavoriteMapper,
+                       PostAccessService postAccessService,
+                       FeedCacheEvictor feedCacheEvictor,
                        RelationService relationService,
                        UserCardAssembler userCardAssembler,
                        SensitiveWordFilter sensitiveWordFilter,
-                       RateLimiter rateLimiter) {
+                       RateLimiter rateLimiter,
+                       StringRedisTemplate redis,
+                       ObjectMapper objectMapper) {
         this.postMapper = postMapper;
         this.postImageMapper = postImageMapper;
         this.postVisibleUserMapper = postVisibleUserMapper;
         this.postLikeMapper = postLikeMapper;
         this.postFavoriteMapper = postFavoriteMapper;
+        this.postAccessService = postAccessService;
+        this.feedCacheEvictor = feedCacheEvictor;
         this.relationService = relationService;
         this.userCardAssembler = userCardAssembler;
         this.sensitiveWordFilter = sensitiveWordFilter;
         this.rateLimiter = rateLimiter;
+        this.redis = redis;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
@@ -139,6 +161,7 @@ public class PostService {
             postVisibleUserMapper.insert(vu);
         }
 
+        feedCacheEvictor.evictAll();
         UserCard author = userCardAssembler.assembleCard(userId);
         return toDetail(post, author, images, false, false, userId, nowUtc);
     }
@@ -154,6 +177,49 @@ public class PostService {
                 .eq(Post::getDeleted, false)
                 .set(Post::getDeleted, true)
                 .set(Post::getUpdatedAt, LocalDateTime.now(ZoneOffset.UTC)));
+        feedCacheEvictor.evictAll();
+    }
+
+    public PostDetail getDetail(Long viewerId, Long postId) {
+        Post post = postAccessService.requireVisiblePost(postId, viewerId);
+        UserCard author = userCardAssembler.assembleCard(post.getAuthorId());
+        List<String> images = loadImages(List.of(post.getId())).getOrDefault(post.getId(), List.of());
+        boolean liked = loadLikedPostIds(viewerId, List.of(post.getId())).contains(post.getId());
+        boolean favorited = loadFavoritedPostIds(viewerId, List.of(post.getId())).contains(post.getId());
+        return toDetail(post, author, images, liked, favorited, viewerId, LocalDateTime.now(ZoneOffset.UTC));
+    }
+
+    public PageResult<PostCard> listFeed(Long viewerId, Integer page, Integer pageSize) {
+        Page<Post> p = PageUtils.of(page, pageSize);
+        boolean cacheable = p.getCurrent() == 1L && p.getSize() == 20L;
+        String cacheKey = cacheable ? feedCacheEvictor.page1CacheKey(viewerId) : null;
+        if (cacheKey != null) {
+            String cached = redis.opsForValue().get(cacheKey);
+            if (cached != null) {
+                try {
+                    return objectMapper.readValue(cached, POST_CARD_PAGE_TYPE);
+                } catch (Exception e) {
+                    log.warn("读取动态流首页缓存失败，降级查库: {}", e.getMessage());
+                }
+            }
+        }
+        IPage<Post> result = postMapper.selectFeed(p, viewerId);
+        PageResult<PostCard> pageResult = PageUtils.result(
+                result, assembleCards(result.getRecords(), viewerId, Map.of(), Map.of()));
+        if (cacheKey != null) {
+            try {
+                redis.opsForValue().set(cacheKey, objectMapper.writeValueAsString(pageResult), FEED_CACHE_TTL);
+            } catch (Exception e) {
+                log.warn("写入动态流首页缓存失败: {}", e.getMessage());
+            }
+        }
+        return pageResult;
+    }
+
+    public PageResult<PostCard> listUserHomePosts(Long authorId, Long viewerId, Integer page, Integer pageSize) {
+        Page<Post> p = PageUtils.of(page, pageSize == null ? 10 : pageSize);
+        IPage<Post> result = postMapper.selectUserHomePosts(p, authorId, viewerId);
+        return PageUtils.result(result, assembleCards(result.getRecords(), viewerId, Map.of(), Map.of()));
     }
 
     public PageResult<PostCard> listMyPosts(Long userId, Integer page, Integer pageSize) {

@@ -61,4 +61,52 @@
         ORDER BY pf.created_at DESC, p.id DESC
     </select>
 
+    <select id="selectFeed" resultType="com.unilink.post.entity.Post">
+        SELECT p.* FROM posts p
+        JOIN users u ON u.id = p.author_id AND u.status = 'ACTIVE'
+        WHERE p.deleted = 0
+          AND (p.expires_at IS NULL OR p.expires_at &gt; UTC_TIMESTAMP())
+          AND (p.author_id = #{viewerId} OR NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = p.author_id)
+                 OR (b.blocker_id = p.author_id AND b.blocked_id = #{viewerId})))
+          AND (
+            p.visibility = 'PUBLIC'
+            OR (p.author_id = #{viewerId} AND p.visibility &lt;&gt; 'PRIVATE')
+            OR (p.visibility = 'FRIENDS' AND EXISTS (
+                SELECT 1 FROM friendships f
+                WHERE f.user_a_id = LEAST(p.author_id, #{viewerId}) AND f.user_b_id = GREATEST(p.author_id, #{viewerId})))
+            OR (p.visibility = 'PARTIAL' AND EXISTS (
+                SELECT 1 FROM post_visible_users v WHERE v.post_id = p.id AND v.user_id = #{viewerId})
+                AND EXISTS (SELECT 1 FROM friendships f
+                WHERE f.user_a_id = LEAST(p.author_id, #{viewerId}) AND f.user_b_id = GREATEST(p.author_id, #{viewerId})))
+          )
+        ORDER BY p.created_at DESC, p.id DESC
+    </select>
+
+    <select id="selectUserHomePosts" resultType="com.unilink.post.entity.Post">
+        SELECT p.* FROM posts p
+        JOIN users u ON u.id = p.author_id AND u.status = 'ACTIVE'
+        WHERE p.author_id = #{authorId}
+          AND p.deleted = 0
+          AND p.visibility &lt;&gt; 'PRIVATE'
+          AND (p.expires_at IS NULL OR p.expires_at &gt; UTC_TIMESTAMP())
+          AND (p.author_id = #{viewerId} OR NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = p.author_id)
+                 OR (b.blocker_id = p.author_id AND b.blocked_id = #{viewerId})))
+          AND (
+            p.visibility = 'PUBLIC'
+            OR p.author_id = #{viewerId}
+            OR (p.visibility = 'FRIENDS' AND EXISTS (
+                SELECT 1 FROM friendships f
+                WHERE f.user_a_id = LEAST(p.author_id, #{viewerId}) AND f.user_b_id = GREATEST(p.author_id, #{viewerId})))
+            OR (p.visibility = 'PARTIAL' AND EXISTS (
+                SELECT 1 FROM post_visible_users v WHERE v.post_id = p.id AND v.user_id = #{viewerId})
+                AND EXISTS (SELECT 1 FROM friendships f
+                WHERE f.user_a_id = LEAST(p.author_id, #{viewerId}) AND f.user_b_id = GREATEST(p.author_id, #{viewerId})))
+          )
+        ORDER BY p.created_at DESC, p.id DESC
+    </select>
+
 </mapper>
