@@ -76,6 +76,7 @@ class SavedTeamCard extends StatelessWidget {
 
 class SavedPostCard extends StatelessWidget {
   final String avatar, tone, name, sub, text, source, removeLabel, removeIcon;
+  final String? avatarUrl;
   final bool savedStyle;
   final VoidCallback? onRemove;
   final VoidCallback? onOpen;
@@ -83,6 +84,7 @@ class SavedPostCard extends StatelessWidget {
     super.key,
     required this.avatar,
     required this.tone,
+    this.avatarUrl,
     required this.name,
     required this.sub,
     required this.text,
@@ -104,7 +106,7 @@ class SavedPostCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Avatar(avatar, tone: tone, size: 34),
+              Avatar(avatar, tone: tone, size: 34, imageUrl: avatarUrl),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

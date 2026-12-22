@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../core/config/app_config.dart';
 import '../theme.dart';
 
 /* ───────────────────────────── Icon ───────────────────────────── */
@@ -812,7 +813,8 @@ class Avatar extends StatelessWidget {
   final String label;
   final String tone;
   final double size;
-  const Avatar(this.label, {super.key, this.tone = 'cobalt', this.size = 44});
+  final String? imageUrl;
+  const Avatar(this.label, {super.key, this.tone = 'cobalt', this.size = 44, this.imageUrl});
 
   static (Color, Color) _colors(String tone) {
     switch (tone) {
@@ -847,7 +849,7 @@ class Avatar extends StatelessWidget {
                 : size >= 34
                     ? 13.0
                     : 12.0;
-    return Container(
+    final fallback = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
@@ -859,6 +861,17 @@ class Avatar extends StatelessWidget {
       child: Text(
         label,
         style: uiSans(size: fs, weight: FontWeight.w700, color: fg, height: 1.0),
+      ),
+    );
+    final resolved = AppConfig.resolveMediaUrl(imageUrl);
+    if (resolved.isEmpty) return fallback;
+    return ClipOval(
+      child: Image.network(
+        resolved,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }

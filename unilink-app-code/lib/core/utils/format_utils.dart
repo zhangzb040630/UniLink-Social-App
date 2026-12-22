@@ -30,3 +30,52 @@ String maskPhone(String? phone) {
   if (phone.length < 7) return phone;
   return '${phone.substring(0, 3)} **** ${phone.substring(phone.length - 4)}';
 }
+
+String avatarInitial(String? name) {
+  final s = (name ?? '').trim();
+  if (s.isEmpty) return 'U';
+  return s.substring(0, 1);
+}
+
+String avatarToneForId(int id) {
+  const tones = ['cobalt', 'sun', 'coral', 'sage', 'indigo', 'teal', 'rose'];
+  return tones[id.abs() % tones.length];
+}
+
+String genderLabel(String? gender) {
+  return switch (gender) {
+    'MALE' => '男',
+    'FEMALE' => '女',
+    _ => '',
+  };
+}
+
+int? calcAgeFromBirthday(String? birthday) {
+  if (birthday == null || birthday.trim().isEmpty) return null;
+  final dt = DateTime.tryParse(birthday.trim());
+  if (dt == null) return null;
+  final now = DateTime.now();
+  var age = now.year - dt.year;
+  if (now.month < dt.month || (now.month == dt.month && now.day < dt.day)) {
+    age--;
+  }
+  return age < 0 ? null : age;
+}
+
+String formatDateYmd(DateTime? dt) {
+  if (dt == null) return '';
+  final local = dt.toLocal();
+  return '${local.year}-${_two(local.month)}-${_two(local.day)}';
+}
+
+String formatMonthDay(DateTime? dt) {
+  if (dt == null) return '';
+  final local = dt.toLocal();
+  return '${local.month} 月 ${local.day} 日';
+}
+
+String formatToUtcIso(DateTime dt) {
+  final u = dt.toUtc();
+  return '${u.year}-${_two(u.month)}-${_two(u.day)}T${_two(u.hour)}:${_two(u.minute)}:${_two(u.second)}Z';
+}
+
