@@ -1,11 +1,16 @@
 package com.unilink.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.unilink.common.error.BusinessException;
 import com.unilink.common.error.ErrorCode;
+import com.unilink.common.sensitive.SensitiveWordFilter;
+import com.unilink.user.dto.ChangePasswordRequest;
 import com.unilink.user.dto.MeResponse;
+import com.unilink.user.dto.OnboardingRequest;
 import com.unilink.user.dto.TagDto;
-import com.unilink.user.entity.Tag;
+import com.unilink.user.dto.UpdateProfileRequest;
+import com.unilink.user.dto.UpdateTagsRequest;
 import com.unilink.user.entity.User;
 import com.unilink.user.entity.UserProfile;
 import com.unilink.user.entity.UserTag;
@@ -13,8 +18,15 @@ import com.unilink.user.mapper.TagMapper;
 import com.unilink.user.mapper.UserMapper;
 import com.unilink.user.mapper.UserProfileMapper;
 import com.unilink.user.mapper.UserTagMapper;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 @Service
@@ -24,13 +36,21 @@ public class UserService {
     private final UserProfileMapper userProfileMapper;
     private final UserTagMapper userTagMapper;
     private final TagMapper tagMapper;
+    private final TagService tagService;
+    private final SensitiveWordFilter sensitiveWordFilter;
+    private final PasswordEncoder passwordEncoder;
 
     public UserService(UserMapper userMapper, UserProfileMapper userProfileMapper,
-                       UserTagMapper userTagMapper, TagMapper tagMapper) {
+                       UserTagMapper userTagMapper, TagMapper tagMapper,
+                       TagService tagService, SensitiveWordFilter sensitiveWordFilter,
+                       @Lazy PasswordEncoder passwordEncoder) {
         this.userMapper = userMapper;
         this.userProfileMapper = userProfileMapper;
         this.userTagMapper = userTagMapper;
         this.tagMapper = tagMapper;
+        this.tagService = tagService;
+        this.sensitiveWordFilter = sensitiveWordFilter;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public boolean isOnboardingDone(Long userId) {
@@ -62,6 +82,99 @@ public class UserService {
                 user.getRole(), Boolean.TRUE.equals(user.getOnboardingDone()), dto);
     }
 
+    public MeResponse updateProfile(Long userId, UpdateProfileRequest req) {
+        sensitiveWordFilter.check(req.nickname(), req.bio(), req.currentStatus());
+        UserProfile profile = userProfileMapper.selectById(userId);
+        if (profile == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        if (req.birthday() != null && req.birthday().isAfter(LocalDate.now())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "生日不能晚于今天");
+        }
+        String gender = req.gender() == null
+                ? (profile.getGender() == null ? "UNKNOWN" : profile.getGender())
+                : req.gender();
+        userProfileMapper.update(null, new LambdaUpdateWrapper<UserProfile>()
+                .eq(UserProfile::getUserId, userId)
+                .set(UserProfile::getNickname, req.nickname().strip())
+                .set(UserProfile::getGender, gender)
+                .set(UserProfile::getBirthday, req.birthday())
+                .set(UserProfile::getSchool, trimToNull(req.school()))
+                .set(UserProfile::getMajorOrJob, trimToNull(req.majorOrJob()))
+                .set(UserProfile::getCity, trimToNull(req.city()))
+                .set(UserProfile::getBio, trimToNull(req.bio()))
+                .set(UserProfile::getCurrentStatus, trimToNull(req.currentStatus())));
+        return getMe(userId);
+    }
+
+    @Transactional
+    public MeResponse updateTags(Long userId, UpdateTagsRequest req) {
+        List<Long> ids = resolveTagIds(userId, req.tagIds(), req.customTags());
+        if (ids.size() < 3 || ids.size() > 15) {
+            throw new BusinessException(ErrorCode.TAG_COUNT_INVALID);
+        }
+        replaceTags(userId, ids);
+        return getMe(userId);
+    }
+
+    @Transactional
+    public MeResponse completeOnboarding(Long userId, OnboardingRequest req) {
+        sensitiveWordFilter.check(req.currentStatus());
+        List<Long> ids = resolveTagIds(userId, req.tagIds(), req.customTags());
+        if (ids.size() < 3 || ids.size() > 5) {
+            throw new BusinessException(ErrorCode.TAG_COUNT_INVALID, "请选择 3~5 个兴趣标签");
+        }
+        replaceTags(userId, ids);
+        userProfileMapper.update(null, new LambdaUpdateWrapper<UserProfile>()
+                .eq(UserProfile::getUserId, userId)
+                .set(UserProfile::getCurrentStatus, req.currentStatus().strip()));
+        userMapper.update(null, new LambdaUpdateWrapper<User>()
+                .eq(User::getId, userId)
+                .set(User::getOnboardingDone, true));
+        return getMe(userId);
+    }
+
+    public void updatePassword(Long userId, ChangePasswordRequest req) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        if (!passwordEncoder.matches(req.oldPassword(), user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.OLD_PASSWORD_WRONG);
+        }
+        if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "新密码不能与旧密码相同");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<User>()
+                .eq(User::getId, userId)
+                .set(User::getPasswordHash, passwordEncoder.encode(req.newPassword())));
+    }
+
+    public MeResponse updateEmail(Long userId, String email) {
+        String normalized = email.strip().toLowerCase();
+        Long count = userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getEmail, normalized).ne(User::getId, userId));
+        if (count != null && count > 0) {
+            throw new BusinessException(ErrorCode.EMAIL_TAKEN);
+        }
+        try {
+            userMapper.update(null, new LambdaUpdateWrapper<User>()
+                    .eq(User::getId, userId).set(User::getEmail, normalized));
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(ErrorCode.EMAIL_TAKEN);
+        }
+        return getMe(userId);
+    }
+
+    public MeResponse updateAvatar(Long userId, String url) {
+        if (url == null || !url.startsWith("/uploads/")) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "头像地址不合法");
+        }
+        userProfileMapper.update(null, new LambdaUpdateWrapper<UserProfile>()
+                .eq(UserProfile::getUserId, userId).set(UserProfile::getAvatarUrl, url));
+        return getMe(userId);
+    }
+
     private List<TagDto> loadTags(Long userId) {
         List<UserTag> links = userTagMapper.selectList(
                 new LambdaQueryWrapper<UserTag>().eq(UserTag::getUserId, userId));
@@ -72,5 +185,51 @@ public class UserService {
         return tagMapper.selectBatchIds(ids).stream()
                 .map(t -> new TagDto(t.getId(), t.getName(), t.getCategory(), Boolean.TRUE.equals(t.getIsPreset())))
                 .toList();
+    }
+
+    private List<Long> resolveTagIds(Long userId, List<Long> tagIds, List<String> customTags) {
+        int rawCount = (tagIds == null ? 0 : tagIds.size()) + (customTags == null ? 0 : customTags.size());
+        if (rawCount > 30) {
+            throw new BusinessException(ErrorCode.TAG_COUNT_INVALID, "一次提交的标签过多");
+        }
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        if (tagIds != null) {
+            for (Long id : tagIds) {
+                if (id == null) {
+                    continue;
+                }
+                if (tagMapper.selectById(id) == null) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "标签不存在");
+                }
+                ids.add(id);
+            }
+        }
+        if (customTags != null) {
+            for (String raw : customTags) {
+                if (raw == null || raw.isBlank()) {
+                    continue;
+                }
+                ids.add(tagService.findOrCreateCustom(userId, raw).id());
+            }
+        }
+        return new ArrayList<>(ids);
+    }
+
+    private void replaceTags(Long userId, List<Long> tagIds) {
+        userTagMapper.delete(new LambdaQueryWrapper<UserTag>().eq(UserTag::getUserId, userId));
+        for (Long tagId : tagIds) {
+            UserTag link = new UserTag();
+            link.setUserId(userId);
+            link.setTagId(tagId);
+            userTagMapper.insert(link);
+        }
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.strip();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
