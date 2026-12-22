@@ -18,6 +18,8 @@ import com.unilink.user.mapper.TagMapper;
 import com.unilink.user.mapper.UserMapper;
 import com.unilink.user.mapper.UserProfileMapper;
 import com.unilink.user.mapper.UserTagMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -33,6 +36,8 @@ import java.util.Locale;
 
 @Service
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserMapper userMapper;
     private final UserProfileMapper userProfileMapper;
@@ -58,6 +63,80 @@ public class UserService {
     public boolean isOnboardingDone(Long userId) {
         User user = userMapper.selectById(userId);
         return user != null && Boolean.TRUE.equals(user.getOnboardingDone());
+    }
+
+    public User findByUsername(String username) {
+        return userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
+    }
+
+    public boolean existsUsername(String username) {
+        return userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, username)) > 0;
+    }
+
+    public boolean existsPhone(String phone) {
+        return userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getPhone, phone)) > 0;
+    }
+
+    public boolean existsEmail(String email) {
+        return userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getEmail, email)) > 0;
+    }
+
+    @Transactional
+    public User createAccount(String username, String passwordHash, String phone, String email) {
+        User user = new User();
+        user.setUsername(username);
+        user.setPasswordHash(passwordHash);
+        user.setPhone(phone);
+        user.setEmail(email);
+        user.setRole("USER");
+        user.setStatus("ACTIVE");
+        user.setOnboardingDone(false);
+        userMapper.insert(user);
+        UserProfile profile = new UserProfile();
+        profile.setUserId(user.getId());
+        profile.setNickname(username);
+        profile.setGender("UNKNOWN");
+        userProfileMapper.insert(profile);
+        return user;
+    }
+
+    public void updateLastActiveAt(Long userId) {
+        userMapper.update(null, new LambdaUpdateWrapper<User>()
+                .eq(User::getId, userId)
+                .set(User::getLastActiveAt, LocalDateTime.now(ZoneOffset.UTC)));
+    }
+
+    @Transactional
+    public void seedAdminIfMissing(String username, String rawPassword) {
+        User existingAdmin = userMapper.selectOne(new LambdaQueryWrapper<User>()
+                .eq(User::getRole, "ADMIN").orderByAsc(User::getId).last("LIMIT 1"));
+        if (existingAdmin != null) {
+            if (!passwordEncoder.matches(rawPassword, existingAdmin.getPasswordHash())) {
+                log.warn("已存在管理员账号，ADMIN_PASSWORD 与现有密码不一致时不会自动覆盖");
+            }
+            return;
+        }
+        if (userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, username)) > 0) {
+            log.warn("用户名 {} 已被普通用户占用，跳过管理员初始化", username);
+            return;
+        }
+        try {
+            User admin = new User();
+            admin.setUsername(username);
+            admin.setPasswordHash(passwordEncoder.encode(rawPassword));
+            admin.setPhone("admin");
+            admin.setRole("ADMIN");
+            admin.setStatus("ACTIVE");
+            admin.setOnboardingDone(true);
+            userMapper.insert(admin);
+            UserProfile profile = new UserProfile();
+            profile.setUserId(admin.getId());
+            profile.setNickname("管理员");
+            profile.setGender("UNKNOWN");
+            userProfileMapper.insert(profile);
+        } catch (DuplicateKeyException e) {
+            log.warn("管理员账号初始化冲突（可能为并发启动），跳过: {}", e.getMessage());
+        }
     }
 
     public MeResponse getMe(Long userId) {

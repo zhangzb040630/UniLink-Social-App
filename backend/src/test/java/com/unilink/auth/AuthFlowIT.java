@@ -114,6 +114,23 @@ class AuthFlowIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void login_lockout_normalizes_username_whitespace_and_case() throws Exception {
+        String username = uniqueUsername();
+        registerAndGetToken(username, "Passw0rd1", uniquePhone());
+        String paddedWrong = objectMapper.writeValueAsString(
+                Map.of("username", username + "  ", "password", "WrongPass1"));
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(paddedWrong))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(10004));
+        }
+        String wrong = objectMapper.writeValueAsString(Map.of("username", username, "password", "WrongPass1"));
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value(10005));
+    }
+
+    @Test
     void banned_user_cannot_login() throws Exception {
         String username = uniqueUsername();
         String phone = uniquePhone();

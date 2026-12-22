@@ -58,6 +58,16 @@ class FileUploadIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void rejects_magic_bytes_mismatch() throws Exception {
+        String token = registerFresh();
+        MockMultipartFile fakeGif = new MockMultipartFile("file", "fake.gif", "image/gif", PNG_BYTES);
+        mockMvc.perform(multipart("/api/files/upload").file(fakeGif)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
     void upload_avatar_updates_profile() throws Exception {
         String token = registerFresh();
         MockMultipartFile file = new MockMultipartFile("file", "me.png", "image/png", PNG_BYTES);
