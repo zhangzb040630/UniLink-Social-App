@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.unilink.post.mapper.PostMapper">
+
+    <sql id="visibleToViewer">
+        p.deleted = 0
+        AND (
+            p.author_id = #{viewerId}
+            OR (
+                (p.expires_at IS NULL OR p.expires_at &gt; UTC_TIMESTAMP())
+                AND NOT EXISTS (
+                    SELECT 1 FROM blocks b
+                    WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = p.author_id)
+                       OR (b.blocker_id = p.author_id AND b.blocked_id = #{viewerId})
+                )
+                AND (
+                    p.visibility = 'PUBLIC'
+                    OR (p.visibility = 'FRIENDS' AND EXISTS (
+                        SELECT 1 FROM friendships f
+                        WHERE f.user_a_id = LEAST(p.author_id, #{viewerId})
+                          AND f.user_b_id = GREATEST(p.author_id, #{viewerId})
+                    ))
+                    OR (p.visibility = 'PARTIAL'
+                        AND EXISTS (
+                            SELECT 1 FROM post_visible_users v
+                            WHERE v.post_id = p.id AND v.user_id = #{viewerId}
+                        )
+                        AND EXISTS (
+                            SELECT 1 FROM friendships f
+                            WHERE f.user_a_id = LEAST(p.author_id, #{viewerId})
+                              AND f.user_b_id = GREATEST(p.author_id, #{viewerId})
+                        )
+                    )
+                )
+            )
+        )
+    </sql>
+
+    <select id="selectLikedPosts" resultType="com.unilink.post.dto.PostInteractionRow">
+        SELECT p.id, p.author_id, p.content, p.visibility, p.expires_at,
+               p.like_count, p.comment_count, p.favorite_count, p.deleted,
+               p.created_at, p.updated_at, pl.created_at AS liked_at
+        FROM post_likes pl
+        JOIN posts p ON p.id = pl.post_id
+        JOIN users u ON u.id = p.author_id AND u.status = 'ACTIVE'
+        WHERE pl.user_id = #{viewerId}
+          AND <include refid="visibleToViewer"/>
+        ORDER BY pl.created_at DESC, p.id DESC
+    </select>
+
+    <select id="selectFavoritedPosts" resultType="com.unilink.post.dto.PostInteractionRow">
+        SELECT p.id, p.author_id, p.content, p.visibility, p.expires_at,
+               p.like_count, p.comment_count, p.favorite_count, p.deleted,
+               p.created_at, p.updated_at, pf.created_at AS favorited_at
+        FROM post_favorites pf
+        JOIN posts p ON p.id = pf.post_id
+        JOIN users u ON u.id = p.author_id AND u.status = 'ACTIVE'
+        WHERE pf.user_id = #{viewerId}
+          AND <include refid="visibleToViewer"/>
+        ORDER BY pf.created_at DESC, p.id DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,343 @@
+package com.unilink.post.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.unilink.common.api.PageResult;
+import com.unilink.common.api.PageUtils;
+import com.unilink.common.error.BusinessException;
+import com.unilink.common.error.ErrorCode;
+import com.unilink.common.ratelimit.RateLimiter;
+import com.unilink.common.sensitive.SensitiveWordFilter;
+import com.unilink.friend.service.RelationService;
+import com.unilink.post.PostVisibility;
+import com.unilink.post.dto.CreatePostRequest;
+import com.unilink.post.dto.PostCard;
+import com.unilink.post.dto.PostDetail;
+import com.unilink.post.dto.PostInteractionRow;
+import com.unilink.post.entity.Post;
+import com.unilink.post.entity.PostFavorite;
+import com.unilink.post.entity.PostImage;
+import com.unilink.post.entity.PostLike;
+import com.unilink.post.entity.PostVisibleUser;
+import com.unilink.post.mapper.PostFavoriteMapper;
+import com.unilink.post.mapper.PostImageMapper;
+import com.unilink.post.mapper.PostLikeMapper;
+import com.unilink.post.mapper.PostMapper;
+import com.unilink.post.mapper.PostVisibleUserMapper;
+import com.unilink.user.dto.UserCard;
+import com.unilink.user.service.UserCardAssembler;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class PostService {
+
+    private static final int MAX_CONTENT_LENGTH = 2000;
+    private static final int MAX_IMAGE_COUNT = 9;
+    private static final int MAX_IMAGE_URL_LENGTH = 255;
+    private static final int DAILY_POST_LIMIT = 50;
+
+    private final PostMapper postMapper;
+    private final PostImageMapper postImageMapper;
+    private final PostVisibleUserMapper postVisibleUserMapper;
+    private final PostLikeMapper postLikeMapper;
+    private final PostFavoriteMapper postFavoriteMapper;
+    private final RelationService relationService;
+    private final UserCardAssembler userCardAssembler;
+    private final SensitiveWordFilter sensitiveWordFilter;
+    private final RateLimiter rateLimiter;
+
+    public PostService(PostMapper postMapper,
+                       PostImageMapper postImageMapper,
+                       PostVisibleUserMapper postVisibleUserMapper,
+                       PostLikeMapper postLikeMapper,
+                       PostFavoriteMapper postFavoriteMapper,
+                       RelationService relationService,
+                       UserCardAssembler userCardAssembler,
+                       SensitiveWordFilter sensitiveWordFilter,
+                       RateLimiter rateLimiter) {
+        this.postMapper = postMapper;
+        this.postImageMapper = postImageMapper;
+        this.postVisibleUserMapper = postVisibleUserMapper;
+        this.postLikeMapper = postLikeMapper;
+        this.postFavoriteMapper = postFavoriteMapper;
+        this.relationService = relationService;
+        this.userCardAssembler = userCardAssembler;
+        this.sensitiveWordFilter = sensitiveWordFilter;
+        this.rateLimiter = rateLimiter;
+    }
+
+    @Transactional
+    public PostDetail create(Long userId, CreatePostRequest req) {
+        rateLimiter.checkDailyUtc("post", userId, DAILY_POST_LIMIT, ErrorCode.DAILY_LIMIT);
+
+        String content = req.content() == null ? "" : req.content().strip();
+        if (!content.isEmpty()) {
+            sensitiveWordFilter.check(content);
+            if (content.length() > MAX_CONTENT_LENGTH) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "动态内容不能超过 2000 字");
+            }
+        }
+
+        List<String> images = validateImages(req.imageUrls());
+        if (content.isEmpty() && images.isEmpty()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "文字和图片至少填写一项");
+        }
+
+        PostVisibility visibility = PostVisibility.parse(req.visibility());
+        Set<Long> visibleFriends = Set.of();
+        if (visibility == PostVisibility.PARTIAL) {
+            visibleFriends = relationService.retainFriends(userId, req.visibleUserIds());
+            if (visibleFriends.isEmpty()) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "部分好友可见至少需选择 1 位当前好友");
+            }
+        }
+
+        LocalDateTime nowUtc = LocalDateTime.now(ZoneOffset.UTC);
+        if (req.expiresAt() != null && !req.expiresAt().isAfter(nowUtc)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "过期时间必须晚于当前时间");
+        }
+
+        Post post = new Post();
+        post.setAuthorId(userId);
+        post.setContent(content);
+        post.setVisibility(visibility.name());
+        post.setExpiresAt(req.expiresAt());
+        post.setLikeCount(0);
+        post.setCommentCount(0);
+        post.setFavoriteCount(0);
+        post.setDeleted(false);
+        post.setCreatedAt(nowUtc);
+        post.setUpdatedAt(nowUtc);
+        postMapper.insert(post);
+
+        for (int i = 0; i < images.size(); i++) {
+            PostImage img = new PostImage();
+            img.setPostId(post.getId());
+            img.setUrl(images.get(i));
+            img.setSortOrder(i);
+            postImageMapper.insert(img);
+        }
+
+        for (Long friendId : visibleFriends) {
+            PostVisibleUser vu = new PostVisibleUser();
+            vu.setPostId(post.getId());
+            vu.setUserId(friendId);
+            postVisibleUserMapper.insert(vu);
+        }
+
+        UserCard author = userCardAssembler.assembleCard(userId);
+        return toDetail(post, author, images, false, false, userId, nowUtc);
+    }
+
+    @Transactional
+    public void delete(Long userId, Long postId) {
+        Post post = postMapper.selectById(postId);
+        if (post == null || Boolean.TRUE.equals(post.getDeleted()) || !userId.equals(post.getAuthorId())) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+        postMapper.update(null, new LambdaUpdateWrapper<Post>()
+                .eq(Post::getId, postId)
+                .eq(Post::getDeleted, false)
+                .set(Post::getDeleted, true)
+                .set(Post::getUpdatedAt, LocalDateTime.now(ZoneOffset.UTC)));
+    }
+
+    public PageResult<PostCard> listMyPosts(Long userId, Integer page, Integer pageSize) {
+        Page<Post> p = PageUtils.of(page, pageSize);
+        IPage<Post> result = postMapper.selectPage(p, new LambdaQueryWrapper<Post>()
+                .eq(Post::getAuthorId, userId)
+                .eq(Post::getDeleted, false)
+                .orderByDesc(Post::getCreatedAt)
+                .orderByDesc(Post::getId));
+        return PageUtils.result(result, assembleCards(result.getRecords(), userId, Map.of(), Map.of()));
+    }
+
+    public PageResult<PostCard> listLikedPosts(Long userId, Integer page, Integer pageSize) {
+        Page<PostInteractionRow> p = PageUtils.of(page, pageSize);
+        IPage<PostInteractionRow> result = postMapper.selectLikedPosts(p, userId);
+        return mapInteractionPage(result, userId, true);
+    }
+
+    public PageResult<PostCard> listFavoritedPosts(Long userId, Integer page, Integer pageSize) {
+        Page<PostInteractionRow> p = PageUtils.of(page, pageSize);
+        IPage<PostInteractionRow> result = postMapper.selectFavoritedPosts(p, userId);
+        return mapInteractionPage(result, userId, false);
+    }
+
+    protected PageResult<PostCard> mapInteractionPage(IPage<PostInteractionRow> page, Long viewerId, boolean isLike) {
+        List<PostInteractionRow> rows = page.getRecords();
+        if (rows.isEmpty()) {
+            return PageUtils.result(page, List.of());
+        }
+        List<Post> posts = new ArrayList<>(rows.size());
+        Map<Long, LocalDateTime> likedAtMap = new HashMap<>();
+        Map<Long, LocalDateTime> favoritedAtMap = new HashMap<>();
+        for (PostInteractionRow row : rows) {
+            posts.add(toPostEntity(row));
+            if (isLike && row.getLikedAt() != null) {
+                likedAtMap.put(row.getId(), row.getLikedAt());
+            } else if (!isLike && row.getFavoritedAt() != null) {
+                favoritedAtMap.put(row.getId(), row.getFavoritedAt());
+            }
+        }
+        return PageUtils.result(page, assembleCards(posts, viewerId, likedAtMap, favoritedAtMap));
+    }
+
+    protected List<PostCard> assembleCards(List<Post> posts, Long viewerId,
+                                           Map<Long, LocalDateTime> likedAtMap,
+                                           Map<Long, LocalDateTime> favoritedAtMap) {
+        if (posts == null || posts.isEmpty()) {
+            return List.of();
+        }
+        List<Long> postIds = posts.stream().map(Post::getId).toList();
+        Set<Long> authorIds = posts.stream().map(Post::getAuthorId).collect(Collectors.toSet());
+        Map<Long, UserCard> authorMap = userCardAssembler.assembleCardMap(authorIds);
+        Map<Long, List<String>> imagesMap = loadImages(postIds);
+        Set<Long> likedIds = loadLikedPostIds(viewerId, postIds);
+        Set<Long> favoritedIds = loadFavoritedPostIds(viewerId, postIds);
+        LocalDateTime nowUtc = LocalDateTime.now(ZoneOffset.UTC);
+
+        List<PostCard> cards = new ArrayList<>(posts.size());
+        for (Post post : posts) {
+            cards.add(new PostCard(
+                    post.getId(),
+                    authorMap.get(post.getAuthorId()),
+                    post.getContent(),
+                    imagesMap.getOrDefault(post.getId(), List.of()),
+                    post.getVisibility(),
+                    post.getExpiresAt(),
+                    post.getCreatedAt(),
+                    safeInt(post.getLikeCount()),
+                    safeInt(post.getFavoriteCount()),
+                    safeInt(post.getCommentCount()),
+                    likedIds.contains(post.getId()),
+                    favoritedIds.contains(post.getId()),
+                    viewerId != null && viewerId.equals(post.getAuthorId()),
+                    isExpired(post, nowUtc),
+                    likedAtMap.get(post.getId()),
+                    favoritedAtMap.get(post.getId())
+            ));
+        }
+        return cards;
+    }
+
+    protected PostDetail toDetail(Post post, UserCard author, List<String> images,
+                                  boolean liked, boolean favorited, Long viewerId, LocalDateTime nowUtc) {
+        return new PostDetail(
+                post.getId(),
+                author,
+                post.getContent(),
+                images,
+                post.getVisibility(),
+                post.getExpiresAt(),
+                post.getCreatedAt(),
+                safeInt(post.getLikeCount()),
+                safeInt(post.getFavoriteCount()),
+                safeInt(post.getCommentCount()),
+                liked,
+                favorited,
+                viewerId != null && viewerId.equals(post.getAuthorId()),
+                isExpired(post, nowUtc)
+        );
+    }
+
+    protected Map<Long, List<String>> loadImages(List<Long> postIds) {
+        if (postIds.isEmpty()) {
+            return Map.of();
+        }
+        List<PostImage> rows = postImageMapper.selectList(
+                new LambdaQueryWrapper<PostImage>().in(PostImage::getPostId, postIds));
+        if (rows.isEmpty()) {
+            return Map.of();
+        }
+        rows.sort(Comparator.comparingInt(img -> img.getSortOrder() == null ? 0 : img.getSortOrder()));
+        Map<Long, List<String>> map = new HashMap<>();
+        for (PostImage row : rows) {
+            map.computeIfAbsent(row.getPostId(), k -> new ArrayList<>()).add(row.getUrl());
+        }
+        return map;
+    }
+
+    protected Set<Long> loadLikedPostIds(Long viewerId, List<Long> postIds) {
+        if (viewerId == null || postIds.isEmpty()) {
+            return Set.of();
+        }
+        return postLikeMapper.selectList(new LambdaQueryWrapper<PostLike>()
+                        .eq(PostLike::getUserId, viewerId)
+                        .in(PostLike::getPostId, postIds))
+                .stream()
+                .map(PostLike::getPostId)
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    protected Set<Long> loadFavoritedPostIds(Long viewerId, List<Long> postIds) {
+        if (viewerId == null || postIds.isEmpty()) {
+            return Set.of();
+        }
+        return postFavoriteMapper.selectList(new LambdaQueryWrapper<PostFavorite>()
+                        .eq(PostFavorite::getUserId, viewerId)
+                        .in(PostFavorite::getPostId, postIds))
+                .stream()
+                .map(PostFavorite::getPostId)
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    private List<String> validateImages(List<String> rawUrls) {
+        if (rawUrls == null || rawUrls.isEmpty()) {
+            return List.of();
+        }
+        if (rawUrls.size() > MAX_IMAGE_COUNT) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "最多只能上传 9 张图片");
+        }
+        List<String> validated = new ArrayList<>(rawUrls.size());
+        for (String raw : rawUrls) {
+            if (raw == null || raw.isBlank()) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "图片地址不合法");
+            }
+            String url = raw.strip();
+            if (url.length() > MAX_IMAGE_URL_LENGTH || !url.startsWith("/uploads/") || url.contains("..")) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "图片地址不合法");
+            }
+            validated.add(url);
+        }
+        return validated;
+    }
+
+    private static Post toPostEntity(PostInteractionRow row) {
+        Post post = new Post();
+        post.setId(row.getId());
+        post.setAuthorId(row.getAuthorId());
+        post.setContent(row.getContent());
+        post.setVisibility(row.getVisibility());
+        post.setExpiresAt(row.getExpiresAt());
+        post.setLikeCount(row.getLikeCount());
+        post.setCommentCount(row.getCommentCount());
+        post.setFavoriteCount(row.getFavoriteCount());
+        post.setDeleted(row.getDeleted());
+        post.setCreatedAt(row.getCreatedAt());
+        post.setUpdatedAt(row.getUpdatedAt());
+        return post;
+    }
+
+    private static int safeInt(Integer value) {
+        return value == null ? 0 : value;
+    }
+
+    private static boolean isExpired(Post post, LocalDateTime nowUtc) {
+        return post.getExpiresAt() != null && !post.getExpiresAt().isAfter(nowUtc);
+    }
+}
