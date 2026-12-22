@@ -9,6 +9,9 @@ import com.unilink.user.entity.Tag;
 import com.unilink.user.mapper.TagMapper;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
@@ -17,10 +20,14 @@ public class TagService {
 
     private final TagMapper tagMapper;
     private final SensitiveWordFilter sensitiveWordFilter;
+    private final TransactionTemplate requiresNew;
 
-    public TagService(TagMapper tagMapper, SensitiveWordFilter sensitiveWordFilter) {
+    public TagService(TagMapper tagMapper, SensitiveWordFilter sensitiveWordFilter,
+                      PlatformTransactionManager transactionManager) {
         this.tagMapper = tagMapper;
         this.sensitiveWordFilter = sensitiveWordFilter;
+        this.requiresNew = new TransactionTemplate(transactionManager);
+        this.requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     public List<TagDto> list(String keyword) {
@@ -50,7 +57,11 @@ public class TagService {
         try {
             tagMapper.insert(tag);
         } catch (DuplicateKeyException e) {
-            tag = tagMapper.selectOne(new LambdaQueryWrapper<Tag>().eq(Tag::getName, name));
+            tag = requiresNew.execute(status ->
+                    tagMapper.selectOne(new LambdaQueryWrapper<Tag>().eq(Tag::getName, name)));
+            if (tag == null) {
+                throw new BusinessException(ErrorCode.CONFLICT, "标签创建冲突，请重试");
+            }
         }
         return toDto(tag);
     }

@@ -18,16 +18,18 @@ import com.unilink.user.mapper.TagMapper;
 import com.unilink.user.mapper.UserMapper;
 import com.unilink.user.mapper.UserProfileMapper;
 import com.unilink.user.mapper.UserTagMapper;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class UserService {
@@ -43,7 +45,7 @@ public class UserService {
     public UserService(UserMapper userMapper, UserProfileMapper userProfileMapper,
                        UserTagMapper userTagMapper, TagMapper tagMapper,
                        TagService tagService, SensitiveWordFilter sensitiveWordFilter,
-                       @Lazy PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder) {
         this.userMapper = userMapper;
         this.userProfileMapper = userProfileMapper;
         this.userTagMapper = userTagMapper;
@@ -88,12 +90,10 @@ public class UserService {
         if (profile == null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
-        if (req.birthday() != null && req.birthday().isAfter(LocalDate.now())) {
+        if (req.birthday() != null && req.birthday().isAfter(LocalDate.now(ZoneOffset.UTC))) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "生日不能晚于今天");
         }
-        String gender = req.gender() == null
-                ? (profile.getGender() == null ? "UNKNOWN" : profile.getGender())
-                : req.gender();
+        String gender = req.gender() == null ? "UNKNOWN" : req.gender();
         userProfileMapper.update(null, new LambdaUpdateWrapper<UserProfile>()
                 .eq(UserProfile::getUserId, userId)
                 .set(UserProfile::getNickname, req.nickname().strip())
@@ -119,6 +119,10 @@ public class UserService {
 
     @Transactional
     public MeResponse completeOnboarding(Long userId, OnboardingRequest req) {
+        User user = userMapper.selectById(userId);
+        if (user != null && Boolean.TRUE.equals(user.getOnboardingDone())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "已完成新手引导，请通过编辑资料修改");
+        }
         sensitiveWordFilter.check(req.currentStatus());
         List<Long> ids = resolveTagIds(userId, req.tagIds(), req.customTags());
         if (ids.size() < 3 || ids.size() > 5) {
@@ -142,6 +146,9 @@ public class UserService {
         if (!passwordEncoder.matches(req.oldPassword(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.OLD_PASSWORD_WRONG);
         }
+        if (req.newPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "密码过长");
+        }
         if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "新密码不能与旧密码相同");
         }
@@ -151,7 +158,7 @@ public class UserService {
     }
 
     public MeResponse updateEmail(Long userId, String email) {
-        String normalized = email.strip().toLowerCase();
+        String normalized = email.strip().toLowerCase(Locale.ROOT);
         Long count = userMapper.selectCount(new LambdaQueryWrapper<User>()
                 .eq(User::getEmail, normalized).ne(User::getId, userId));
         if (count != null && count > 0) {

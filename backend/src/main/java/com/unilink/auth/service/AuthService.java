@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -59,6 +60,9 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
+        if (req.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "密码过长");
+        }
         String email = normalizeEmail(req.email());
         if (userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, req.username())) > 0) {
             throw new BusinessException(ErrorCode.USERNAME_TAKEN);
@@ -132,6 +136,6 @@ public class AuthService {
         if (email == null || email.isBlank()) {
             return null;
         }
-        return email.strip().toLowerCase();
+        return email.strip().toLowerCase(Locale.ROOT);
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -157,5 +158,92 @@ class UserFlowIT extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of("email", email))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(10003));
+    }
+
+    @Test
+    void profile_update_is_full_replacement() throws Exception {
+        String token = registerFresh();
+        completeOnboarding(token);
+
+        Map<String, Object> full = new HashMap<>();
+        full.put("nickname", "小野");
+        full.put("gender", "FEMALE");
+        full.put("city", "杭州");
+        full.put("bio", "喜欢摄影");
+        mockMvc.perform(put("/api/users/me/profile").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(full)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.profile.gender").value("FEMALE"))
+                .andExpect(jsonPath("$.data.profile.city").value("杭州"));
+
+        Map<String, Object> minimal = new HashMap<>();
+        minimal.put("nickname", "小野2");
+        mockMvc.perform(put("/api/users/me/profile").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(minimal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.profile.nickname").value("小野2"))
+                .andExpect(jsonPath("$.data.profile.gender").value("UNKNOWN"))
+                .andExpect(jsonPath("$.data.profile.city").isEmpty());
+    }
+
+    @Test
+    void update_tags_rejects_too_many_raw_items() throws Exception {
+        String token = registerFresh();
+        completeOnboarding(token);
+        Long first = presetTagIds(token, 1).get(0);
+        String body = objectMapper.writeValueAsString(Map.of(
+                "tagIds", Collections.nCopies(31, first), "customTags", List.of()));
+        mockMvc.perform(put("/api/users/me/tags").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10008));
+    }
+
+    @Test
+    void update_tags_rejects_missing_tag() throws Exception {
+        String token = registerFresh();
+        completeOnboarding(token);
+        List<Long> three = presetTagIds(token, 3);
+        String body = objectMapper.writeValueAsString(Map.of(
+                "tagIds", List.of(999999L, three.get(1), three.get(2)), "customTags", List.of()));
+        mockMvc.perform(put("/api/users/me/tags").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
+    void change_password_rejects_same_password() throws Exception {
+        String token = registerFresh();
+        mockMvc.perform(put("/api/users/me/password").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "oldPassword", "Passw0rd1", "newPassword", "Passw0rd1"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
+    void onboarding_cannot_be_resubmitted() throws Exception {
+        String token = registerFresh();
+        completeOnboarding(token);
+        List<Long> three = presetTagIds(token, 3);
+        String body = objectMapper.writeValueAsString(Map.of(
+                "tagIds", three, "customTags", List.of(), "currentStatus", "找搭子中"));
+        mockMvc.perform(put("/api/users/me/onboarding").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
+    void update_email_rejects_too_long_email() throws Exception {
+        String token = registerFresh();
+        String longEmail = "a".repeat(96) + "@example.com";
+        mockMvc.perform(put("/api/users/me/email").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("email", longEmail))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40001));
     }
 }
