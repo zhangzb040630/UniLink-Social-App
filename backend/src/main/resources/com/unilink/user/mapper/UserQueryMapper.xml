@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.unilink.user.mapper.UserQueryMapper">
+
+    <select id="selectPlazaUsers" resultType="java.lang.Long">
+        SELECT u.id
+        FROM users u
+        JOIN user_profiles up ON up.user_id = u.id
+        WHERE u.id &lt;&gt; #{viewerId}
+          AND u.status = 'ACTIVE'
+          AND u.onboarding_done = 1
+          AND u.role = 'USER'
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = #{viewerId})
+          )
+        <if test="tagIds != null and tagIds.size() &gt; 0">
+          AND EXISTS (
+              SELECT 1 FROM user_tags ut
+              WHERE ut.user_id = u.id
+                AND ut.tag_id IN
+                <foreach collection="tagIds" item="tagId" open="(" separator="," close=")">
+                    #{tagId}
+                </foreach>
+          )
+        </if>
+        <if test="gender != null">
+          AND up.gender = #{gender}
+        </if>
+        <if test="birthdayMin != null or birthdayMax != null">
+          AND up.birthday IS NOT NULL
+        </if>
+        <if test="birthdayMin != null">
+          AND up.birthday &gt;= #{birthdayMin}
+        </if>
+        <if test="birthdayMax != null">
+          AND up.birthday &lt;= #{birthdayMax}
+        </if>
+        <if test="city != null">
+          AND up.city = #{city}
+        </if>
+        <if test="keyword != null">
+          AND (
+              up.school LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+              OR up.major_or_job LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+          )
+        </if>
+        ORDER BY u.id DESC
+    </select>
+
+</mapper>
