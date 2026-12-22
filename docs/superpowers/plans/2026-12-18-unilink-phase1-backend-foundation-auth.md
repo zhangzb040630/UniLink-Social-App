@@ -71,7 +71,7 @@ backend/
         ├── migration/FlywaySchemaIT.java
         ├── common/error/GlobalExceptionHandlerTest.java
         ├── common/sensitive/SensitiveWordFilterTest.java
-        ├── security/{JwtServiceTest,SecurityIT}.java
+        ├── security/{JwtServiceTest,SecurityIT,SessionServiceIT}.java
         ├── auth/AuthFlowIT.java
         ├── security/OnboardingGateIT.java
         ├── user/UserMapperIT.java
@@ -1554,6 +1554,7 @@ git commit -m "feat(user): 添加用户域实体与 Mapper"
 - Create: `backend/src/main/java/com/unilink/security/SecurityConfig.java`
 - Test: `backend/src/test/java/com/unilink/security/JwtServiceTest.java`
 - Test: `backend/src/test/java/com/unilink/security/SecurityIT.java`
+- Test: `backend/src/test/java/com/unilink/security/SessionServiceIT.java`
 
 - [ ] **Step 1: 写单元测试 `JwtServiceTest.java`**
 
@@ -1618,9 +1619,62 @@ class SecurityIT extends AbstractIntegrationTest {
 }
 ```
 
+- [ ] **Step 2b: 写会话服务集成测试 `SessionServiceIT.java`**
+
+```java
+package com.unilink.security;
+
+import com.unilink.AbstractIntegrationTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SessionServiceIT extends AbstractIntegrationTest {
+
+    @Autowired
+    SessionService sessionService;
+
+    @Test
+    void creates_and_validates_session_for_bound_user() {
+        SessionService.IssuedToken issued = sessionService.create(101L, "USER");
+        assertThat(issued.token()).isNotBlank();
+        assertThat(sessionService.isValid(issued.sid(), 101L)).isTrue();
+        assertThat(sessionService.isValid(issued.sid(), 102L)).isFalse();
+    }
+
+    @Test
+    void revoke_invalidates_only_that_session() {
+        SessionService.IssuedToken first = sessionService.create(201L, "USER");
+        SessionService.IssuedToken second = sessionService.create(201L, "USER");
+        sessionService.revoke(first.sid());
+        assertThat(sessionService.isValid(first.sid(), 201L)).isFalse();
+        assertThat(sessionService.isValid(second.sid(), 201L)).isTrue();
+    }
+
+    @Test
+    void revoke_all_invalidates_existing_sessions_but_new_ones_work() {
+        SessionService.IssuedToken old = sessionService.create(301L, "USER");
+        sessionService.revokeAll(301L);
+        assertThat(sessionService.isValid(old.sid(), 301L)).isFalse();
+        SessionService.IssuedToken fresh = sessionService.create(301L, "USER");
+        assertThat(sessionService.isValid(fresh.sid(), 301L)).isTrue();
+    }
+
+    @Test
+    void sessions_of_different_users_are_independent() {
+        SessionService.IssuedToken a = sessionService.create(401L, "USER");
+        SessionService.IssuedToken b = sessionService.create(402L, "USER");
+        sessionService.revokeAll(401L);
+        assertThat(sessionService.isValid(a.sid(), 401L)).isFalse();
+        assertThat(sessionService.isValid(b.sid(), 402L)).isTrue();
+    }
+}
+```
+
 - [ ] **Step 3: 运行测试确认编译失败**
 
-Run: `cd backend && ./mvnw.cmd test -Dtest=JwtServiceTest,SecurityIT`
+Run: `cd backend && ./mvnw.cmd test -Dtest=JwtServiceTest,SecurityIT,SessionServiceIT`
 Expected: 编译错误（安全相关类不存在）。
 
 - [ ] **Step 4: 写 `AuthUser.java`**
@@ -1642,6 +1696,7 @@ public record AuthUser(Long id, String role, String sid) {
 package com.unilink.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -1655,11 +1710,13 @@ import java.util.Date;
 public class JwtService {
 
     private final SecretKey key;
+    private final JwtParser parser;
     private final long expireMillis;
 
     public JwtService(@Value("${unilink.jwt.secret}") String secret,
                       @Value("${unilink.jwt.expire-hours:168}") long expireHours) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.parser = Jwts.parser().verifyWith(key).build();
         this.expireMillis = expireHours * 3600_000L;
     }
 
@@ -1676,7 +1733,7 @@ public class JwtService {
     }
 
     public Claims parse(String token) {
-        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+        return parser.parseSignedClaims(token).getPayload();
     }
 
     public long getExpireMillis() {
@@ -1694,14 +1751,13 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class SessionService {
 
     private static final String SESSION_PREFIX = "session:";
-    private static final String USER_SESSIONS_PREFIX = "user:sessions:";
+    private static final String VERSION_PREFIX = "user:session-ver:";
 
     private final StringRedisTemplate redis;
     private final JwtService jwtService;
@@ -1717,33 +1773,26 @@ public class SessionService {
     public IssuedToken create(Long userId, String role) {
         String sid = UUID.randomUUID().toString();
         Duration ttl = Duration.ofMillis(jwtService.getExpireMillis());
-        redis.opsForValue().set(SESSION_PREFIX + sid, String.valueOf(userId), ttl);
-        redis.opsForSet().add(USER_SESSIONS_PREFIX + userId, sid);
-        redis.expire(USER_SESSIONS_PREFIX + userId, ttl);
+        redis.opsForValue().set(SESSION_PREFIX + sid, userId + ":" + currentVersion(userId), ttl);
         return new IssuedToken(jwtService.generate(userId, role, sid), sid);
     }
 
     public boolean isValid(String sid, Long userId) {
         String value = redis.opsForValue().get(SESSION_PREFIX + sid);
-        return value != null && value.equals(String.valueOf(userId));
+        return value != null && value.equals(userId + ":" + currentVersion(userId));
     }
 
     public void revoke(String sid) {
-        String value = redis.opsForValue().get(SESSION_PREFIX + sid);
         redis.delete(SESSION_PREFIX + sid);
-        if (value != null) {
-            redis.opsForSet().remove(USER_SESSIONS_PREFIX + value, sid);
-        }
     }
 
     public void revokeAll(Long userId) {
-        Set<String> sids = redis.opsForSet().members(USER_SESSIONS_PREFIX + userId);
-        if (sids != null) {
-            for (String sid : sids) {
-                redis.delete(SESSION_PREFIX + sid);
-            }
-        }
-        redis.delete(USER_SESSIONS_PREFIX + userId);
+        redis.opsForValue().increment(VERSION_PREFIX + userId);
+    }
+
+    private String currentVersion(Long userId) {
+        String version = redis.opsForValue().get(VERSION_PREFIX + userId);
+        return version == null ? "0" : version;
     }
 }
 ```
@@ -1930,8 +1979,8 @@ public class SecurityConfig {
 
 - [ ] **Step 10: 运行测试确认通过**
 
-Run: `cd backend && ./mvnw.cmd test -Dtest=JwtServiceTest,SecurityIT`
-Expected: `JwtServiceTest` 2 个通过、`SecurityIT` 2 个通过。
+Run: `cd backend && ./mvnw.cmd test -Dtest=JwtServiceTest,SecurityIT,SessionServiceIT`
+Expected: `JwtServiceTest` 2 个通过、`SecurityIT` 2 个通过、`SessionServiceIT` 4 个通过（共 8 个）。
 
 - [ ] **Step 11: Commit**
 
