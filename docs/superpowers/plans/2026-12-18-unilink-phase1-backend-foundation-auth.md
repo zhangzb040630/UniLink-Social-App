@@ -946,7 +946,10 @@ package com.unilink.common.error;
 
 import com.unilink.common.api.ApiResponse;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -970,6 +973,38 @@ class GlobalExceptionHandlerTest {
         assertThat(res.getStatusCode().value()).isEqualTo(429);
         assertThat(res.getBody()).isNotNull();
         assertThat(res.getBody().message()).isEqualTo("登录失败次数过多，请 8 分钟后再试");
+    }
+
+    @Test
+    void null_or_blank_message_falls_back_to_default() {
+        ResponseEntity<ApiResponse<Void>> nullMessage = handler.handleBusiness(
+                new BusinessException(ErrorCode.ACCOUNT_LOCKED, null));
+        assertThat(nullMessage.getStatusCode().value()).isEqualTo(429);
+        assertThat(nullMessage.getBody()).isNotNull();
+        assertThat(nullMessage.getBody().message()).isEqualTo("登录失败次数过多，请稍后再试");
+
+        ResponseEntity<ApiResponse<Void>> blankMessage = handler.handleBusiness(
+                new BusinessException(ErrorCode.ACCOUNT_LOCKED, "   "));
+        assertThat(blankMessage.getBody()).isNotNull();
+        assertThat(blankMessage.getBody().message()).isEqualTo("登录失败次数过多，请稍后再试");
+    }
+
+    @Test
+    void maps_missing_resource_to_404() {
+        ResponseEntity<ApiResponse<Void>> res = handler.handleNoResource(
+                new NoResourceFoundException(HttpMethod.GET, "/api/nope"));
+        assertThat(res.getStatusCode().value()).isEqualTo(404);
+        assertThat(res.getBody()).isNotNull();
+        assertThat(res.getBody().code()).isEqualTo(40400);
+    }
+
+    @Test
+    void maps_method_not_supported_to_405() {
+        ResponseEntity<ApiResponse<Void>> res = handler.handleMethodNotAllowed(
+                new HttpRequestMethodNotSupportedException("PUT"));
+        assertThat(res.getStatusCode().value()).isEqualTo(405);
+        assertThat(res.getBody()).isNotNull();
+        assertThat(res.getBody().code()).isEqualTo(40500);
     }
 }
 ```
@@ -1057,6 +1092,7 @@ public enum ErrorCode {
     USER_NOT_FOUND(40401, HttpStatus.NOT_FOUND, "用户不存在或无法查看"),
     CONFLICT(40900, HttpStatus.CONFLICT, "操作冲突，请稍后再试"),
     RATE_LIMITED(42900, HttpStatus.TOO_MANY_REQUESTS, "操作过于频繁，请稍后再试"),
+    METHOD_NOT_ALLOWED(40500, HttpStatus.METHOD_NOT_ALLOWED, "请求方法不支持"),
     INTERNAL_ERROR(50000, HttpStatus.INTERNAL_SERVER_ERROR, "服务器开小差了"),
     USERNAME_TAKEN(10001, HttpStatus.CONFLICT, "用户名已被占用"),
     PHONE_TAKEN(10002, HttpStatus.CONFLICT, "手机号已被注册"),
@@ -1106,7 +1142,7 @@ public class BusinessException extends RuntimeException {
     }
 
     public BusinessException(ErrorCode errorCode, String message) {
-        super(message);
+        super((message == null || message.isBlank()) ? errorCode.getMessage() : message);
         this.errorCode = errorCode;
     }
 
@@ -1122,16 +1158,22 @@ public class BusinessException extends RuntimeException {
 package com.unilink.common.error;
 
 import com.unilink.common.api.ApiResponse;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -1171,6 +1213,35 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ErrorCode.FORBIDDEN.getCode(), ErrorCode.FORBIDDEN.getMessage()));
     }
 
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNoResource(NoResourceFoundException e) {
+        return ResponseEntity.status(ErrorCode.NOT_FOUND.getHttpStatus())
+                .body(ApiResponse.error(ErrorCode.NOT_FOUND.getCode(), ErrorCode.NOT_FOUND.getMessage()));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e) {
+        return ResponseEntity.status(ErrorCode.METHOD_NOT_ALLOWED.getHttpStatus())
+                .body(ApiResponse.error(ErrorCode.METHOD_NOT_ALLOWED.getCode(), ErrorCode.METHOD_NOT_ALLOWED.getMessage()));
+    }
+
+    @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Void>> handleBadParameter(Exception e) {
+        return ResponseEntity.status(ErrorCode.BAD_REQUEST.getHttpStatus())
+                .body(ApiResponse.error(ErrorCode.BAD_REQUEST.getCode(), ErrorCode.BAD_REQUEST.getMessage()));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(ConstraintViolationException e) {
+        String message = e.getConstraintViolations().stream()
+                .map(ConstraintViolation::getMessage)
+                .filter(m -> m != null && !m.isBlank())
+                .findFirst()
+                .orElse(ErrorCode.VALIDATION_FAILED.getMessage());
+        return ResponseEntity.status(ErrorCode.VALIDATION_FAILED.getHttpStatus())
+                .body(ApiResponse.error(ErrorCode.VALIDATION_FAILED.getCode(), message));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleOther(Exception e) {
         log.error("Unhandled exception", e);
@@ -1206,7 +1277,7 @@ public class MybatisPlusConfig {
 - [ ] **Step 10: 运行测试确认通过**
 
 Run: `cd backend && ./mvnw.cmd test -Dtest=GlobalExceptionHandlerTest`
-Expected: `Tests run: 2, Failures: 0, Errors: 0`。
+Expected: `Tests run: 5, Failures: 0, Errors: 0`。
 
 - [ ] **Step 11: Commit**
 
