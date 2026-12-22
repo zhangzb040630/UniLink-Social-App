@@ -17,6 +17,7 @@ import com.unilink.team.dto.TeamCard;
 import com.unilink.team.dto.TeamDetail;
 import com.unilink.team.dto.TeamInteractionRow;
 import com.unilink.team.dto.TeamMemberDto;
+import com.unilink.team.dto.TeamSummary;
 import com.unilink.team.entity.Team;
 import com.unilink.team.entity.TeamFavorite;
 import com.unilink.team.entity.TeamJoinRequest;
@@ -34,6 +35,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -113,6 +115,33 @@ public class TeamQueryService {
         Page<TeamInteractionRow> p = PageUtils.of(page, pageSize);
         IPage<TeamInteractionRow> result = teamMapper.selectFavoritedTeams(p, viewerId);
         return mapInteractionPage(result, viewerId, false);
+    }
+
+    public TeamSummary getSummary(Long teamId) {
+        if (teamId == null) {
+            return null;
+        }
+        return getSummaryMap(List.of(teamId)).get(teamId);
+    }
+
+    public Map<Long, TeamSummary> getSummaryMap(Collection<Long> teamIds) {
+        if (teamIds == null || teamIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> uniqueIds = teamIds.stream().filter(id -> id != null).distinct().toList();
+        if (uniqueIds.isEmpty()) {
+            return Map.of();
+        }
+        return teamMapper.selectBatchIds(uniqueIds).stream()
+                .collect(Collectors.toMap(
+                        Team::getId,
+                        t -> new TeamSummary(
+                                t.getId(),
+                                t.getTitle(),
+                                t.getCoverUrl(),
+                                TeamStatus.DISSOLVED.name().equals(t.getStatus())
+                        )
+                ));
     }
 
     public TeamDetail getDetail(Long viewerId, Long teamId) {

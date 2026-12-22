@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.unilink.chat.mapper.ConversationMapper">
+
+    <select id="selectUserConversations" resultType="com.unilink.chat.entity.Conversation">
+        SELECT c.* FROM conversations c
+        JOIN conversation_members cm ON cm.conversation_id = c.id
+        WHERE cm.user_id = #{userId}
+        ORDER BY c.last_message_at IS NULL ASC, c.last_message_at DESC, c.id DESC
+    </select>
+
+</mapper>

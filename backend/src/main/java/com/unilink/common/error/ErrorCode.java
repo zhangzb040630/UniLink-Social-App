@@ -47,7 +47,15 @@ public enum ErrorCode {
     NOT_LEADER(41008, HttpStatus.FORBIDDEN, "仅队长可执行此操作"),
     NOT_MEMBER(41009, HttpStatus.FORBIDDEN, "你不是该队伍成员"),
     MAX_MEMBERS_TOO_SMALL(41010, HttpStatus.BAD_REQUEST, "人数上限不能小于当前成员数"),
-    PRIVATE_FORBIDDEN(41011, HttpStatus.FORBIDDEN, "该私密队伍仅队长及其好友可见");
+    PRIVATE_FORBIDDEN(41011, HttpStatus.FORBIDDEN, "该私密队伍仅队长及其好友可见"),
+    CONVERSATION_NOT_FOUND(40407, HttpStatus.NOT_FOUND, "会话不存在"),
+    NOTIFICATION_NOT_FOUND(40408, HttpStatus.NOT_FOUND, "通知不存在"),
+    TAG_NOT_FOUND(40409, HttpStatus.NOT_FOUND, "标签不存在"),
+    NOT_FRIEND_LIMIT(50001, HttpStatus.FORBIDDEN, "非好友最多发送 3 条消息，请先添加好友"),
+    MSG_TOO_LONG(50002, HttpStatus.BAD_REQUEST, "消息长度超出限制"),
+    STRANGER_NO_IMAGE(50003, HttpStatus.FORBIDDEN, "成为好友后才能发送图片"),
+    NOT_CONVERSATION_MEMBER(50004, HttpStatus.FORBIDDEN, "你不是该会话的成员"),
+    TEAM_CHAT_READONLY(50005, HttpStatus.FORBIDDEN, "队伍已解散，群聊仅支持查看历史消息");
 
     private final int code;
     private final HttpStatus httpStatus;
