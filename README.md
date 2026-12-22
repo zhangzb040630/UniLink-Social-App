@@ -14,7 +14,7 @@ UniLink - Social App/
 ├── verification/          # Flutter 路由冷启动冒烟原始结果
 ├── AGENTS.md              # 仓库级开发规范与协作约束（必读）
 ├── VERIFICATION.md        # UI 视觉优化与回归验证记录
-└── docker-compose.yml     # MySQL 8 + Redis 7 本地基础设施（待 Phase 1 创建）
+└── docker-compose.yml     # 可选标准化环境（MySQL 8 + Redis 7）；本地也可直接用本机 MySQL/Redis
 ```
 
 ## 核心文档
@@ -32,8 +32,8 @@ UniLink - Social App/
 
 ```powershell
 cd "unilink-app-code"
-C:\Flutter\bin\flutter.bat pub get
-C:\Flutter\bin\flutter.bat run -d web-server --web-hostname 127.0.0.1 --web-port 7357 --no-web-resources-cdn
+C:\Flutter\flutter\bin\flutter.bat pub get
+C:\Flutter\flutter\bin\flutter.bat run -d web-server --web-hostname 127.0.0.1 --web-port 7357 --no-web-resources-cdn
 # 访问 http://127.0.0.1:7357/#/plaza
 ```
 
@@ -41,8 +41,8 @@ C:\Flutter\bin\flutter.bat run -d web-server --web-hostname 127.0.0.1 --web-port
 
 ```powershell
 cd "unilink-admin-code"
-C:\Flutter\bin\flutter.bat pub get
-C:\Flutter\bin\flutter.bat run -d web-server --web-hostname 127.0.0.1 --web-port 7357 --no-web-resources-cdn
+C:\Flutter\flutter\bin\flutter.bat pub get
+C:\Flutter\flutter\bin\flutter.bat run -d web-server --web-hostname 127.0.0.1 --web-port 7357 --no-web-resources-cdn
 # 访问 http://127.0.0.1:7357/#/
 ```
 
@@ -50,10 +50,9 @@ C:\Flutter\bin\flutter.bat run -d web-server --web-hostname 127.0.0.1 --web-port
 
 ### 3. 后端与基础设施（Phase 1 搭建后可用）
 
-```powershell
-# 启动 MySQL 8 + Redis 7
-docker compose up -d mysql redis
+> 本机未安装 Docker，Docker 非必需：本地开发直接使用本机 MySQL 8 服务（库 `unilink` / `unilink_test`，账号 `unilink` / `unilink123`）与本地 Redis（`C:\Redis-x64-3.2.100`，未启动时在该目录运行 `redis-server.exe redis.windows.conf`）。`docker-compose.yml` 仅作为可选标准化环境/部署预留。
 
+```powershell
 # 启动 Spring Boot 后端（默认 http://localhost:8080，Swagger: /swagger-ui.html）
 cd backend
 .\mvnw.cmd spring-boot:run

@@ -21,11 +21,11 @@
 |---|---|---|
 | JDK | 17+ | `java -version` |
 | Maven | 3.9+（或使用生成的 Maven Wrapper `mvnw.cmd`） | `mvn -v` |
-| Docker Desktop | 运行中（MySQL/Redis 容器 + Testcontainers） | `docker ps` |
+| MySQL / Redis | 本机 MySQL 8 服务（3306；`unilink` / `unilink_test` 库，账号 `unilink` / `unilink123`，root 密码 `123456`）与本地 Redis（`C:\Redis-x64-3.2.100`，6379） | `mysql -uroot -p123456 -e "SELECT 1"`、`/c/Redis-x64-3.2.100/redis-cli.exe ping` |
 | Flutter SDK | `C:\Flutter\bin\flutter.bat`（不在 PATH，需绝对路径调用） | `C:\Flutter\bin\flutter.bat --version` |
 | Node.js | 22+（仅用于脚本时） | `node --version` |
 
-约定：Windows 环境使用 Git Bash 语法执行命令；Maven Wrapper 在 Windows 下用 `./mvnw.cmd`（Git Bash）或 `.\mvnw.cmd`（PowerShell）。
+约定：Windows 环境使用 Git Bash 语法执行命令；Maven Wrapper 在 Windows 下用 `./mvnw.cmd`（Git Bash）或 `.\mvnw.cmd`（PowerShell）。本机未安装 Docker，**Docker 非必需**：本地运行与集成测试直接使用本机 MySQL 8 服务（库 `unilink` / `unilink_test`）与本地 Redis 3.2.100（仅使用基础命令）；`docker-compose.yml` 仅作为后续部署/标准环境的可选文件保留。
 
 ---
 
@@ -603,9 +603,9 @@ reason: 共同标签 ≥1 → "你们都喜欢 {共同标签前2个，顿号分�
 
 ## 8. 风险与注意事项
 
-1. **Testcontainers 需要 Docker 运行**；CI/本机首次拉取 `mysql:8.0`、`redis:7-alpine` 镜像可能较慢。
+1. **本地无 Docker（已适配）**：集成测试与本地运行直接使用本机 MySQL 8（`unilink` / `unilink_test`）与本地 Redis 3.2.100；仅使用 Redis 基础命令（SET/GET/INCR/EXPIRE/DEL/SADD/SREM/SMEMBERS/TTL，兼容 3.2 与 7）；`docker-compose.yml` 为后续部署/标准环境预留。
 2. **Windows 换行/编码**：Flyway SQL、`sensitive-words.txt` 统一 UTF-8（无 BOM）；Git Bash 下运行 `./mvnw.cmd`。
-3. **Flutter 不在 PATH**：一律用 `C:\Flutter\bin\flutter.bat`（Git Bash 中 `/c/Flutter/bin/flutter.bat`）。
+3. **Flutter 不在 PATH**：一律用 `C:\Flutter\flutter\bin\flutter.bat`（Git Bash 中 `/c/Flutter/flutter/bin/flutter.bat`）。
 4. **原 UI 路由基于 `MaterialApp.routes`**：新增页面跳转沿用 `Navigator.pushNamed`，不要引入 go_router（spec §8 决定）。
 5. **管理后台沿用 Flutter Web**：不实现 Thymeleaf 页面（spec §4.7 修订）。
 6. **时间字段**：全部 `LocalDateTime` 按 UTC 处理（`LocalDateTime.now(ZoneOffset.UTC)`），JDBC URL 强制 `connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`，SQL 中统一用 `UTC_TIMESTAMP()` 或 Java 传入 UTC 参数（禁用 `NOW()`）；测试中构造过期数据用相对 `LocalDateTime.now(ZoneOffset.UTC)`。

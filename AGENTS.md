@@ -54,7 +54,8 @@
 ## 4. 环境与编码约定
 
 - **编码与换行**：所有文本文件统一使用 UTF-8（无 BOM）和 LF 换行（见 `.editorconfig` 与 `.gitattributes`）。
-- **Flutter SDK**：本机位于 `C:\Flutter\bin\flutter.bat`（未加入 PATH 时请使用绝对路径）。
+- **Flutter SDK**：本机位于 `C:\Flutter\flutter\bin\flutter.bat`（未加入 PATH 时请使用绝对路径）。
+- **本地基础设施**：本机 MySQL 8 服务（3306；库 `unilink` / `unilink_test`，账号 `unilink` / `unilink123`，root 密码 `123456`）与本地 Redis（`C:\Redis-x64-3.2.100`，6379，未启动时在该目录运行 `redis-server.exe redis.windows.conf`）；Docker 非必需，`docker-compose.yml` 仅作可选标准化环境/部署预留。集成测试使用 `unilink_test` 库 + 本地 Redis（Flyway clean+migrate、测试前 flushDb）。
 - **Shell**：Windows PowerShell 5.1 不支持 `&&` / `||`；执行 Maven Wrapper 使用 `.\mvnw.cmd`（PowerShell）或 `./mvnw.cmd`（Git Bash）。
 - **质量门禁**：
   - 后端：对应任务单元/集成测试（`mvnw.cmd test`）全部通过，接口符合 Swagger 与统一响应约定

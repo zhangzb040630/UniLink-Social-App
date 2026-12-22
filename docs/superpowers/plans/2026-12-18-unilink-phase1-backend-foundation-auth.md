@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 从零搭建 `backend/`（Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis 7），完成 M1（工程框架、Flyway 全量 23 表、安全/会话/统一响应、Swagger）与 M2（注册/登录/引导/资料/标签/头像/上传/敏感词）全部接口并通过集成测试。
+**Goal:** 从零搭建 `backend/`（Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis），完成 M1（工程框架、Flyway 全量 23 表、安全/会话/统一响应、Swagger）与 M2（注册/登录/引导/资料/标签/头像/上传/敏感词）全部接口并通过集成测试。
 
-**Architecture:** 单模块 Spring Boot 应用，按业务分包（`auth`/`user`/`file` + `common`/`config`/`security`）；JWT（HS256）+ Redis 会话表；Flyway 管理表结构与种子数据；Testcontainers（MySQL 8 + Redis 7）跑集成测试。
+**Architecture:** 单模块 Spring Boot 应用，按业务分包（`auth`/`user`/`file` + `common`/`config`/`security`）；JWT（HS256）+ Redis 会话表；Flyway 管理表结构与种子数据；集成测试连接本机 MySQL 测试库（`unilink_test`）与本地 Redis（测试上下文启动时 Flyway clean+migrate，每条测试前 flushDb）。
 
-**Tech Stack:** Java 17、Spring Boot 3.3.5、Spring Security、jjwt 0.12.6、MyBatis-Plus 3.5.7、Flyway、MySQL 8、Redis 7、springdoc-openapi 2.6.0、Lombok、JUnit 5、Testcontainers、MockMvc。
+**Tech Stack:** Java 17+（本机 JDK 21 可编译 Java 17 目标）、Spring Boot 3.3.5、Spring Security、jjwt 0.12.6、MyBatis-Plus 3.5.7、Flyway、MySQL 8（本机 MySQL80 服务）、Redis（本机 Redis 3.2.100，仅用基础命令）、springdoc-openapi 2.6.0、Lombok、JUnit 5、MockMvc。
 
 **依据：** `docs/superpowers/specs/2026-12-18-unilink-design.md`（§4 技术架构、§5 数据模型、§6.1–6.2、§6.11）；`docs/superpowers/plans/2026-12-18-unilink-master-plan.md`（§2 通用约定、§0 环境）。
 
@@ -15,12 +15,15 @@
 ## 前置检查（开始前逐条确认）
 
 ```bash
-java -version            # 期望 17+
+java -version            # 期望 17+（本机 21）
 mvn -v                   # 期望 3.9+（用于生成 Maven Wrapper）
-docker ps                # Docker 运行中
+"/c/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -uroot -p123456 -e "SELECT VERSION();"   # 期望 8.0.x
+/c/Redis-x64-3.2.100/redis-cli.exe ping                                                          # 期望 PONG
 ```
 
 所有命令在仓库根目录 `C:\Users\zhangzhl7\Desktop\UniLink - Social App` 的 Git Bash 中执行（下文路径相对仓库根）。
+
+> **本机环境说明**：本机未安装 Docker，**不强制安装**——本地开发直接使用本机 MySQL 8 服务（`unilink` / `unilink_test` 库，账号 `unilink` / `unilink123`）与本地 Redis（`C:\Redis-x64-3.2.100`，未启动时在该目录运行 `redis-server.exe redis.windows.conf`）。`docker-compose.yml` 仍会创建，仅作为后续部署/他人标准环境的可选文件，本机不执行 `docker compose`。
 
 ## 任务总览（12 个任务，按顺序执行）
 
@@ -77,7 +80,7 @@ backend/
 
 ---
 
-### Task 1: 仓库基础设施（docker-compose + backend/.gitignore）
+### Task 1: 仓库基础设施（本地库初始化 + docker-compose + backend/.gitignore）
 
 **Files:**
 - Create: `docker-compose.yml`
@@ -136,16 +139,31 @@ upload*/
 .DS_Store
 ```
 
-- [ ] **Step 3: 启动并确认容器健康**
+- [ ] **Step 3: 准备本地数据库与确认本地 Redis（无需 Docker）**
 
-Run: `docker compose up -d mysql redis && docker compose ps`
-Expected: 两个容器状态均为 `healthy`（首次拉镜像可能需要 1–2 分钟，可等待后重复 `docker compose ps` 查看）。
+Run:
+```bash
+MYSQL="/c/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe"
+"$MYSQL" -uroot -p123456 -e "
+CREATE DATABASE IF NOT EXISTS unilink CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS unilink_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'unilink'@'localhost' IDENTIFIED BY 'unilink123';
+CREATE USER IF NOT EXISTS 'unilink'@'%' IDENTIFIED BY 'unilink123';
+GRANT ALL PRIVILEGES ON unilink.* TO 'unilink'@'localhost';
+GRANT ALL PRIVILEGES ON unilink.* TO 'unilink'@'%';
+GRANT ALL PRIVILEGES ON unilink_test.* TO 'unilink'@'localhost';
+GRANT ALL PRIVILEGES ON unilink_test.* TO 'unilink'@'%';
+FLUSH PRIVILEGES;"
+"$MYSQL" -uunilink -punilink123 -e "SHOW DATABASES;"
+/c/Redis-x64-3.2.100/redis-cli.exe ping
+```
+Expected: `SHOW DATABASES` 能看到 `unilink` 与 `unilink_test`；Redis 返回 `PONG`（未运行时先在 `C:\Redis-x64-3.2.100` 目录执行 `redis-server.exe redis.windows.conf`）。本机没有 Docker，`docker-compose.yml` 仅作为后续部署/标准环境的可选文件保留，本机不执行 `docker compose`。
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add docker-compose.yml backend/.gitignore
-git commit -m "chore(infra): add docker compose for mysql and redis"
+git commit -m "chore(infra): 添加本地数据库初始化与 docker compose 配置"
 ```
 
 ---
@@ -269,21 +287,6 @@ git commit -m "chore(infra): add docker compose for mysql and redis"
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-testcontainers</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>mysql</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 
     <build>
@@ -359,15 +362,25 @@ springdoc:
 
 ```yaml
 spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/unilink_test?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
+    username: unilink
+    password: unilink123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: localhost
+      port: 6379
   flyway:
     enabled: true
+    clean-disabled: false
 
 unilink:
   upload:
     dir: ${java.io.tmpdir}/unilink-test-uploads
 ```
 
-（数据源与 Redis 连接由 Testcontainers 的 `@ServiceConnection` 注入，此文件不放连接配置。）
+（集成测试连接本机 MySQL 测试库 `unilink_test` 与本地 Redis；`TestFlywayConfig` 在测试上下文启动时执行 Flyway clean + migrate 重置表结构，`AbstractIntegrationTest` 在每条测试前 flushDb 清空 Redis。）
 
 - [ ] **Step 4: 写 `backend/src/main/resources/sensitive-words.txt`**
 
@@ -408,7 +421,7 @@ Expected: `BUILD SUCCESS`（`target/classes/com/unilink/UniLinkApplication.class
 
 ```bash
 git add backend/pom.xml backend/src/main/resources/application.yml backend/src/main/resources/application-test.yml backend/src/main/resources/sensitive-words.txt backend/src/main/java/com/unilink/UniLinkApplication.java backend/mvnw backend/mvnw.cmd backend/.mvn
-git commit -m "chore(backend): bootstrap spring boot project skeleton"
+git commit -m "chore(backend): 初始化 Spring Boot 工程骨架"
 ```
 
 ---
@@ -416,6 +429,7 @@ git commit -m "chore(backend): bootstrap spring boot project skeleton"
 ### Task 3: Flyway 全量 schema + 种子标签 + 测试基类
 
 **Files:**
+- Create: `backend/src/test/java/com/unilink/TestFlywayConfig.java`
 - Create: `backend/src/test/java/com/unilink/AbstractIntegrationTest.java`
 - Create: `backend/src/test/java/com/unilink/migration/FlywaySchemaIT.java`
 - Create: `backend/src/main/resources/db/migration/V1__init_schema.sql`
@@ -428,18 +442,16 @@ package com.unilink;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -453,22 +465,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Testcontainers
+@Import(TestFlywayConfig.class)
 public abstract class AbstractIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0");
-
-    @Container
-    @ServiceConnection(name = "redis")
-    static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
 
     @Autowired
     protected MockMvc mockMvc;
 
     @Autowired
     protected ObjectMapper objectMapper;
+
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    @BeforeEach
+    void flushRedis() {
+        stringRedisTemplate.getConnectionFactory().getConnection().serverCommands().flushDb();
+    }
 
     private static final AtomicLong SEQ = new AtomicLong(System.currentTimeMillis() % 100_000L);
 
@@ -521,6 +533,28 @@ public abstract class AbstractIntegrationTest {
 }
 ```
 
+- [ ] **Step 1b: 写 `backend/src/test/java/com/unilink/TestFlywayConfig.java`**
+
+```java
+package com.unilink;
+
+import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+
+@TestConfiguration
+public class TestFlywayConfig {
+
+    @Bean
+    public FlywayMigrationStrategy cleanMigrateStrategy() {
+        return flyway -> {
+            flyway.clean();
+            flyway.migrate();
+        };
+    }
+}
+```
+
 - [ ] **Step 2: 写失败测试 `backend/src/test/java/com/unilink/migration/FlywaySchemaIT.java`**
 
 ```java
@@ -567,7 +601,7 @@ class FlywaySchemaIT extends AbstractIntegrationTest {
 - [ ] **Step 3: 运行测试确认失败**
 
 Run: `cd backend && ./mvnw.cmd test -Dtest=FlywaySchemaIT`
-Expected: 测试失败（`creates_all_23_tables` 断言表集合不匹配、`seeds_28_preset_tags` 因 `tags` 表不存在报错）。若因 Docker 镜像未就绪而报连接错误，先 `docker pull mysql:8.0 && docker pull redis:7-alpine` 再重跑。
+Expected: 测试失败（`creates_all_23_tables` 断言表集合不匹配、`seeds_28_preset_tags` 因 `tags` 表不存在报错）。若报数据库/Redis 连接错误，先确认本机 MySQL80 服务与本地 Redis 已启动（`/c/Redis-x64-3.2.100/redis-cli.exe ping` 返回 PONG）再重跑。
 
 - [ ] **Step 4: 写 `backend/src/main/resources/db/migration/V1__init_schema.sql`（23 张表全量 DDL）**
 
@@ -875,8 +909,8 @@ Expected: `Tests run: 2, Failures: 0, Errors: 0`，`BUILD SUCCESS`。
 - [ ] **Step 7: Commit**
 
 ```bash
-git add backend/src/test/java/com/unilink/AbstractIntegrationTest.java backend/src/test/java/com/unilink/migration/FlywaySchemaIT.java backend/src/main/resources/db/migration
-git commit -m "feat(db): add flyway schema for 23 tables and preset tag seeds"
+git add backend/src/test/java/com/unilink/TestFlywayConfig.java backend/src/test/java/com/unilink/AbstractIntegrationTest.java backend/src/test/java/com/unilink/migration/FlywaySchemaIT.java backend/src/main/resources/db/migration
+git commit -m "feat(db): 添加 23 张表的 Flyway 迁移与预设标签种子数据"
 ```
 
 ---
@@ -1166,7 +1200,7 @@ Expected: `Tests run: 2, Failures: 0, Errors: 0`。
 
 ```bash
 git add backend/src/main/java/com/unilink/common backend/src/main/java/com/unilink/config/MybatisPlusConfig.java backend/src/test/java/com/unilink/common
-git commit -m "feat(common): add unified response, error codes and exception handling"
+git commit -m "feat(common): 实现统一响应、错误码与全局异常处理"
 ```
 
 ---
@@ -1421,7 +1455,7 @@ Expected: `Tests run: 1, Failures: 0, Errors: 0`。
 
 ```bash
 git add backend/src/main/java/com/unilink/user/entity backend/src/main/java/com/unilink/user/mapper backend/src/test/java/com/unilink/user/UserMapperIT.java
-git commit -m "feat(user): add user domain entities and mappers"
+git commit -m "feat(user): 添加用户域实体与 Mapper"
 ```
 
 ---
@@ -1820,7 +1854,7 @@ Expected: `JwtServiceTest` 2 个通过、`SecurityIT` 2 个通过。
 
 ```bash
 git add backend/src/main/java/com/unilink/security backend/src/test/java/com/unilink/security
-git commit -m "feat(security): add jwt service, redis sessions and security filter chain"
+git commit -m "feat(security): 实现 JWT 服务、Redis 会话与安全过滤器链"
 ```
 
 ---
@@ -2368,7 +2402,7 @@ Expected: `Tests run: 7, Failures: 0, Errors: 0`。
 ```bash
 git add backend/src/main/java/com/unilink/auth backend/src/main/java/com/unilink/user
 git add backend/src/test/java/com/unilink/auth/AuthFlowIT.java
-git commit -m "feat(auth): register, login, logout and me endpoints with lockout"
+git commit -m "feat(auth): 实现注册、登录、登出与当前用户接口及失败锁定"
 ```
 
 ---
@@ -2478,7 +2512,7 @@ Expected: `Tests run: 2, Failures: 0, Errors: 0`。
 
 ```bash
 git add backend/src/main/java/com/unilink/common/sensitive backend/src/test/java/com/unilink/common/sensitive
-git commit -m "feat(common): add configurable sensitive word filter"
+git commit -m "feat(common): 实现可配置的敏感词过滤"
 ```
 
 ---
@@ -2702,7 +2736,7 @@ Expected: 全部通过（`AuthFlowIT` 中的注册/登录/me 均在允许清单�
 
 ```bash
 git add backend/src/main/java/com/unilink/security/OnboardingGateFilter.java backend/src/main/java/com/unilink/security/SecurityConfig.java backend/src/test/java/com/unilink/security/OnboardingGateIT.java
-git commit -m "feat(security): add onboarding gate filter"
+git commit -m "feat(security): 添加新手引导门禁过滤器"
 ```
 
 ---
@@ -3443,7 +3477,7 @@ Expected: 全部通过（`UserFlowIT` 4 个测试）。
 
 ```bash
 git add backend/src/main/java/com/unilink/user backend/src/test/java/com/unilink/user/UserFlowIT.java
-git commit -m "feat(user): profile, tags, onboarding, password and email APIs"
+git commit -m "feat(user): 实现资料、标签、引导、密码与邮箱接口"
 ```
 
 ---
@@ -3818,7 +3852,7 @@ Expected: 全部通过。
 
 ```bash
 git add backend/src/main/java/com/unilink/file backend/src/main/java/com/unilink/config/WebConfig.java backend/src/main/java/com/unilink/user/controller/UserController.java backend/src/test/java/com/unilink/file/FileUploadIT.java
-git commit -m "feat(file): image upload, avatar endpoint and static resource mapping"
+git commit -m "feat(file): 实现图片上传、头像接口与静态资源映射"
 ```
 
 ---
@@ -3964,15 +3998,15 @@ Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis 7 模块化单体后端。
 
 ## 前置
 
-- JDK 17+、Maven 3.9+、Docker Desktop（运行中）
+- JDK 17+、Maven 3.9+
+- 本机 MySQL 8 服务（3306，库 `unilink` / `unilink_test`，账号 `unilink` / `unilink123`）
+- 本地 Redis（`C:\Redis-x64-3.2.100`，6379；未启动时在安装目录运行 `redis-server.exe redis.windows.conf`）
+- Docker 非必需；根目录 `docker-compose.yml` 仅作为可选标准化环境/部署预留
 
 ## 启动
 
 ```bash
-# 仓库根目录：启动 MySQL 8 + Redis 7
-docker compose up -d mysql redis
-
-# 启动后端（Flyway 自动建表 + 种子标签；首次启动创建管理员账号）
+# 确认本地 MySQL 与 Redis 在运行后，启动后端（Flyway 自动建表 + 种子标签；首次启动创建管理员账号）
 cd backend && ./mvnw.cmd spring-boot:run
 ```
 
@@ -3987,7 +4021,7 @@ cd backend && ./mvnw.cmd spring-boot:run
 cd backend && ./mvnw.cmd test
 ```
 
-集成测试使用 Testcontainers（自动拉起 `mysql:8.0` 与 `redis:7-alpine` 容器），需要 Docker 运行中。
+集成测试连接本机 MySQL 测试库 `unilink_test` 与本地 Redis：测试上下文启动时 Flyway clean + migrate 重置表结构，每条测试前 flushDb 清空 Redis，无需 Docker。
 
 ## Phase 1 已实现接口
 
@@ -4018,7 +4052,7 @@ Expected: 所有测试通过（`BUILD SUCCESS`，0 failures、0 errors）。
 
 - [ ] **Step 7: 手工冒烟（真实运行）**
 
-Run: `docker compose up -d mysql redis`，然后另开终端 `cd backend && ./mvnw.cmd spring-boot:run`，等待启动完成后执行：
+Run: 确认本地 MySQL 与 Redis 在运行后，另开终端执行 `cd backend && ./mvnw.cmd spring-boot:run`，等待启动完成后执行：
 
 ```bash
 curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" \
@@ -4045,14 +4079,14 @@ curl -s -X POST http://localhost:8080/api/auth/login -H "Content-Type: applicati
 
 ```bash
 git add backend/src/main/java/com/unilink/config/AdminInitializer.java backend/src/main/java/com/unilink/config/OpenApiConfig.java backend/src/test/java/com/unilink/config/AdminInitializerIT.java backend/README.md
-git commit -m "chore(backend): seed admin account, openapi config and readme"
+git commit -m "chore(backend): 初始化管理员账号、OpenAPI 配置与 README"
 ```
 
 ---
 
 ## Phase 1 完成定义（逐项核对）
 
-- [ ] `docker compose up -d mysql redis` 后 `cd backend && ./mvnw.cmd spring-boot:run` 正常启动
+- [ ] 确认本地 MySQL/Redis 运行后，`cd backend && ./mvnw.cmd spring-boot:run` 正常启动
 - [ ] `cd backend && ./mvnw.cmd test` 全部通过（FlywaySchemaIT / GlobalExceptionHandlerTest / UserMapperIT / JwtServiceTest / SecurityIT / AuthFlowIT / SensitiveWordFilterTest / OnboardingGateIT / UserFlowIT / FileUploadIT / AdminInitializerIT）
 - [ ] 手工冒烟 5 条 curl 结果与期望一致；`http://localhost:8080/swagger-ui.html` 可打开
 - [ ] 全部 12 个任务已提交（`git log --oneline` 可见 12 条对应提交）

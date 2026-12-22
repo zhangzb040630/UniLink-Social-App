@@ -67,7 +67,7 @@ Spring Boot 3 模块化单体（auth/user/friend/post/team/chat/notification/rec
 | ORM | **MyBatis-Plus** | 分页插件、字段自动填充 |
 | 数据库迁移 | Flyway | SQL 脚本版本化，含种子数据（预设标签、管理员账号） |
 | 主数据库 | MySQL 8（utf8mb4） | 业务数据主存储 |
-| 缓存/状态 | Redis 7 + Spring Data Redis（Lettuce） | 见 4.5 |
+| 缓存/状态 | Redis（本机 3.2.100 / 生产 Redis 7，仅用基础命令）+ Spring Data Redis（Lettuce） | 见 4.5 |
 | 实时通信 | Spring WebSocket（原生 JSON 协议，非 STOMP） | 单端点 `/ws?token=JWT` |
 | 文件上传 | 本地磁盘 `uploads/` + 静态映射 `/uploads/**` | `FileStorageService` 接口隔离，可切 OSS |
 | 接口文档 | springdoc-openapi（Swagger UI） | 联调用 |
@@ -89,7 +89,7 @@ Spring Boot 3 模块化单体（auth/user/friend/post/team/chat/notification/rec
 **工程**
 
 - Monorepo：`unilink-app-code/`、`unilink-admin-code/`、`backend/`（待建）、`design/`、`docs/`、`verification/`、`docker-compose.yml`（待建）
-- 本地依赖：MySQL 8 + Redis 7（Docker Compose）
+- 本地依赖：本机 MySQL 8 服务（库 `unilink` / `unilink_test`）+ 本地 Redis（localhost:6379）；Docker 非必需，`docker-compose.yml` 仅作可选标准化环境/部署预留
 - 部署预留：后端 Dockerfile + compose（backend + MySQL + Redis + Nginx）；管理后台 web 构建产物交由 Nginx 或后端静态资源托管
 
 ### 4.3 仓库结构
@@ -357,7 +357,7 @@ MySQL 8，23 张表，utf8mb4。完整字段与关系见 `docs/diagrams/er-diagr
 
 - **后端**：
   - 单元测试（JUnit 5）：推荐打分与理由、动态可见性矩阵、队伍加入/过期/容量规则、陌生人消息额度、敏感词、封禁联动
-  - 集成测试（MockMvc + Testcontainers MySQL/Redis 或本地 compose 环境）：认证、好友流程、队伍流程、动态流程、通知、管理后台接口
+  - 集成测试（MockMvc + 本机 MySQL 测试库 `unilink_test` + 本地 Redis，启动时 Flyway clean+migrate、测试前 flushDb）：认证、好友流程、队伍流程、动态流程、通知、管理后台接口
   - 冒烟：启动后核心接口脚本
 - **前端**：`flutter analyze` 0 error；Riverpod notifier 单测 + 关键组件 widget 测试
 - **端到端**：双账号手工冒烟（注册→广场→加好友→私聊→队伍→动态→通知→举报→后台处理）
@@ -365,14 +365,14 @@ MySQL 8，23 张表，utf8mb4。完整字段与关系见 `docs/diagrams/er-diagr
 ## 11. 本地运行
 
 ```powershell
-# 1. 基础设施（MySQL 8 + Redis 7）
-docker compose up -d mysql redis
+# 1. 基础设施：确认本机 MySQL 8 服务（MySQL80）与本地 Redis（C:\Redis-x64-3.2.100）在运行
+#    （无需 Docker；docker-compose.yml 仅作可选标准化环境）
 
 # 2. 后端（Flyway 自动建表 + 种子数据）
-cd backend && ./mvnw spring-boot:run     # http://localhost:8080, Swagger: /swagger-ui.html
+cd backend && ./mvnw.cmd spring-boot:run     # http://localhost:8080, Swagger: /swagger-ui.html
 
-# 3. Flutter App（本机 SDK 位于 C:\Flutter）
-C:\Flutter\bin\flutter.bat run -d chrome   # 或 android / web-server
+# 3. Flutter App（本机 SDK 位于 C:\Flutter\flutter\bin）
+C:\Flutter\flutter\bin\flutter.bat run -d chrome   # 或 android / web-server
 # Android 模拟器 API base 用 10.0.2.2:8080；桌面/Web 用 localhost:8080
 ```
 
