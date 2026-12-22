@@ -95,6 +95,25 @@ class AuthFlowIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void lockout_is_case_insensitive_on_username() throws Exception {
+        String username = "MixCase01";
+        registerAndGetToken(username, "Passw0rd1", uniquePhone());
+        String[] variants = {"mixcase01", "MIXCASE01", "MixCase01", "mIXcASE01", "MIXCASE01"};
+        for (int i = 0; i < 5; i++) {
+            String wrong = objectMapper.writeValueAsString(
+                    Map.of("username", variants[i], "password", "WrongPass1"));
+            mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(10004));
+        }
+        String locked = objectMapper.writeValueAsString(
+                Map.of("username", "mixcase01", "password", "Passw0rd1"));
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(locked))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value(10005));
+    }
+
+    @Test
     void banned_user_cannot_login() throws Exception {
         String username = uniqueUsername();
         String phone = uniquePhone();
