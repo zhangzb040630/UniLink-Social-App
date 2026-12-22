@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
+import '../api/admin_api_exception.dart';
+import '../models/admin_models.dart';
+import '../state/admin_store.dart';
 import '../theme.dart';
 import '../widgets/admin_ui.dart';
-
-class _Tag {
-  final String id, name, creator, avatar, tone, useCount, created;
-  final bool flagged;
-  const _Tag(this.id, this.name, this.creator, this.avatar, this.tone, this.useCount, this.created, {this.flagged = false});
-}
 
 class AdminTagsScreen extends StatefulWidget {
   const AdminTagsScreen({super.key});
@@ -15,24 +12,61 @@ class AdminTagsScreen extends StatefulWidget {
 }
 
 class _AdminTagsScreenState extends State<AdminTagsScreen> {
-  final List<_Tag> _tags = [
-    const _Tag('TAG-003', '#代购拼单', '远山', '山', 'blue', '3 人', '2026-12-17', flagged: true),
-    const _Tag('TAG-001', '#周末去哪儿', '林野', '林', 'blue', '18 人', '2026-12-15'),
-    const _Tag('TAG-002', '#早市搭子', '周姨', '周', 'coral', '9 人', '2026-12-11'),
-    const _Tag('TAG-004', '#互赞互关', '周周', '周', 'teal', '5 人', '2026-12-09'),
-  ];
+  List<AdminTagItem> _tags = const [];
+  int _total = 0;
+  bool _loading = true;
+  String? _error;
 
-  Future<void> _delete(_Tag t) async {
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final page = await adminStore.api.listTags(onlyCustom: true, page: 1, pageSize: 50);
+      if (!mounted) return;
+      setState(() {
+        _tags = page.list;
+        _total = page.total;
+        _loading = false;
+      });
+    } on AdminApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = '加载标签列表失败，请稍后重试。';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _delete(AdminTagItem t) async {
     final ok = await showAdminConfirm(
       context,
       eyebrow: '标签管理 / 删除',
-      title: '删除 ${t.name} ？',
-      sub: '删除后，App 端会立即移除此标签；已经发布的内容不受影响，这个操作不能撤销。',
+      title: '删除 #${t.name} ？',
+      sub: '删除后，App 端会立即移除此标签及其用户关联；这个操作不能撤销。',
       confirmLabel: '删除标签',
     );
-    if (ok && mounted) {
-      setState(() => _tags.removeWhere((e) => e.id == t.id));
-      showAdminToast(context, '已删除 ${t.name}。');
+    if (!ok || !mounted) return;
+    try {
+      await adminStore.api.deleteTag(t.id);
+      if (!mounted) return;
+      showAdminToast(context, '已删除 #${t.name}。');
+      await _load();
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminToast(context, e.message);
     }
   }
 
@@ -41,24 +75,16 @@ class _AdminTagsScreenState extends State<AdminTagsScreen> {
     final c = context.c;
     final rows = _tags.map((t) {
       return [
-        Wrap(
-          spacing: 5,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(t.name, style: uiSerif(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.45, letterSpacing: -0.16)),
-            if (t.flagged) const AdminTagChip('待留意', tone: 'coral'),
-          ],
-        ),
+        Text('#${t.name}', style: uiSerif(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.45, letterSpacing: -0.16)),
         Row(
           children: [
-            AdminAvatar(t.avatar, tone: t.tone),
+            AdminAvatar(avatarChar(t.creatorDisplay), tone: avatarToneForId(t.createdBy ?? t.id)),
             const SizedBox(width: 9),
-            Flexible(child: Text(t.creator, maxLines: 1, overflow: TextOverflow.ellipsis, style: uiSans(size: 13, weight: FontWeight.w600, color: c.ink, height: 1.55))),
+            Flexible(child: Text(t.creatorDisplay, maxLines: 1, overflow: TextOverflow.ellipsis, style: uiSans(size: 13, weight: FontWeight.w600, color: c.ink, height: 1.55))),
           ],
         ),
-        Text(t.useCount, style: uiSans(size: 12, color: c.muted, height: 1.55)),
-        Text(t.created, style: uiSans(size: 12, color: c.muted, height: 1.55)),
+        Text('${t.userCount} 人', style: uiSans(size: 12, color: c.muted, height: 1.55)),
+        Text(formatAdminDate(t.createdAt), style: uiSans(size: 12, color: c.muted, height: 1.55)),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -74,10 +100,11 @@ class _AdminTagsScreenState extends State<AdminTagsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AdminPageHead(
+          AdminPageHead(
             eyebrow: 'TAGS · 会客厅里的小纸条',
             title: '标签管理',
             sub: '自定义标签像会客厅里的小纸条，不合适时可以轻轻拿走。删除后，App 端会立即生效。',
+            actions: AdminButton('刷新', icon: 'refresh-outline', kind: AdminButtonKind.secondary, onTap: _load),
           ),
           Container(
             margin: const EdgeInsets.only(bottom: 16),
@@ -101,7 +128,7 @@ class _AdminTagsScreenState extends State<AdminTagsScreen> {
                       style: uiSans(size: 12, color: c.muted, height: 1.65),
                       children: [
                         TextSpan(text: '内置标签不可删除。', style: uiSans(size: 12, weight: FontWeight.w600, color: c.ink2, height: 1.65)),
-                        const TextSpan(text: ' 这里只处理用户创建的自定义标签；删除后不可恢复，已使用它的动态不受影响。'),
+                        const TextSpan(text: ' 这里只处理用户创建的自定义标签；删除后将级联解除用户关联且不可恢复。'),
                       ],
                     ),
                   ),
@@ -109,6 +136,11 @@ class _AdminTagsScreenState extends State<AdminTagsScreen> {
               ],
             ),
           ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Text(_error!, style: uiSans(size: 13, color: c.danger, height: 1.5)),
+            ),
           AdminPanel(
             child: Column(
               children: [
@@ -117,23 +149,29 @@ class _AdminTagsScreenState extends State<AdminTagsScreen> {
                   decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
                   child: Row(
                     children: [
-                      Text('${_tags.length} 个自定义标签', style: uiSans(size: 12, color: c.muted, height: 1.5)),
+                      Text('$_total 个自定义标签', style: uiSans(size: 12, color: c.muted, height: 1.5)),
                       const Spacer(),
-                      Text('按创建时间倒序 · 仅展示最近创建的自定义标签', style: uiSans(size: 12, color: c.muted, height: 1.5)),
+                      Text('按创建时间倒序 · 仅展示用户创建的自定义标签', style: uiSans(size: 12, color: c.muted, height: 1.5)),
                     ],
                   ),
                 ),
-                AdminTable(
-                  columns: const [
-                    AdminCol('标签名称', flex: 368),
-                    AdminCol('创建人', flex: 207),
-                    AdminCol('使用人数', flex: 172),
-                    AdminCol('创建时间', flex: 210),
-                    AdminCol('操作', flex: 177, right: true),
-                  ],
-                  rows: rows,
-                  empty: _empty(context),
-                ),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 48),
+                    child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+                  )
+                else
+                  AdminTable(
+                    columns: const [
+                      AdminCol('标签名称', flex: 368),
+                      AdminCol('创建人', flex: 207),
+                      AdminCol('使用人数', flex: 172),
+                      AdminCol('创建时间', flex: 210),
+                      AdminCol('操作', flex: 177, right: true),
+                    ],
+                    rows: rows,
+                    empty: _empty(context),
+                  ),
                 AdminTableFoot(
                   left: const Text('删除后，App 端该标签不可再用'),
                   right: Text.rich(
@@ -141,7 +179,7 @@ class _AdminTagsScreenState extends State<AdminTagsScreen> {
                       style: uiSans(size: 12, color: c.muted, height: 1.5),
                       children: [
                         const TextSpan(text: '共 '),
-                        TextSpan(text: '${_tags.length}', style: uiSans(size: 12, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
+                        TextSpan(text: '$_total', style: uiSans(size: 12, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
                         const TextSpan(text: ' 个自定义标签'),
                       ],
                     ),

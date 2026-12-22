@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../api/admin_api_exception.dart';
+import '../state/admin_store.dart';
 import '../theme.dart';
 import '../widgets/admin_ui.dart';
 
@@ -13,6 +15,20 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkExistingSession());
+  }
+
+  Future<void> _checkExistingSession() async {
+    final ok = await adminStore.initSession();
+    if (ok && mounted) {
+      Navigator.of(context).pushReplacementNamed('/');
+    }
+  }
 
   @override
   void dispose() {
@@ -21,8 +37,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (_username.text.trim().isEmpty) {
+  Future<void> _submit() async {
+    if (_submitting) return;
+    final u = _username.text.trim();
+    if (u.isEmpty) {
       showAdminToast(context, '请先输入管理员用户名。');
       return;
     }
@@ -30,7 +48,25 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       showAdminToast(context, '请输入管理员密码。');
       return;
     }
-    Navigator.of(context).pushReplacementNamed('/');
+    setState(() => _submitting = true);
+    try {
+      await adminStore.login(u, _password.text);
+      if (mounted) {
+        Navigator.of(context).pushReplacementNamed('/');
+      }
+    } on AdminApiException catch (e) {
+      if (mounted) {
+        showAdminToast(context, e.message);
+      }
+    } catch (_) {
+      if (mounted) {
+        showAdminToast(context, '登录失败，请稍后重试。');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
   }
 
   @override
@@ -154,10 +190,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     return Container(
       color: c.bg,
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 48),
-      child: SizedBox(
-        width: 410,
-        child: Column(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 48),
+        child: SizedBox(
+          width: 410,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -180,14 +217,29 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   ],
                 ),
                 const SizedBox(height: 7),
-                _textInput(context, _password, '输入管理员密码', obscure: _obscure, suffix: IconButton(
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: AdminIcon(_obscure ? 'eye-outline' : 'eye-off-outline', size: 19, color: c.muted),
-                )),
+                _textInput(
+                  context,
+                  _password,
+                  '输入管理员密码',
+                  obscure: _obscure,
+                  onSubmitted: (_) => _submit(),
+                  suffix: IconButton(
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: AdminIcon(_obscure ? 'eye-outline' : 'eye-off-outline', size: 19, color: c.muted),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 17),
-            AdminButton('进入后台', kind: AdminButtonKind.primary, icon: 'arrow-right-outline', block: true, height: 46, onTap: _submit),
+            AdminButton(
+              _submitting ? '正在登录…' : '进入后台',
+              kind: AdminButtonKind.primary,
+              icon: _submitting ? null : 'arrow-right-outline',
+              block: true,
+              disabled: _submitting,
+              height: 46,
+              onTap: _submit,
+            ),
             const SizedBox(height: 15),
             Row(
               children: [
@@ -205,15 +257,16 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 borderRadius: BorderRadius.circular(11),
                 border: Border.all(color: c.lineStrong),
               ),
-              child: Text('原型演示：输入任意用户名和密码即可进入，不会真的登录。', style: uiSans(size: 12, color: c.ink2, height: 1.65)),
+              child: Text('仅管理员（ADMIN）账号可登录控制台，普通用户将被自动拒绝。', style: uiSans(size: 12, color: c.ink2, height: 1.65)),
             ),
             const SizedBox(height: 39),
             Container(
               padding: const EdgeInsets.only(top: 17),
               decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
-              child: Text('UniLink 管理后台 · v0.1.0\n与 App 主站隔离，仅处理平台治理事务。', style: uiSans(size: 12, color: c.muted, height: 1.7)),
+              child: Text('UniLink 管理后台 · v1.0.0\n与 App 主站隔离，仅处理平台治理事务。', style: uiSans(size: 12, color: c.muted, height: 1.7)),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -231,13 +284,21 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     );
   }
 
-  Widget _textInput(BuildContext context, TextEditingController ctrl, String hint, {bool obscure = false, Widget? suffix}) {
+  Widget _textInput(
+    BuildContext context,
+    TextEditingController ctrl,
+    String hint, {
+    bool obscure = false,
+    Widget? suffix,
+    ValueChanged<String>? onSubmitted,
+  }) {
     final c = context.c;
     return SizedBox(
       height: 46,
       child: TextField(
         controller: ctrl,
         obscureText: obscure,
+        onSubmitted: onSubmitted,
         style: uiSans(size: 13, color: c.ink, height: 1.5),
         decoration: InputDecoration(
           hintText: hint,

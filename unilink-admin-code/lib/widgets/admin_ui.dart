@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../state/admin_store.dart';
 import '../theme.dart';
 
 const Color kSideBg = Color(0xFF111D34);
@@ -285,8 +286,13 @@ class AdminSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    return Container(
+    return ListenableBuilder(
+      listenable: adminStore,
+      builder: (context, _) {
+        final adminName = adminStore.currentAdmin?.nickname ?? '管理员';
+        final adminInitial = adminName.isEmpty ? '管' : adminName.substring(0, 1);
+        final pendingCount = adminStore.pendingReportCount;
+        return Container(
       width: 236,
       height: double.infinity,
       decoration: const BoxDecoration(
@@ -328,7 +334,7 @@ class AdminSidebar extends StatelessWidget {
                   child: Text('照看会客厅', style: uiSans(size: 12, weight: FontWeight.w700, color: kSideKicker, height: 1.5, letterSpacing: 1.56)),
                 ),
                 for (final item in _nav) ...[
-                  _navItem(context, item.$1, item.$2, item.$3),
+                  _navItem(context, item.$1, item.$2, item.$3, pendingCount),
                   const SizedBox(height: 4),
                 ],
                 const Spacer(),
@@ -362,21 +368,27 @@ class AdminSidebar extends StatelessWidget {
                             height: 33,
                             alignment: Alignment.center,
                             decoration: const BoxDecoration(color: Color(0xFFFFD34E), shape: BoxShape.circle),
-                            child: Text('光', style: uiSans(size: 13, weight: FontWeight.w800, color: const Color(0xFF17223B), height: 1)),
+                            child: Text(adminInitial, style: uiSans(size: 13, weight: FontWeight.w800, color: const Color(0xFF17223B), height: 1)),
                           ),
                           const SizedBox(width: 9),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('小光', style: uiSans(size: 12, weight: FontWeight.w600, color: kSideInk, height: 1.45)),
-                              const SizedBox(height: 1),
-                              Text('平台管理员', style: uiSans(size: 12, color: kSideMuted, height: 1.45)),
-                            ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(adminName, maxLines: 1, overflow: TextOverflow.ellipsis, style: uiSans(size: 12, weight: FontWeight.w600, color: kSideInk, height: 1.45)),
+                                const SizedBox(height: 1),
+                                Text('平台管理员', style: uiSans(size: 12, color: kSideMuted, height: 1.45)),
+                              ],
+                            ),
                           ),
-                          const Spacer(),
                           InkWell(
                             borderRadius: BorderRadius.circular(10),
-                            onTap: () => Navigator.of(context).pushReplacementNamed('/login'),
+                            onTap: () async {
+                              await adminStore.logout();
+                              if (context.mounted) {
+                                Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+                              }
+                            },
                             child: SizedBox(
                               width: 33,
                               height: 33,
@@ -394,9 +406,11 @@ class AdminSidebar extends StatelessWidget {
         ),
       ),
     );
+      },
+    );
   }
 
-  Widget _navItem(BuildContext context, String route, String label, String icon) {
+  Widget _navItem(BuildContext context, String route, String label, String icon, int pendingCount) {
     final c = context.c;
     final isOn = active == route;
     final fg = isOn ? const Color(0xFFFFFAF0) : kSideMuted;
@@ -438,7 +452,7 @@ class AdminSidebar extends StatelessWidget {
                   style: uiSans(size: 13, weight: isOn ? FontWeight.w600 : FontWeight.w500, color: fg, height: 1.4),
                 ),
               ),
-              if (route == '/reports')
+              if (route == '/reports' && pendingCount > 0)
                 Container(
                   constraints: const BoxConstraints(minWidth: 22),
                   height: 22,
@@ -448,7 +462,7 @@ class AdminSidebar extends StatelessWidget {
                     color: isOn ? c.sun : c.coral,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('3', style: uiSans(size: 12, weight: FontWeight.w800, color: isOn ? c.sunInk : const Color(0xFF2C120C), height: 1)),
+                  child: Text('$pendingCount', style: uiSans(size: 12, weight: FontWeight.w800, color: isOn ? c.sunInk : const Color(0xFF2C120C), height: 1)),
                 ),
             ],
           ),
@@ -461,9 +475,13 @@ class AdminSidebar extends StatelessWidget {
 class AdminTopbar extends StatelessWidget {
   final String crumb;
   const AdminTopbar({super.key, required this.crumb});
+  static const _weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final now = DateTime.now();
+    final dateLabel = '${now.year} 年 ${now.month} 月 ${now.day} 日 · ${_weekdays[now.weekday - 1]}';
     return Container(
       height: 73,
       padding: const EdgeInsets.symmetric(horizontal: 34),
@@ -476,7 +494,7 @@ class AdminTopbar extends StatelessWidget {
           const SizedBox(width: 7),
           Text(crumb, style: uiSans(size: 12, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
           const Spacer(),
-          Text('2026 年 12 月 17 日 · 周四', style: uiSans(size: 12, color: c.muted, height: 1.5)),
+          Text(dateLabel, style: uiSans(size: 12, color: c.muted, height: 1.5)),
           const SizedBox(width: 12),
           Container(
             constraints: const BoxConstraints(minHeight: 28),
@@ -491,7 +509,7 @@ class AdminTopbar extends StatelessWidget {
               children: [
                 Container(width: 6, height: 6, decoration: BoxDecoration(color: c.sage, shape: BoxShape.circle)),
                 const SizedBox(width: 6),
-                Text('演示环境', style: uiSans(size: 12, weight: FontWeight.w600, color: c.ink2, height: 1.4)),
+                Text('已连接', style: uiSans(size: 12, weight: FontWeight.w600, color: c.ink2, height: 1.4)),
               ],
             ),
           ),
@@ -864,7 +882,6 @@ Future<bool> showAdminConfirm(
   final result = await showAdminDialog<bool>(
     context,
     child: Builder(builder: (ctx) {
-      final c = ctx.c;
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [

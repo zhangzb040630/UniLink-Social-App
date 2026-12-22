@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
+import 'state/admin_store.dart';
 import 'screens/admin_login_screen.dart';
 import 'screens/admin_overview_screen.dart';
 import 'screens/admin_reports_screen.dart';
@@ -31,12 +32,19 @@ class UniLinkAdminApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: adminNavigatorKey,
       title: 'UniLink 管理后台',
       debugShowCheckedModeBanner: false,
       theme: buildUniTheme(Brightness.light),
       darkTheme: buildUniTheme(Brightness.dark),
       themeMode: ThemeMode.light,
-      initialRoute: '/',
+      initialRoute: '/login',
+      onGenerateInitialRoutes: (initialRoute) => [
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/login'),
+          builder: _routes['/login']!,
+        ),
+      ],
       routes: _routes,
       builder: (context, child) {
         return LayoutBuilder(
