@@ -20,6 +20,8 @@ public interface PostMapper extends BaseMapper<Post> {
 
     IPage<Post> selectUserHomePosts(Page<Post> page, @Param("authorId") Long authorId, @Param("viewerId") Long viewerId);
 
+    IPage<Post> selectAdminPosts(Page<Post> page, @Param("keyword") String keyword, @Param("deleted") Boolean deleted);
+
     @Update("UPDATE posts SET like_count = like_count + 1 WHERE id = #{postId}")
     int incrementLikeCount(@Param("postId") Long postId);
 

@@ -13,6 +13,8 @@ import com.unilink.team.TeamJoinRequestStatus;
 import com.unilink.team.TeamMemberRole;
 import com.unilink.team.TeamStatus;
 import com.unilink.team.TeamVisibility;
+import com.unilink.team.dto.AdminTeamItem;
+import com.unilink.team.dto.AdminTeamSummary;
 import com.unilink.team.dto.TeamCard;
 import com.unilink.team.dto.TeamDetail;
 import com.unilink.team.dto.TeamInteractionRow;
@@ -28,7 +30,9 @@ import com.unilink.team.mapper.TeamJoinRequestMapper;
 import com.unilink.team.mapper.TeamLikeMapper;
 import com.unilink.team.mapper.TeamMapper;
 import com.unilink.team.mapper.TeamMemberMapper;
+import com.unilink.user.dto.AdminUserBrief;
 import com.unilink.user.dto.UserCard;
+import com.unilink.user.service.UserAdminService;
 import com.unilink.user.service.UserCardAssembler;
 import com.unilink.user.service.UserService;
 import org.springframework.stereotype.Service;
@@ -40,6 +44,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -58,6 +63,7 @@ public class TeamQueryService {
     private final ConversationService conversationService;
     private final UserCardAssembler userCardAssembler;
     private final UserService userService;
+    private final UserAdminService userAdminService;
 
     public TeamQueryService(TeamMapper teamMapper,
                             TeamMemberMapper teamMemberMapper,
@@ -67,7 +73,8 @@ public class TeamQueryService {
                             RelationService relationService,
                             ConversationService conversationService,
                             UserCardAssembler userCardAssembler,
-                            UserService userService) {
+                            UserService userService,
+                            UserAdminService userAdminService) {
         this.teamMapper = teamMapper;
         this.teamMemberMapper = teamMemberMapper;
         this.teamJoinRequestMapper = teamJoinRequestMapper;
@@ -77,6 +84,7 @@ public class TeamQueryService {
         this.conversationService = conversationService;
         this.userCardAssembler = userCardAssembler;
         this.userService = userService;
+        this.userAdminService = userAdminService;
     }
 
     public PageResult<TeamCard> listTeams(Long viewerId, Integer page, Integer pageSize) {
@@ -265,6 +273,87 @@ public class TeamQueryService {
                 throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
             }
         }
+    }
+
+    public long countActiveTeams() {
+        Long count = teamMapper.selectCount(new LambdaQueryWrapper<Team>()
+                .eq(Team::getStatus, TeamStatus.ACTIVE.name()));
+        return count == null ? 0L : count;
+    }
+
+    public AdminTeamSummary getAdminTeamSummary(Long teamId) {
+        if (teamId == null) {
+            return null;
+        }
+        Team team = teamMapper.selectById(teamId);
+        if (team == null) {
+            return null;
+        }
+        return new AdminTeamSummary(team.getId(), team.getLeaderId(), team.getTitle(), team.getStatus());
+    }
+
+    public Map<Long, AdminTeamSummary> getAdminTeamSummaryMap(Collection<Long> teamIds) {
+        if (teamIds == null || teamIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> uniqueIds = teamIds.stream().filter(id -> id != null).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (uniqueIds.isEmpty()) {
+            return Map.of();
+        }
+        return teamMapper.selectBatchIds(uniqueIds).stream()
+                .collect(Collectors.toMap(
+                        Team::getId,
+                        t -> new AdminTeamSummary(t.getId(), t.getLeaderId(), t.getTitle(), t.getStatus())
+                ));
+    }
+
+    public PageResult<AdminTeamItem> listTeamsForAdmin(String rawKeyword, String rawStatus, Integer page, Integer pageSize) {
+        String status = null;
+        if (rawStatus != null && !rawStatus.isBlank()) {
+            status = rawStatus.strip().toUpperCase(Locale.ROOT);
+            if (!TeamStatus.ACTIVE.name().equals(status) && !TeamStatus.DISSOLVED.name().equals(status)) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "status 仅支持 ACTIVE 或 DISSOLVED");
+            }
+        }
+        String keyword = null;
+        if (rawKeyword != null && !rawKeyword.isBlank()) {
+            keyword = escapeLike(rawKeyword.strip());
+        }
+        Page<Team> p = PageUtils.of(page, pageSize);
+        IPage<Team> result = teamMapper.selectAdminTeams(p, keyword, status);
+        List<Team> teams = result.getRecords();
+        if (teams.isEmpty()) {
+            return PageUtils.result(result, List.of());
+        }
+        List<Long> teamIds = teams.stream().map(Team::getId).toList();
+        Set<Long> leaderIds = teams.stream().map(Team::getLeaderId).collect(Collectors.toSet());
+        Map<Long, Integer> memberCounts = loadMemberCounts(teamIds);
+        Map<Long, AdminUserBrief> leaderMap = userAdminService.getUserBriefMap(leaderIds);
+        LocalDateTime nowUtc = LocalDateTime.now(ZoneOffset.UTC);
+
+        List<AdminTeamItem> items = new ArrayList<>(teams.size());
+        for (Team t : teams) {
+            AdminUserBrief leader = leaderMap.get(t.getLeaderId());
+            items.add(new AdminTeamItem(
+                    t.getId(),
+                    t.getTitle(),
+                    t.getDescription(),
+                    t.getCoverUrl(),
+                    t.getLeaderId(),
+                    leader == null ? null : leader.username(),
+                    leader == null ? null : leader.nickname(),
+                    t.getVisibility(),
+                    t.getJoinType(),
+                    memberCounts.getOrDefault(t.getId(), 0),
+                    t.getMaxMembers(),
+                    t.getEventTime(),
+                    t.getLocation(),
+                    t.getStatus(),
+                    isEnded(t, nowUtc),
+                    t.getCreatedAt()
+            ));
+        }
+        return PageUtils.result(result, items);
     }
 
     private PageResult<TeamCard> mapInteractionPage(IPage<TeamInteractionRow> page, Long viewerId, boolean isLike) {

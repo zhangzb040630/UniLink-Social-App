@@ -77,4 +77,23 @@
         ORDER BY tf.created_at DESC, t.id DESC
     </select>
 
+    <select id="selectAdminTeams" resultType="com.unilink.team.entity.Team">
+        SELECT t.* FROM teams t
+        LEFT JOIN users u ON u.id = t.leader_id
+        LEFT JOIN user_profiles up ON up.user_id = t.leader_id
+        <where>
+            <if test="status != null">
+                t.status = #{status}
+            </if>
+            <if test="keyword != null">
+                AND (
+                    t.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+                    OR up.nickname LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+                    OR u.username LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+                )
+            </if>
+        </where>
+        ORDER BY t.created_at DESC, t.id DESC
+    </select>
+
 </mapper>

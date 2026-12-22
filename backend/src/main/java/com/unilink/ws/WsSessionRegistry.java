@@ -85,6 +85,32 @@ public class WsSessionRegistry {
         }
     }
 
+    public void disconnectUser(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        Set<WebSocketSession> sessions = userSessions.remove(userId);
+        if (sessions != null) {
+            for (WebSocketSession session : sessions) {
+                try {
+                    if (session.isOpen()) {
+                        session.close(CloseStatus.POLICY_VIOLATION);
+                    }
+                } catch (IOException e) {
+                    log.warn("断开被封禁用户 WS 连接失败 userId={}, sid={}: {}", userId, session.getId(), e.getMessage());
+                } finally {
+                    sessionLastActive.remove(session.getId());
+                    sessionUserMap.remove(session.getId());
+                }
+            }
+        }
+        try {
+            redis.delete(ONLINE_KEY_PREFIX + userId);
+        } catch (Exception e) {
+            log.warn("清理被封禁用户 Redis 在线状态失败 userId={}: {}", userId, e.getMessage());
+        }
+    }
+
     public boolean isOnline(Long userId) {
         if (userId == null) {
             return false;

@@ -15,6 +15,8 @@ import com.unilink.notification.NotificationType;
 import com.unilink.notification.TargetType;
 import com.unilink.notification.service.NotificationService;
 import com.unilink.post.PostVisibility;
+import com.unilink.post.dto.AdminPostItem;
+import com.unilink.post.dto.AdminPostSummary;
 import com.unilink.post.dto.CreatePostRequest;
 import com.unilink.post.dto.FavoriteStatusResponse;
 import com.unilink.post.dto.LikeStatusResponse;
@@ -33,7 +35,9 @@ import com.unilink.post.mapper.PostMapper;
 import com.unilink.post.mapper.PostVisibleUserMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unilink.user.dto.AdminUserBrief;
 import com.unilink.user.dto.UserCard;
+import com.unilink.user.service.UserAdminService;
 import com.unilink.user.service.UserCardAssembler;
 import com.unilink.user.service.UserService;
 import org.slf4j.Logger;
@@ -46,9 +50,11 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -75,6 +81,7 @@ public class PostService {
     private final FeedCacheEvictor feedCacheEvictor;
     private final RelationService relationService;
     private final UserService userService;
+    private final UserAdminService userAdminService;
     private final UserCardAssembler userCardAssembler;
     private final NotificationService notificationService;
     private final SensitiveWordFilter sensitiveWordFilter;
@@ -91,6 +98,7 @@ public class PostService {
                        FeedCacheEvictor feedCacheEvictor,
                        RelationService relationService,
                        UserService userService,
+                       UserAdminService userAdminService,
                        UserCardAssembler userCardAssembler,
                        NotificationService notificationService,
                        SensitiveWordFilter sensitiveWordFilter,
@@ -106,6 +114,7 @@ public class PostService {
         this.feedCacheEvictor = feedCacheEvictor;
         this.relationService = relationService;
         this.userService = userService;
+        this.userAdminService = userAdminService;
         this.userCardAssembler = userCardAssembler;
         this.notificationService = notificationService;
         this.sensitiveWordFilter = sensitiveWordFilter;
@@ -308,6 +317,93 @@ public class PostService {
         Page<PostInteractionRow> p = PageUtils.of(page, pageSize);
         IPage<PostInteractionRow> result = postMapper.selectFavoritedPosts(p, userId);
         return mapInteractionPage(result, userId, false);
+    }
+
+    public long countActivePosts() {
+        Long count = postMapper.selectCount(new LambdaQueryWrapper<Post>().eq(Post::getDeleted, false));
+        return count == null ? 0L : count;
+    }
+
+    public AdminPostSummary getAdminPostSummary(Long postId) {
+        if (postId == null) {
+            return null;
+        }
+        Post post = postMapper.selectById(postId);
+        if (post == null) {
+            return null;
+        }
+        return new AdminPostSummary(post.getId(), post.getAuthorId(), post.getContent(), Boolean.TRUE.equals(post.getDeleted()));
+    }
+
+    public Map<Long, AdminPostSummary> getAdminPostSummaryMap(Collection<Long> postIds) {
+        if (postIds == null || postIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> uniqueIds = postIds.stream().filter(id -> id != null).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (uniqueIds.isEmpty()) {
+            return Map.of();
+        }
+        return postMapper.selectBatchIds(uniqueIds).stream()
+                .collect(Collectors.toMap(
+                        Post::getId,
+                        p -> new AdminPostSummary(p.getId(), p.getAuthorId(), p.getContent(), Boolean.TRUE.equals(p.getDeleted()))
+                ));
+    }
+
+    @Transactional
+    public Long deleteByAdmin(Long postId) {
+        Post post = postMapper.selectById(postId);
+        if (post == null) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+        if (!Boolean.TRUE.equals(post.getDeleted())) {
+            postMapper.update(null, new LambdaUpdateWrapper<Post>()
+                    .eq(Post::getId, postId)
+                    .eq(Post::getDeleted, false)
+                    .set(Post::getDeleted, true)
+                    .set(Post::getUpdatedAt, LocalDateTime.now(ZoneOffset.UTC)));
+            feedCacheEvictor.evictAll();
+        }
+        return post.getAuthorId();
+    }
+
+    public PageResult<AdminPostItem> listPostsForAdmin(String rawKeyword, Boolean deleted, Integer page, Integer pageSize) {
+        String keyword = null;
+        if (rawKeyword != null && !rawKeyword.isBlank()) {
+            keyword = rawKeyword.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        }
+        Page<Post> p = PageUtils.of(page, pageSize);
+        IPage<Post> result = postMapper.selectAdminPosts(p, keyword, deleted);
+        List<Post> posts = result.getRecords();
+        if (posts.isEmpty()) {
+            return PageUtils.result(result, List.of());
+        }
+        List<Long> postIds = posts.stream().map(Post::getId).toList();
+        Set<Long> authorIds = posts.stream().map(Post::getAuthorId).collect(Collectors.toSet());
+        Map<Long, List<String>> imagesMap = loadImages(postIds);
+        Map<Long, AdminUserBrief> authorMap = userAdminService.getUserBriefMap(authorIds);
+        List<AdminPostItem> items = new ArrayList<>(posts.size());
+        for (Post post : posts) {
+            AdminUserBrief author = authorMap.get(post.getAuthorId());
+            items.add(new AdminPostItem(
+                    post.getId(),
+                    post.getAuthorId(),
+                    author == null ? null : author.username(),
+                    author == null ? null : author.nickname(),
+                    author == null ? null : author.avatarUrl(),
+                    author == null ? null : author.status(),
+                    post.getContent(),
+                    imagesMap.getOrDefault(post.getId(), List.of()),
+                    post.getVisibility(),
+                    safeInt(post.getLikeCount()),
+                    safeInt(post.getCommentCount()),
+                    safeInt(post.getFavoriteCount()),
+                    Boolean.TRUE.equals(post.getDeleted()),
+                    post.getExpiresAt(),
+                    post.getCreatedAt()
+            ));
+        }
+        return PageUtils.result(result, items);
     }
 
     protected PageResult<PostCard> mapInteractionPage(IPage<PostInteractionRow> page, Long viewerId, boolean isLike) {

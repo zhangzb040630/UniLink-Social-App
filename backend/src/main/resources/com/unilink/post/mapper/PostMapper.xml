@@ -109,4 +109,23 @@
         ORDER BY p.created_at DESC, p.id DESC
     </select>
 
+    <select id="selectAdminPosts" resultType="com.unilink.post.entity.Post">
+        SELECT p.* FROM posts p
+        LEFT JOIN users u ON u.id = p.author_id
+        LEFT JOIN user_profiles up ON up.user_id = p.author_id
+        <where>
+            <if test="deleted != null">
+                p.deleted = #{deleted}
+            </if>
+            <if test="keyword != null">
+                AND (
+                    p.content LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+                    OR up.nickname LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+                    OR u.username LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+                )
+            </if>
+        </where>
+        ORDER BY p.created_at DESC, p.id DESC
+    </select>
+
 </mapper>

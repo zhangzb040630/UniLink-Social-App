@@ -157,6 +157,42 @@ public class UserService {
     }
 
     @Transactional
+    public void banUserStatus(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        if ("ADMIN".equals(user.getRole())) {
+            throw new BusinessException(ErrorCode.CANNOT_BAN_ADMIN);
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<User>()
+                .eq(User::getId, userId)
+                .set(User::getStatus, "BANNED")
+                .set(User::getUpdatedAt, LocalDateTime.now(ZoneOffset.UTC)));
+    }
+
+    @Transactional
+    public void unbanUserStatus(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        if ("ADMIN".equals(user.getRole())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "管理员账号无需解封");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<User>()
+                .eq(User::getId, userId)
+                .set(User::getStatus, "ACTIVE")
+                .set(User::getUpdatedAt, LocalDateTime.now(ZoneOffset.UTC)));
+    }
+
+    public long countNormalUsers() {
+        Long count = userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getRole, "USER"));
+        return count == null ? 0L : count;
+    }
+
+    @Transactional
     public void seedAdminIfMissing(String username, String rawPassword) {
         User existingAdmin = userMapper.selectOne(new LambdaQueryWrapper<User>()
                 .eq(User::getRole, "ADMIN").orderByAsc(User::getId).last("LIMIT 1"));

@@ -117,4 +117,45 @@
         LIMIT 20
     </select>
 
+    <select id="selectAdminUsers" resultType="com.unilink.user.dto.AdminUserRow">
+        SELECT u.id, u.username, up.nickname, up.avatar_url, up.gender,
+               up.birthday, up.city, u.phone, u.email, u.role, u.status,
+               u.onboarding_done, u.last_active_at, u.created_at
+        FROM users u
+        LEFT JOIN user_profiles up ON up.user_id = u.id
+        WHERE u.role = 'USER'
+        <if test="status != null">
+          AND u.status = #{status}
+        </if>
+        <if test="keyword != null">
+          AND (
+              u.username LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+              OR up.nickname LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+              OR u.phone LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+          )
+        </if>
+        ORDER BY u.created_at DESC, u.id DESC
+    </select>
+
+    <select id="selectAdminTags" resultType="com.unilink.user.dto.AdminTagRow">
+        SELECT t.id, t.name, t.category, t.is_preset, t.created_by,
+               COALESCE(cp.nickname, cu.username) AS creator_nickname,
+               COUNT(DISTINCT ut.user_id) AS user_count,
+               t.created_at
+        FROM tags t
+        LEFT JOIN users cu ON cu.id = t.created_by
+        LEFT JOIN user_profiles cp ON cp.user_id = t.created_by
+        LEFT JOIN user_tags ut ON ut.tag_id = t.id
+        <where>
+            <if test="onlyCustom">
+                t.is_preset = 0
+            </if>
+            <if test="keyword != null">
+                AND t.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+            </if>
+        </where>
+        GROUP BY t.id, t.name, t.category, t.is_preset, t.created_by, cp.nickname, cu.username, t.created_at
+        ORDER BY t.is_preset ASC, t.created_at DESC, t.id DESC
+    </select>
+
 </mapper>

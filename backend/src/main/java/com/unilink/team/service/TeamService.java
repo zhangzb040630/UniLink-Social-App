@@ -431,10 +431,24 @@ public class TeamService {
     @Transactional
     public void dissolveByAdmin(Long teamId) {
         Team team = teamMapper.selectById(teamId);
-        if (team == null || TeamStatus.DISSOLVED.name().equals(team.getStatus())) {
+        if (team == null) {
+            throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
+        }
+        if (TeamStatus.DISSOLVED.name().equals(team.getStatus())) {
             return;
         }
         dissolveInternal(team, null);
+    }
+
+    @Transactional
+    public int dissolveActiveTeamsByLeader(Long leaderId) {
+        List<Team> activeTeams = teamMapper.selectList(new LambdaQueryWrapper<Team>()
+                .eq(Team::getLeaderId, leaderId)
+                .eq(Team::getStatus, TeamStatus.ACTIVE.name()));
+        for (Team team : activeTeams) {
+            dissolveInternal(team, null);
+        }
+        return activeTeams.size();
     }
 
     private void dissolveInternal(Team team, Long actorId) {

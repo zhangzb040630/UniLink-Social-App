@@ -13,6 +13,7 @@ import com.unilink.friend.service.RelationService;
 import com.unilink.notification.NotificationType;
 import com.unilink.notification.TargetType;
 import com.unilink.notification.service.NotificationService;
+import com.unilink.post.dto.AdminCommentSummary;
 import com.unilink.post.dto.CommentDto;
 import com.unilink.post.dto.CreateCommentRequest;
 import com.unilink.post.dto.ReplyDto;
@@ -29,11 +30,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class PostCommentService {
@@ -302,6 +306,59 @@ public class PostCommentService {
                 throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
             }
         }
+    }
+
+    public AdminCommentSummary getAdminCommentSummary(Long commentId) {
+        if (commentId == null) {
+            return null;
+        }
+        PostComment comment = postCommentMapper.selectById(commentId);
+        if (comment == null) {
+            return null;
+        }
+        return new AdminCommentSummary(
+                comment.getId(), comment.getPostId(), comment.getAuthorId(),
+                comment.getContent(), Boolean.TRUE.equals(comment.getDeleted()));
+    }
+
+    public Map<Long, AdminCommentSummary> getAdminCommentSummaryMap(Collection<Long> commentIds) {
+        if (commentIds == null || commentIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> uniqueIds = commentIds.stream().filter(id -> id != null).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (uniqueIds.isEmpty()) {
+            return Map.of();
+        }
+        return postCommentMapper.selectBatchIds(uniqueIds).stream()
+                .collect(Collectors.toMap(
+                        PostComment::getId,
+                        c -> new AdminCommentSummary(
+                                c.getId(), c.getPostId(), c.getAuthorId(),
+                                c.getContent(), Boolean.TRUE.equals(c.getDeleted()))
+                ));
+    }
+
+    @Transactional
+    public Long deleteByAdmin(Long commentId) {
+        PostComment comment = postCommentMapper.selectById(commentId);
+        if (comment == null) {
+            throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
+        }
+        if (!Boolean.TRUE.equals(comment.getDeleted())) {
+            int affected;
+            if (comment.getRootId() == null) {
+                int rootDeleted = postCommentMapper.softDeleteByIdIfActive(commentId);
+                int repliesDeleted = postCommentMapper.softDeleteRepliesByRootId(commentId);
+                affected = rootDeleted + repliesDeleted;
+            } else {
+                affected = postCommentMapper.softDeleteByIdIfActive(commentId);
+            }
+            if (affected > 0) {
+                postMapper.decrementCommentCount(comment.getPostId(), affected);
+                feedCacheEvictor.evictAll();
+            }
+        }
+        return comment.getAuthorId();
     }
 
     private ReplyDto toReplyDto(PostComment r, Map<Long, UserCard> cardMap, Long viewerId, boolean isPostAuthor) {

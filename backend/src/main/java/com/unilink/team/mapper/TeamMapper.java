@@ -24,6 +24,10 @@ public interface TeamMapper extends BaseMapper<Team> {
 
     IPage<TeamInteractionRow> selectFavoritedTeams(Page<TeamInteractionRow> page, @Param("viewerId") Long viewerId);
 
+    IPage<Team> selectAdminTeams(Page<Team> page,
+                                 @Param("keyword") String keyword,
+                                 @Param("status") String status);
+
     @Update("UPDATE teams SET like_count = like_count + 1 WHERE id = #{teamId}")
     int incrementLikeCount(@Param("teamId") Long teamId);
 
