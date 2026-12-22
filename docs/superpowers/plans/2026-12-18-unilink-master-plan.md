@@ -397,8 +397,8 @@ ORDER BY p.created_at DESC, p.id DESC
 **验收**：`TeamJoinFlowIT`（OPEN 直接加入；PASSWORD 正确/错误；APPROVAL 申请→拒绝→再申请→同意；满员拒绝（maxMembers=3 时第 3 人加入后第 4 人被拒）；过期后加入 TEAM_ENDED；解散后群聊会话仍在但成员标记失效；移除/退出权限；点赞收藏计数与通知）。提交 `feat(team): join flows, approvals, membership and likes`。
 
 ### Phase 3 验收清单
-- [ ] 好友、拉黑、队伍全部接口与测试通过；会话基础服务就绪
-- [ ] `./mvnw.cmd test` 全绿并提交
+- [x] 好友、拉黑、队伍全部接口与测试通过；会话基础服务就绪
+- [x] `./mvnw.cmd test` 全绿并提交
 
 ---
 

@@ -69,4 +69,38 @@ cd backend && ./mvnw.cmd test
 | GET | `/api/me/liked/posts` | 我点赞的动态（自动过滤失效/不可见） |
 | GET | `/api/me/favorites/posts` | 我收藏的动态（自动过滤失效/不可见） |
 
+## Phase 3 已实现接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/friends/requests` | 发送好友申请（30/天限流，500 上限） |
+| GET | `/api/friends/requests?type=received\|sent` | 收到的/发出的好友申请分页 |
+| POST | `/api/friends/requests/{id}/accept` | 同意好友申请（建好友+私聊会话+通知） |
+| POST | `/api/friends/requests/{id}/reject` | 拒绝好友申请（通知） |
+| POST | `/api/friends/requests/{id}/cancel` | 撤回好友申请 |
+| GET | `/api/friends` | 好友列表（含在线状态） |
+| DELETE | `/api/friends/{userId}` | 静默删除好友 |
+| POST / DELETE | `/api/blocks/{userId}` | 拉黑（解除好友+取消待处理申请）/ 解除拉黑 |
+| GET | `/api/blocks` | 黑名单列表 |
+| POST | `/api/teams` | 创建队伍（自动成为队长+建群聊会话） |
+| PUT | `/api/teams/{id}` | 队长编辑队伍 |
+| GET | `/api/teams` | 队伍列表（公开+可见私密，隐藏过期超 3 天） |
+| GET | `/api/teams/search?keyword=` | 按标题搜索队伍 |
+| GET | `/api/teams/mine?role=created\|joined` | 我的队伍（保留过期队伍） |
+| GET | `/api/teams/{id}` | 队伍详情（含成员/角色/会话 ID） |
+| PUT | `/api/teams/{id}/announcement` | 队长发/改公告 |
+| POST | `/api/teams/{id}/join` | 自由/密码加入队伍（Redis 分布式锁防超员） |
+| POST | `/api/teams/{id}/join-requests` | 答题审核提交入队申请 |
+| DELETE | `/api/teams/{id}/join-requests/{reqId}` | 申请人撤回入队申请 |
+| GET | `/api/teams/{id}/join-requests?status=PENDING\|HANDLED` | 队长查看入队申请列表 |
+| POST | `/api/teams/{id}/join-requests/{reqId}/approve` | 队长审批通过（Redis 分布式锁防超员） |
+| POST | `/api/teams/{id}/join-requests/{reqId}/reject` | 队长审批拒绝 |
+| DELETE | `/api/teams/{id}/members/{userId}` | 队长移除成员 |
+| DELETE | `/api/teams/{id}/members/me` | 队员主动退出（队长不可） |
+| POST | `/api/teams/{id}/dissolve` | 队长解散队伍（群聊保留只读，通知全员） |
+| POST / DELETE | `/api/teams/{id}/like` | 幂等点赞/取消点赞队伍 |
+| POST / DELETE | `/api/teams/{id}/favorite` | 幂等收藏/取消收藏队伍 |
+| GET | `/api/me/liked/teams` | 我点赞的队伍（自动过滤解散/不可见/过期超 3 天） |
+| GET | `/api/me/favorites/teams` | 我收藏的队伍（自动过滤解散/不可见/过期超 3 天） |
+
 统一响应：`{code, message, data}`；错误码见 `ErrorCode` 枚举。
