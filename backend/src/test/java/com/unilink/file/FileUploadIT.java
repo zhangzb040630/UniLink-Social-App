@@ -10,9 +10,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -66,5 +69,45 @@ class FileUploadIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.profile.avatarUrl").value(startsWith("/uploads/avatar/")));
+    }
+
+    @Test
+    void invalid_scene_returns_400() throws Exception {
+        String token = registerFresh();
+        MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", PNG_BYTES);
+        mockMvc.perform(multipart("/api/files/upload").file(file).param("scene", "../../evil")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
+    void missing_file_part_returns_400() throws Exception {
+        String token = registerFresh();
+        mockMvc.perform(multipart("/api/files/upload").param("scene", "avatar")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
+    void uploaded_file_is_served_and_traversal_blocked() throws Exception {
+        String token = registerFresh();
+        MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", PNG_BYTES);
+        MvcResult res = mockMvc.perform(multipart("/api/files/upload").file(file).param("scene", "avatar")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        String url = objectMapper.readTree(res.getResponse().getContentAsString())
+                .path("data").path("url").asText();
+
+        MvcResult served = mockMvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(served.getResponse().getContentAsByteArray()).isEqualTo(PNG_BYTES);
+
+        mockMvc.perform(get("/uploads/%2e%2e/application.yml"))
+                .andExpect(status().is4xxClientError())
+                .andExpect(content().string(not(containsString("datasource"))));
     }
 }

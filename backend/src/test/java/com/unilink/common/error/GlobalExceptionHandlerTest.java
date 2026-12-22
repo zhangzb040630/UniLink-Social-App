@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,5 +63,24 @@ class GlobalExceptionHandlerTest {
         assertThat(res.getStatusCode().value()).isEqualTo(405);
         assertThat(res.getBody()).isNotNull();
         assertThat(res.getBody().code()).isEqualTo(40500);
+    }
+
+    @Test
+    void maps_upload_size_exceeded_to_400() {
+        ResponseEntity<ApiResponse<Void>> res = handler.handleUploadSize(
+                new MaxUploadSizeExceededException(10 * 1024 * 1024));
+        assertThat(res.getStatusCode().value()).isEqualTo(400);
+        assertThat(res.getBody()).isNotNull();
+        assertThat(res.getBody().code()).isEqualTo(40000);
+        assertThat(res.getBody().message()).isEqualTo("图片不能超过 10MB");
+    }
+
+    @Test
+    void maps_missing_multipart_part_to_400() {
+        ResponseEntity<ApiResponse<Void>> res = handler.handleMultipart(
+                new MissingServletRequestPartException("file"));
+        assertThat(res.getStatusCode().value()).isEqualTo(400);
+        assertThat(res.getBody()).isNotNull();
+        assertThat(res.getBody().code()).isEqualTo(40000);
     }
 }
