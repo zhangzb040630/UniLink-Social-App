@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.unilink.post.mapper.PostCommentMapper">
+
+    <sql id="visibleComment">
+        c.deleted = 0
+        AND u.status = 'ACTIVE'
+        AND (c.author_id = #{viewerId} OR NOT EXISTS (
+            SELECT 1 FROM blocks b
+            WHERE (b.blocker_id = #{viewerId} AND b.blocked_id = c.author_id)
+               OR (b.blocker_id = c.author_id AND b.blocked_id = #{viewerId})
+        ))
+    </sql>
+
+    <select id="selectVisibleRootComments" resultType="com.unilink.post.entity.PostComment">
+        SELECT c.* FROM post_comments c
+        JOIN users u ON u.id = c.author_id
+        WHERE c.post_id = #{postId}
+          AND c.root_id IS NULL
+          AND <include refid="visibleComment"/>
+        ORDER BY c.created_at ASC, c.id ASC
+    </select>
+
+    <select id="selectVisibleReplies" resultType="com.unilink.post.entity.PostComment">
+        SELECT c.* FROM post_comments c
+        JOIN users u ON u.id = c.author_id
+        WHERE c.post_id = #{postId}
+          AND c.root_id = #{rootId}
+          AND <include refid="visibleComment"/>
+        ORDER BY c.created_at ASC, c.id ASC
+    </select>
+
+    <select id="selectAllVisibleRepliesByRootIds" resultType="com.unilink.post.entity.PostComment">
+        SELECT c.* FROM post_comments c
+        JOIN users u ON u.id = c.author_id
+        WHERE c.post_id = #{postId}
+          AND c.root_id IN
+          <foreach collection="rootIds" item="rootId" open="(" separator="," close=")">
+              #{rootId}
+          </foreach>
+          AND <include refid="visibleComment"/>
+        ORDER BY c.created_at ASC, c.id ASC
+    </select>
+
+</mapper>
