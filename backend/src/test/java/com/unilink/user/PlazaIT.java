@@ -178,13 +178,25 @@ class PlazaIT extends AbstractIntegrationTest {
         assertTrue(byTags.contains(aliceId));
         assertTrue(byTags.contains(bobId));
 
-        // 性别 / 年龄 / 城市 / 关键字
-        assertEquals(Set.of(aliceId), fetchPlazaIds(viewerToken, "?gender=FEMALE"));
-        assertEquals(Set.of(aliceId), fetchPlazaIds(viewerToken, "?ageMin=20&ageMax=25"));
-        assertEquals(Set.of(bobId), fetchPlazaIds(viewerToken, "?ageMin=28&ageMax=32"));
-        assertEquals(Set.of(bobId), fetchPlazaIds(viewerToken, "?city=上海"));
-        assertEquals(Set.of(aliceId), fetchPlazaIds(viewerToken, "?keyword=浙江"));
-        assertEquals(Set.of(bobId), fetchPlazaIds(viewerToken, "?keyword=摄影师"));
+        // 性别 / 年龄 / 城市 / 关键字（按本用例创建的 alice/bob 断言，避免受其他测试存量用户影响）
+        Set<Long> females = fetchPlazaIds(viewerToken, "?gender=FEMALE&pageSize=50");
+        assertTrue(females.contains(aliceId));
+        assertFalse(females.contains(bobId));
+        Set<Long> young = fetchPlazaIds(viewerToken, "?ageMin=20&ageMax=25&pageSize=50");
+        assertTrue(young.contains(aliceId));
+        assertFalse(young.contains(bobId));
+        Set<Long> older = fetchPlazaIds(viewerToken, "?ageMin=28&ageMax=32&pageSize=50");
+        assertTrue(older.contains(bobId));
+        assertFalse(older.contains(aliceId));
+        Set<Long> shanghai = fetchPlazaIds(viewerToken, "?city=上海&pageSize=50");
+        assertTrue(shanghai.contains(bobId));
+        assertFalse(shanghai.contains(aliceId));
+        Set<Long> zhejiang = fetchPlazaIds(viewerToken, "?keyword=浙江&pageSize=50");
+        assertTrue(zhejiang.contains(aliceId));
+        assertFalse(zhejiang.contains(bobId));
+        Set<Long> photo = fetchPlazaIds(viewerToken, "?keyword=摄影师&pageSize=50");
+        assertTrue(photo.contains(bobId));
+        assertFalse(photo.contains(aliceId));
 
         // 非法参数 -> 400
         mockMvc.perform(get("/api/plaza/profiles?gender=INVALID")

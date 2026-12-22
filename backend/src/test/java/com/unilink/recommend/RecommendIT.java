@@ -79,6 +79,16 @@ class RecommendIT extends AbstractIntegrationTest {
         return ids;
     }
 
+    private long createCustomTag(String token, String name) throws Exception {
+        MvcResult res = mockMvc.perform(post("/api/tags/custom")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", name))))
+                .andExpect(status().isOk())
+                .andReturn();
+        return objectMapper.readTree(res.getResponse().getContentAsString()).path("data").path("id").asLong();
+    }
+
     @Test
     void recommends_by_score_excludes_relations_and_evicts_cache_on_friend_change() throws Exception {
         String viewerToken = registerFresh();
@@ -87,12 +97,20 @@ class RecommendIT extends AbstractIntegrationTest {
         String pendingToken = registerFresh();
         String blockedToken = registerFresh();
 
-        List<Long> tags = getPresetTagIds(viewerToken);
-        onboard(viewerToken, tags.subList(0, 3), "浙江大学", "杭州", "软件工程", 22);
-        onboard(bestToken, tags.subList(0, 3), "浙江大学", "杭州", "软件工程", 22);
-        onboard(cityOnlyToken, tags.subList(5, 8), "上海交大", "杭州", "设计", 29);
-        onboard(pendingToken, tags.subList(0, 3), "浙江大学", "杭州", "软件工程", 22);
-        onboard(blockedToken, tags.subList(0, 3), "浙江大学", "杭州", "软件工程", 22);
+        // 使用独占自定义标签与独占城市，避免受其他集成测试存量用户干扰
+        List<Long> viewerTags = List.of(
+                createCustomTag(viewerToken, "推标甲"),
+                createCustomTag(viewerToken, "推标乙"),
+                createCustomTag(viewerToken, "推标丙"));
+        List<Long> otherTags = List.of(
+                createCustomTag(viewerToken, "推标丁"),
+                createCustomTag(viewerToken, "推标戊"),
+                createCustomTag(viewerToken, "推标己"));
+        onboard(viewerToken, viewerTags, "推荐专属大学", "推荐测试城", "推荐工程师", 22);
+        onboard(bestToken, viewerTags, "推荐专属大学", "推荐测试城", "推荐工程师", 22);
+        onboard(cityOnlyToken, otherTags, "上海交大", "推荐测试城", "设计", 29);
+        onboard(pendingToken, viewerTags, "推荐专属大学", "推荐测试城", "推荐工程师", 22);
+        onboard(blockedToken, viewerTags, "推荐专属大学", "推荐测试城", "推荐工程师", 22);
 
         long bestId = getUserId(bestToken);
         long cityOnlyId = getUserId(cityOnlyToken);
@@ -117,7 +135,7 @@ class RecommendIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.list[0].user.id").value(bestId))
                 .andExpect(jsonPath("$.data.list[0].score").value(145))
                 .andExpect(jsonPath("$.data.list[1].user.id").value(cityOnlyId))
-                .andExpect(jsonPath("$.data.list[1].reason").value("你们都在 杭州"))
+                .andExpect(jsonPath("$.data.list[1].reason").value("你们都在 推荐测试城"))
                 .andReturn();
         assertTrue(objectMapper.readTree(res.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
                 .path("data").path("list").get(0).path("reason").asText().startsWith("你们都喜欢 "));

@@ -487,8 +487,8 @@ reason: 共同标签 ≥1 → "你们都喜欢 {共同标签前2个，顿号分�
 **验收**：`SearchIT` 三类搜索与排除规则。提交 `feat(search): users, teams, tags search`。
 
 ### Phase 4 验收清单
-- [ ] 消息、额度、WS、通知、推荐、搜索接口与测试全部通过
-- [ ] 用 `websocat`/客户端或测试验证 WS 端到端；`./mvnw.cmd test` 全绿
+- [x] 消息、额度、WS、通知、推荐、搜索接口与测试全部通过
+- [x] 用 `websocat`/客户端或测试验证 WS 端到端；`./mvnw.cmd test` 全绿
 
 ---
 

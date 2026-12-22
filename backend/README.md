@@ -103,4 +103,24 @@ cd backend && ./mvnw.cmd test
 | GET | `/api/me/liked/teams` | 我点赞的队伍（自动过滤解散/不可见/过期超 3 天） |
 | GET | `/api/me/favorites/teams` | 我收藏的队伍（自动过滤解散/不可见/过期超 3 天） |
 
+## Phase 4 已实现接口与 WebSocket 协议
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/chat/conversations` | 会话列表（含未读数/陌生人剩余额度/解散标记） |
+| POST | `/api/chat/private/{userId}` | 打开或创建私聊会话 |
+| GET | `/api/chat/conversations/{id}/messages?beforeId=&limit=` | 历史消息分页（过滤入队前消息） |
+| POST | `/api/chat/conversations/{id}/messages` | 发送消息（REST，与 WS 共用幂等与额度逻辑） |
+| POST | `/api/chat/conversations/{id}/read` | 上报已读（单调递增） |
+| WS | `/ws?token=<JWT>` | 原生 JSON 协议：`PING/PONG`、`CHAT_SEND/CHAT_ACK/CHAT_MSG`、`READ`、`NOTIFY`、`ERROR` |
+| GET | `/api/notifications` | 通知分页列表 |
+| GET | `/api/notifications/unread-count` | 通知未读数 |
+| POST | `/api/notifications/{id}/read` | 单条通知已读 |
+| POST | `/api/notifications/read-all` | 全部通知已读 |
+| GET | `/api/recommendations?refresh=false` | 相似用户推荐（Jaccard+属性加权+理由+Redis 300s 缓存） |
+| GET | `/api/search/users?keyword=` | 搜索用户（用户名/昵称/标签名） |
+| GET | `/api/search/teams?keyword=` | 搜索队伍（复用私密与过期规则） |
+| GET | `/api/search/tags?keyword=` | 搜索标签（含使用人数） |
+| GET | `/api/tags/{id}/users` | 某标签下的用户列表 |
+
 统一响应：`{code, message, data}`；错误码见 `ErrorCode` 枚举。
