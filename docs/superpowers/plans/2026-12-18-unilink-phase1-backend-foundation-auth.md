@@ -2105,6 +2105,24 @@ class AuthFlowIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void lockout_is_case_insensitive_on_username() throws Exception {
+        String username = "MixCase" + (System.currentTimeMillis() % 10_000_000L);
+        registerAndGetToken(username, "Passw0rd1", uniquePhone());
+        String wrongLower = objectMapper.writeValueAsString(
+                Map.of("username", username.toLowerCase(), "password", "WrongPass1"));
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrongLower))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(10004));
+        }
+        String wrongUpper = objectMapper.writeValueAsString(
+                Map.of("username", username.toUpperCase(), "password", "WrongPass1"));
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrongUpper))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value(10005));
+    }
+
+    @Test
     void banned_user_cannot_login() throws Exception {
         String username = uniqueUsername();
         String phone = uniquePhone();
@@ -2169,10 +2187,16 @@ public record RegisterRequest(
 package com.unilink.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public record LoginRequest(
-        @NotBlank(message = "用户名不能为空") String username,
-        @NotBlank(message = "密码不能为空") String password
+        @NotBlank(message = "用户名不能为空")
+        @Size(max = 32, message = "用户名或密码格式不正确")
+        String username,
+
+        @NotBlank(message = "密码不能为空")
+        @Size(max = 64, message = "用户名或密码格式不正确")
+        String password
 ) {
 }
 ```
@@ -2315,6 +2339,7 @@ public class UserService {
 package com.unilink.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.unilink.auth.dto.AuthResponse;
 import com.unilink.auth.dto.LoginRequest;
 import com.unilink.auth.dto.RegisterRequest;
@@ -2329,6 +2354,7 @@ import com.unilink.user.mapper.UserProfileMapper;
 import com.unilink.user.service.UserService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -2336,6 +2362,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -2343,6 +2371,9 @@ public class AuthService {
 
     private static final int MAX_LOGIN_FAILURES = 5;
     private static final Duration LOCK_DURATION = Duration.ofMinutes(10);
+    private static final DefaultRedisScript<Long> INCR_WITH_TTL = new DefaultRedisScript<>(
+            "local c = redis.call('INCR', KEYS[1]) if c == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end return c",
+            Long.class);
 
     private final UserMapper userMapper;
     private final UserProfileMapper userProfileMapper;
@@ -2350,6 +2381,7 @@ public class AuthService {
     private final SessionService sessionService;
     private final UserService userService;
     private final StringRedisTemplate redis;
+    private final String dummyHash;
 
     public AuthService(UserMapper userMapper, UserProfileMapper userProfileMapper,
                        PasswordEncoder passwordEncoder, SessionService sessionService,
@@ -2360,6 +2392,7 @@ public class AuthService {
         this.sessionService = sessionService;
         this.userService = userService;
         this.redis = redis;
+        this.dummyHash = passwordEncoder.encode("dummy-password");
     }
 
     @Transactional
@@ -2398,7 +2431,7 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest req) {
-        String failKey = "login:fail:" + req.username();
+        String failKey = "login:fail:" + req.username().toLowerCase(Locale.ROOT);
         String failVal = redis.opsForValue().get(failKey);
         long failures = failVal == null ? 0 : Long.parseLong(failVal);
         if (failures >= MAX_LOGIN_FAILURES) {
@@ -2407,19 +2440,21 @@ public class AuthService {
             throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, "登录失败次数过多，请 " + minutes + " 分钟后再试");
         }
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUsername, req.username()));
-        if (user == null || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
-            Long cnt = redis.opsForValue().increment(failKey);
-            if (cnt != null && cnt == 1L) {
-                redis.expire(failKey, LOCK_DURATION);
-            }
+        boolean passwordOk = user != null && passwordEncoder.matches(req.password(), user.getPasswordHash());
+        if (user == null) {
+            passwordEncoder.matches(req.password(), dummyHash);
+        }
+        if (!passwordOk) {
+            redis.execute(INCR_WITH_TTL, List.of(failKey), String.valueOf(LOCK_DURATION.toSeconds()));
             throw new BusinessException(ErrorCode.BAD_CREDENTIALS);
         }
         if ("BANNED".equals(user.getStatus())) {
             throw new BusinessException(ErrorCode.ACCOUNT_BANNED);
         }
         redis.delete(failKey);
-        user.setLastActiveAt(LocalDateTime.now(ZoneOffset.UTC));
-        userMapper.updateById(user);
+        userMapper.update(null, new LambdaUpdateWrapper<User>()
+                .eq(User::getId, user.getId())
+                .set(User::getLastActiveAt, LocalDateTime.now(ZoneOffset.UTC)));
         SessionService.IssuedToken issued = sessionService.create(user.getId(), user.getRole());
         return new AuthResponse(issued.token(), userService.buildMe(user));
     }
@@ -2527,7 +2562,7 @@ public class UserController {
 - [ ] **Step 11: 运行测试确认通过**
 
 Run: `cd backend && ./mvnw.cmd test -Dtest=AuthFlowIT`
-Expected: `Tests run: 7, Failures: 0, Errors: 0`。
+Expected: `Tests run: 8, Failures: 0, Errors: 0`。
 
 - [ ] **Step 12: Commit**
 
