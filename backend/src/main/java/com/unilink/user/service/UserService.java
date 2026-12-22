@@ -33,6 +33,11 @@ public class UserService {
         this.tagMapper = tagMapper;
     }
 
+    public boolean isOnboardingDone(Long userId) {
+        User user = userMapper.selectById(userId);
+        return user != null && Boolean.TRUE.equals(user.getOnboardingDone());
+    }
+
     public MeResponse getMe(Long userId) {
         User user = userMapper.selectById(userId);
         if (user == null) {

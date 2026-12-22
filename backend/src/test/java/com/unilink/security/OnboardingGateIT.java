@@ -6,10 +6,9 @@ import com.unilink.user.entity.User;
 import com.unilink.user.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.MvcResult;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +23,9 @@ class OnboardingGateIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/plaza/posts").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(40301));
+        mockMvc.perform(get("/api/tags/1/users").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(40301));
     }
 
     @Test
@@ -33,9 +35,8 @@ class OnboardingGateIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/api/tags/1/users").header("Authorization", "Bearer " + token))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(40301));
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -48,10 +49,8 @@ class OnboardingGateIT extends AbstractIntegrationTest {
         patch.setOnboardingDone(true);
         userMapper.updateById(patch);
 
-        MvcResult res = mockMvc.perform(get("/api/plaza/posts").header("Authorization", "Bearer " + token))
-                .andReturn();
-        assertThat(res.getResponse().getStatus()).isNotEqualTo(403);
-        assertThat(objectMapper.readTree(res.getResponse().getContentAsString()).path("code").asInt())
-                .isNotEqualTo(40301);
+        mockMvc.perform(get("/api/plaza/posts").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(40400));
     }
 }

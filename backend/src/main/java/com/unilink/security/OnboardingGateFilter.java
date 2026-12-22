@@ -3,8 +3,7 @@ package com.unilink.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unilink.common.api.ApiResponse;
 import com.unilink.common.error.ErrorCode;
-import com.unilink.user.entity.User;
-import com.unilink.user.mapper.UserMapper;
+import com.unilink.user.service.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,11 +31,11 @@ public class OnboardingGateFilter extends OncePerRequestFilter {
             "/api/users/me/password",
             "/api/users/me/avatar");
 
-    private final UserMapper userMapper;
+    private final UserService userService;
     private final ObjectMapper objectMapper;
 
-    public OnboardingGateFilter(UserMapper userMapper, ObjectMapper objectMapper) {
-        this.userMapper = userMapper;
+    public OnboardingGateFilter(UserService userService, ObjectMapper objectMapper) {
+        this.userService = userService;
         this.objectMapper = objectMapper;
     }
 
@@ -45,8 +44,7 @@ public class OnboardingGateFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AuthUser me && !isAllowed(request.getRequestURI())) {
-            User user = userMapper.selectById(me.id());
-            if (user != null && !Boolean.TRUE.equals(user.getOnboardingDone())) {
+            if (!userService.isOnboardingDone(me.id())) {
                 response.setStatus(ErrorCode.ONBOARDING_REQUIRED.getHttpStatus().value());
                 response.setContentType("application/json;charset=UTF-8");
                 response.getWriter().write(objectMapper.writeValueAsString(ApiResponse.error(

@@ -1,7 +1,7 @@
 package com.unilink.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.unilink.user.mapper.UserMapper;
+import com.unilink.user.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -27,23 +27,23 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final SessionService sessionService;
     private final RestAuthHandlers restAuthHandlers;
-    private final UserMapper userMapper;
+    private final UserService userService;
     private final ObjectMapper objectMapper;
 
     public SecurityConfig(JwtService jwtService, SessionService sessionService,
-                          RestAuthHandlers restAuthHandlers, UserMapper userMapper,
+                          RestAuthHandlers restAuthHandlers, UserService userService,
                           ObjectMapper objectMapper) {
         this.jwtService = jwtService;
         this.sessionService = sessionService;
         this.restAuthHandlers = restAuthHandlers;
-        this.userMapper = userMapper;
+        this.userService = userService;
         this.objectMapper = objectMapper;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         JwtAuthFilter jwtAuthFilter = new JwtAuthFilter(jwtService, sessionService);
-        OnboardingGateFilter onboardingGateFilter = new OnboardingGateFilter(userMapper, objectMapper);
+        OnboardingGateFilter onboardingGateFilter = new OnboardingGateFilter(userService, objectMapper);
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
