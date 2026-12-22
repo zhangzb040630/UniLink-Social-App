@@ -11,8 +11,13 @@ import com.unilink.common.error.ErrorCode;
 import com.unilink.common.ratelimit.RateLimiter;
 import com.unilink.common.sensitive.SensitiveWordFilter;
 import com.unilink.friend.service.RelationService;
+import com.unilink.notification.NotificationType;
+import com.unilink.notification.TargetType;
+import com.unilink.notification.service.NotificationService;
 import com.unilink.post.PostVisibility;
 import com.unilink.post.dto.CreatePostRequest;
+import com.unilink.post.dto.FavoriteStatusResponse;
+import com.unilink.post.dto.LikeStatusResponse;
 import com.unilink.post.dto.PostCard;
 import com.unilink.post.dto.PostDetail;
 import com.unilink.post.dto.PostInteractionRow;
@@ -30,6 +35,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unilink.user.dto.UserCard;
 import com.unilink.user.service.UserCardAssembler;
+import com.unilink.user.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -68,7 +74,9 @@ public class PostService {
     private final PostAccessService postAccessService;
     private final FeedCacheEvictor feedCacheEvictor;
     private final RelationService relationService;
+    private final UserService userService;
     private final UserCardAssembler userCardAssembler;
+    private final NotificationService notificationService;
     private final SensitiveWordFilter sensitiveWordFilter;
     private final RateLimiter rateLimiter;
     private final StringRedisTemplate redis;
@@ -82,7 +90,9 @@ public class PostService {
                        PostAccessService postAccessService,
                        FeedCacheEvictor feedCacheEvictor,
                        RelationService relationService,
+                       UserService userService,
                        UserCardAssembler userCardAssembler,
+                       NotificationService notificationService,
                        SensitiveWordFilter sensitiveWordFilter,
                        RateLimiter rateLimiter,
                        StringRedisTemplate redis,
@@ -95,7 +105,9 @@ public class PostService {
         this.postAccessService = postAccessService;
         this.feedCacheEvictor = feedCacheEvictor;
         this.relationService = relationService;
+        this.userService = userService;
         this.userCardAssembler = userCardAssembler;
+        this.notificationService = notificationService;
         this.sensitiveWordFilter = sensitiveWordFilter;
         this.rateLimiter = rateLimiter;
         this.redis = redis;
@@ -220,6 +232,60 @@ public class PostService {
         Page<Post> p = PageUtils.of(page, pageSize == null ? 10 : pageSize);
         IPage<Post> result = postMapper.selectUserHomePosts(p, authorId, viewerId);
         return PageUtils.result(result, assembleCards(result.getRecords(), viewerId, Map.of(), Map.of()));
+    }
+
+    @Transactional
+    public LikeStatusResponse like(Long viewerId, Long postId) {
+        Post post = postAccessService.requireVisiblePost(postId, viewerId);
+        int inserted = postLikeMapper.insertIgnore(postId, viewerId);
+        if (inserted == 1) {
+            postMapper.incrementLikeCount(postId);
+            String actor = userService.getNickname(viewerId);
+            notificationService.create(post.getAuthorId(), NotificationType.POST_LIKE, viewerId,
+                    TargetType.POST, postId, actor + " 赞了你的动态");
+            feedCacheEvictor.evictAll();
+        }
+        Post latest = postMapper.selectById(postId);
+        return new LikeStatusResponse(true, safeInt(latest == null ? 0 : latest.getLikeCount()));
+    }
+
+    @Transactional
+    public LikeStatusResponse unlike(Long viewerId, Long postId) {
+        postAccessService.requireVisiblePost(postId, viewerId);
+        int deleted = postLikeMapper.deleteByPostAndUser(postId, viewerId);
+        if (deleted == 1) {
+            postMapper.decrementLikeCount(postId);
+            feedCacheEvictor.evictAll();
+        }
+        Post latest = postMapper.selectById(postId);
+        return new LikeStatusResponse(false, safeInt(latest == null ? 0 : latest.getLikeCount()));
+    }
+
+    @Transactional
+    public FavoriteStatusResponse favorite(Long viewerId, Long postId) {
+        Post post = postAccessService.requireVisiblePost(postId, viewerId);
+        int inserted = postFavoriteMapper.insertIgnore(postId, viewerId);
+        if (inserted == 1) {
+            postMapper.incrementFavoriteCount(postId);
+            String actor = userService.getNickname(viewerId);
+            notificationService.create(post.getAuthorId(), NotificationType.POST_FAVORITE, viewerId,
+                    TargetType.POST, postId, actor + " 收藏了你的动态");
+            feedCacheEvictor.evictAll();
+        }
+        Post latest = postMapper.selectById(postId);
+        return new FavoriteStatusResponse(true, safeInt(latest == null ? 0 : latest.getFavoriteCount()));
+    }
+
+    @Transactional
+    public FavoriteStatusResponse unfavorite(Long viewerId, Long postId) {
+        postAccessService.requireVisiblePost(postId, viewerId);
+        int deleted = postFavoriteMapper.deleteByPostAndUser(postId, viewerId);
+        if (deleted == 1) {
+            postMapper.decrementFavoriteCount(postId);
+            feedCacheEvictor.evictAll();
+        }
+        Post latest = postMapper.selectById(postId);
+        return new FavoriteStatusResponse(false, safeInt(latest == null ? 0 : latest.getFavoriteCount()));
     }
 
     public PageResult<PostCard> listMyPosts(Long userId, Integer page, Integer pageSize) {
