@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_state.dart';
+import 'core/navigation/app_navigator.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 import 'screens/splash_screen.dart';
@@ -44,10 +46,10 @@ import 'screens/edit_team_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const UniLinkApp());
+  runApp(const ProviderScope(child: UniLinkApp()));
 }
 
-class UniLinkApp extends StatelessWidget {
+class UniLinkApp extends ConsumerWidget {
   const UniLinkApp({super.key});
 
   static final Map<String, WidgetBuilder> _routes = {
@@ -91,11 +93,12 @@ class UniLinkApp extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appThemeMode,
       builder: (context, mode, _) {
         return MaterialApp(
+          navigatorKey: appNavigatorKey,
           title: 'UniLink · 日光会客厅',
           debugShowCheckedModeBanner: false,
           theme: buildUniTheme(Brightness.light),

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/network/api_exception.dart';
+import '../features/auth/providers/session_provider.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class RegisterScreen extends StatefulWidget {
+class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
@@ -16,6 +19,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _email = TextEditingController();
   bool _obscure1 = true;
   bool _obscure2 = true;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -27,7 +31,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_submitting) return;
     final u = _username.text.trim();
     if (!RegExp(r'^[A-Za-z0-9_]{3,20}$').hasMatch(u)) {
       showUniToast(context, '用户名需要 3–20 位字母、数字或下划线。');
@@ -50,7 +55,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
       showUniToast(context, '邮箱格式看起来不太对。');
       return;
     }
-    Navigator.of(context).pushNamed('/onboarding-flow');
+    setState(() => _submitting = true);
+    try {
+      await ref.read(sessionProvider.notifier).register(
+            username: u,
+            password: _password.text,
+            phone: _phone.text.trim(),
+            email: mail.isEmpty ? null : mail,
+          );
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil('/onboarding-flow', (_) => false);
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } catch (_) {
+      if (mounted) showUniToast(context, '注册失败，请稍后重试。');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -185,7 +206,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 16),
             SizedBox(
               height: 52,
-              child: UniButton('注册并继续', block: true, trailingIcon: 'arrow-right-outline', onTap: _submit),
+              child: UniButton(
+                _submitting ? '正在注册…' : '注册并继续',
+                block: true,
+                disabled: _submitting,
+                trailingIcon: _submitting ? null : 'arrow-right-outline',
+                onTap: _submit,
+              ),
             ),
             const SizedBox(height: 12),
             Center(

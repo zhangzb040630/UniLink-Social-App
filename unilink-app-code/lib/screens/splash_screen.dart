@@ -1,10 +1,38 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../features/auth/models/auth_models.dart';
+import '../features/auth/providers/session_provider.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
+
+  @override
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+  }
+
+  Future<void> _bootstrap() async {
+    final authState = await ref.read(sessionProvider.notifier).bootstrap();
+    if (!mounted || _navigated) return;
+    _navigated = true;
+    final target = switch (authState.status) {
+      AuthStatus.authenticated => '/plaza',
+      AuthStatus.needsOnboarding => '/onboarding',
+      _ => '/login',
+    };
+    Navigator.of(context).pushReplacementNamed(target);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +110,11 @@ class SplashScreen extends StatelessWidget {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).pushReplacementNamed('/login'),
+                onTap: () {
+                  if (_navigated) return;
+                  _navigated = true;
+                  Navigator.of(context).pushReplacementNamed('/login');
+                },
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(28),
                   child: Container(

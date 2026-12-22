@@ -1,18 +1,22 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/network/api_exception.dart';
+import '../features/auth/providers/session_provider.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _user = TextEditingController(text: 'linye');
-  final _pass = TextEditingController(text: '12345678');
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _user = TextEditingController();
+  final _pass = TextEditingController();
   bool _obscure = true;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -21,16 +25,33 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (_user.text.trim().isEmpty) {
+  Future<void> _submit() async {
+    if (_submitting) return;
+    final username = _user.text.trim();
+    if (username.isEmpty) {
       showUniToast(context, '先输入用户名。');
       return;
     }
-    if (_pass.text.length < 6) {
-      showUniToast(context, '密码至少 6 位。');
+    if (_pass.text.isEmpty) {
+      showUniToast(context, '请输入密码。');
       return;
     }
-    Navigator.of(context).pushReplacementNamed('/plaza');
+    setState(() => _submitting = true);
+    try {
+      final user = await ref.read(sessionProvider.notifier).login(
+            username: username,
+            password: _pass.text,
+          );
+      if (!mounted) return;
+      final nextRoute = user.onboardingDone ? '/plaza' : '/onboarding';
+      Navigator.of(context).pushNamedAndRemoveUntil(nextRoute, (_) => false);
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } catch (_) {
+      if (mounted) showUniToast(context, '登录失败，请稍后重试。');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -228,9 +249,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(
                     height: 52,
                     child: UniButton(
-                      '进广场看看',
+                      _submitting ? '正在进入…' : '进广场看看',
                       block: true,
-                      trailingIcon: 'arrow-right-outline',
+                      disabled: _submitting,
+                      trailingIcon: _submitting ? null : 'arrow-right-outline',
                       onTap: _submit,
                     ),
                   ),
