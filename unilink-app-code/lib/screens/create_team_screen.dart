@@ -19,13 +19,12 @@ class CreateTeamScreen extends ConsumerStatefulWidget {
 class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
   final _title = TextEditingController();
   final _desc = TextEditingController();
-  final _date = TextEditingController();
-  final _time = TextEditingController();
   final _place = TextEditingController();
   final _limit = TextEditingController();
   final _question = TextEditingController();
   final _password = TextEditingController();
 
+  DateTime? _eventDateTime;
   String _visibility = 'PUBLIC'; // PUBLIC | PRIVATE
   String _joinType = 'OPEN'; // OPEN | APPROVAL | PASSWORD
   String? _coverUrl;
@@ -37,8 +36,6 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
   void dispose() {
     _title.dispose();
     _desc.dispose();
-    _date.dispose();
-    _time.dispose();
     _place.dispose();
     _limit.dispose();
     _question.dispose();
@@ -81,65 +78,16 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     }
   }
 
-  Future<void> _pickDate() async {
+  Future<void> _pickEventDateTime() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: now,
+    final picked = await pickUniDateTime(
+      context,
+      initialDateTime: _eventDateTime,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
     );
     if (picked == null || !mounted) return;
-    setState(() => _date.text = formatDateYmd(picked));
-  }
-
-  Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: const TimeOfDay(hour: 9, minute: 0),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _time.text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    });
-  }
-
-  String? _buildEventTimeIso() {
-    final d = _date.text.trim();
-    final t = _time.text.trim();
-    if (d.isEmpty && t.isEmpty) return null;
-    if (d.isEmpty) {
-      showUniToast(context, '请先填写活动日期（YYYY-MM-DD）。');
-      return '';
-    }
-    final dm = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(d);
-    if (dm == null) {
-      showUniToast(context, '活动日期格式请使用 YYYY-MM-DD。');
-      return '';
-    }
-    var hh = 9;
-    var mm = 0;
-    if (t.isNotEmpty) {
-      final tm = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(t);
-      if (tm == null) {
-        showUniToast(context, '活动时间格式请使用 HH:mm。');
-        return '';
-      }
-      hh = int.parse(tm.group(1)!);
-      mm = int.parse(tm.group(2)!);
-      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) {
-        showUniToast(context, '请输入合法的活动时间。');
-        return '';
-      }
-    }
-    final dt = DateTime(
-      int.parse(dm.group(1)!),
-      int.parse(dm.group(2)!),
-      int.parse(dm.group(3)!),
-      hh,
-      mm,
-    );
-    return formatToUtcIso(dt);
+    setState(() => _eventDateTime = picked);
   }
 
   Future<void> _submit() async {
@@ -149,8 +97,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
       showUniToast(context, '队伍名称需为 1–30 个字。');
       return;
     }
-    final eventTimeIso = _buildEventTimeIso();
-    if (eventTimeIso == '') return;
+    final eventTimeIso = _eventDateTime != null ? formatToUtcIso(_eventDateTime!) : null;
 
     int? maxMembers;
     final limitRaw = _limit.text.trim();
@@ -216,10 +163,6 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TopNav(title: '发起一个小局', onBack: () => Navigator.of(context).maybePop()),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 13),
-              child: Text('不用很正式，把「做什么、什么时候、在哪」写清楚就好。', style: uiSans(size: 14, color: c.ink2, height: 1.7)),
-            ),
             _cover(context),
             const SizedBox(height: 15),
             _field(context, '队伍名称', UniTextField(controller: _title, hint: '给这个小局起个名字', maxLength: 30)),
@@ -233,53 +176,21 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const FieldLabel('活动日期', hint: '· 选填'),
-                          const Spacer(),
-                          InkWell(
-                            onTap: _pickDate,
-                            child: Text('选择', style: uiSans(size: 12, weight: FontWeight.w600, color: c.primarySoftInk)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      UniTextField(controller: _date, hint: 'YYYY-MM-DD'),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const FieldLabel('时间', hint: '· 选填'),
-                          const Spacer(),
-                          InkWell(
-                            onTap: _pickTime,
-                            child: Text('选择', style: uiSans(size: 12, weight: FontWeight.w600, color: c.primarySoftInk)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      UniTextField(controller: _time, hint: 'HH:mm'),
-                    ],
-                  ),
-                ),
-              ],
+            _field(
+              context,
+              '活动截止日期',
+              UniDateTimePickerField(
+                value: _eventDateTime,
+                hint: '请选择日期时间',
+                onTap: _pickEventDateTime,
+                onClear: () => setState(() => _eventDateTime = null),
+              ),
+              hint: '· 选填',
             ),
             const SizedBox(height: 14),
             _field(context, '在哪里集合', UniTextField(controller: _place, hint: '写一个大家好找的地方（选填）', maxLength: 100)),
             const SizedBox(height: 14),
-            Text('谁可以看见', style: uiSans(size: 13, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
+            const FieldLabel('谁可以看见'),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -289,7 +200,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            Text('怎么加入', style: uiSans(size: 13, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
+            const FieldLabel('怎么加入'),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -325,20 +236,23 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               ),
             ],
             const SizedBox(height: 14),
-            SizedBox(
-              width: 170,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _field(
-                    context,
-                    '人数上限',
-                    UniTextField(controller: _limit, hint: '不填则不限', keyboardType: TextInputType.number, maxLength: 3),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const FieldLabel('人数上限'),
+                const SizedBox(height: 7),
+                SizedBox(
+                  width: 108,
+                  child: UniTextField(
+                    controller: _limit,
+                    hint: '不填则不限',
+                    keyboardType: TextInputType.number,
+                    maxLength: 3,
                   ),
-                  const SizedBox(height: 7),
-                  Text('2–500 人，留空表示不限人数。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
-                ],
-              ),
+                ),
+                const SizedBox(height: 7),
+                Text('2–500 人，留空表示不限人数。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
+              ],
             ),
             const SizedBox(height: 21),
             Row(

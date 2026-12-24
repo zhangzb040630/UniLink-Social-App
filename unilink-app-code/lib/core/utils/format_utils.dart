@@ -68,6 +68,12 @@ String formatDateYmd(DateTime? dt) {
   return '${local.year}-${_two(local.month)}-${_two(local.day)}';
 }
 
+String formatDateTimeYmdHm(DateTime? dt) {
+  if (dt == null) return '';
+  final local = dt.toLocal();
+  return '${local.year}-${_two(local.month)}-${_two(local.day)} ${_two(local.hour)}:${_two(local.minute)}';
+}
+
 String formatMonthDay(DateTime? dt) {
   if (dt == null) return '';
   final local = dt.toLocal();

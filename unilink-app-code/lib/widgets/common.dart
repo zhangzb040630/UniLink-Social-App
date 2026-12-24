@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/config/app_config.dart';
+import '../core/utils/format_utils.dart';
 import '../features/chat/providers/realtime_providers.dart';
 import '../theme.dart';
 
@@ -1082,19 +1083,20 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(label, style: uiSans(size: 13, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
-        if (hint != null) ...[
-          const SizedBox(width: 6),
-          Padding(
-            padding: const EdgeInsets.only(left: 6),
-            child: Text(hint!, style: uiSans(size: 12, color: c.muted, height: 1.5)),
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: label,
+            style: uiSans(size: 16, weight: FontWeight.w600, color: c.ink, height: 1.45),
           ),
+          if (hint != null)
+            TextSpan(
+              text: '  $hint',
+              style: uiSans(size: 12, weight: FontWeight.w400, color: c.muted, height: 1.5),
+            ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -1115,6 +1117,7 @@ class UniTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final FocusNode? focusNode;
   final double borderRadius;
+  final EdgeInsetsGeometry? contentPadding;
   const UniTextField({
     super.key,
     this.controller,
@@ -1132,6 +1135,7 @@ class UniTextField extends StatelessWidget {
     this.textInputAction,
     this.focusNode,
     this.borderRadius = 16,
+    this.contentPadding,
   });
   @override
   Widget build(BuildContext context) {
@@ -1149,11 +1153,16 @@ class UniTextField extends StatelessWidget {
       keyboardType: keyboardType,
       maxLength: maxLength,
       textInputAction: textInputAction,
-      style: uiSans(size: 16, color: c.ink, height: 1.5),
+      style: uiSans(size: 15, color: c.ink, height: 1.5),
       decoration: InputDecoration(
         hintText: hint,
+        hintStyle: uiSans(size: 13, weight: FontWeight.w400, color: c.placeholder, height: 1.5),
         counterText: '',
-        contentPadding: EdgeInsets.symmetric(horizontal: borderRadius >= 24 ? 16 : 14, vertical: borderRadius >= 24 ? 10 : 13),
+        contentPadding: contentPadding ??
+            EdgeInsets.symmetric(
+              horizontal: borderRadius >= 24 ? 16 : 14,
+              vertical: borderRadius >= 24 ? 10 : 12,
+            ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
           borderSide: BorderSide(color: c.lineStrong),
@@ -1178,6 +1187,110 @@ class UniTextField extends StatelessWidget {
               ),
         prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 20),
         suffixIcon: suffix,
+      ),
+    );
+  }
+}
+
+/// 连续弹出日期与时间选择器，合并返回本地 DateTime；取消任一步则返回 null。
+Future<DateTime?> pickUniDateTime(
+  BuildContext context, {
+  DateTime? initialDateTime,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  TimeOfDay defaultTime = const TimeOfDay(hour: 9, minute: 0),
+}) async {
+  final base = initialDateTime ?? DateTime.now();
+  final clampedInitial = base.isBefore(firstDate)
+      ? firstDate
+      : (base.isAfter(lastDate) ? lastDate : base);
+  final pickedDate = await showDatePicker(
+    context: context,
+    initialDate: clampedInitial,
+    firstDate: firstDate,
+    lastDate: lastDate,
+  );
+  if (pickedDate == null || !context.mounted) return null;
+
+  final initialTime = initialDateTime != null
+      ? TimeOfDay(hour: initialDateTime.hour, minute: initialDateTime.minute)
+      : defaultTime;
+  final pickedTime = await showTimePicker(
+    context: context,
+    initialTime: initialTime,
+  );
+  if (pickedTime == null || !context.mounted) return null;
+
+  return DateTime(
+    pickedDate.year,
+    pickedDate.month,
+    pickedDate.day,
+    pickedTime.hour,
+    pickedTime.minute,
+  );
+}
+
+/// 只读日期时间选择框：点击整块区域触发选择器，不弹出软键盘，支持一键清除。
+class UniDateTimePickerField extends StatelessWidget {
+  final DateTime? value;
+  final String hint;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+  const UniDateTimePickerField({
+    super.key,
+    required this.value,
+    this.hint = '请选择日期时间',
+    required this.onTap,
+    this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final hasValue = value != null;
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: EdgeInsets.fromLTRB(14, 10, hasValue && onClear != null ? 6 : 14, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.lineStrong),
+          ),
+          child: Row(
+            children: [
+              AppIcon(
+                'calendar-outline',
+                size: 18,
+                color: hasValue ? c.ink2 : c.placeholder,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  hasValue ? formatDateTimeYmdHm(value) : hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: hasValue
+                      ? uiSans(size: 15, weight: FontWeight.w400, color: c.ink, height: 1.5)
+                      : uiSans(size: 13, weight: FontWeight.w400, color: c.placeholder, height: 1.5),
+                ),
+              ),
+              if (hasValue && onClear != null)
+                InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: onClear,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: AppIcon('x-outline', size: 17, color: c.muted),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1503,6 +1616,7 @@ void showFriendRequestSheet(
     context,
     StatefulBuilder(builder: (ctx, setLocal) {
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           UniSheetHeader(
             title: '和 $name 打个招呼',

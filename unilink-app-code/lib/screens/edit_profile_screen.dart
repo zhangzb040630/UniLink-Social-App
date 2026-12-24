@@ -375,7 +375,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             const SectionTitle('基本资料'),
             _field(context, '昵称', UniTextField(controller: _nick, hint: '你的昵称', maxLength: 20)),
             const SizedBox(height: 13),
-            Text('性别', style: uiSans(size: 13, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
+            const FieldLabel('性别'),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

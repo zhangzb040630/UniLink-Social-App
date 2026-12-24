@@ -1011,8 +1011,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         if (widget.tags.isNotEmpty) ...[
           Row(
             children: [
-              Text('兴趣 / 需求', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
-              const Spacer(),
+              const Expanded(child: FieldLabel('兴趣 / 需求')),
               Text(_selectedTagIds.isEmpty ? '不限' : '${_selectedTagIds.length} 项', style: uiSans(size: 12, color: c.muted, height: 1.5)),
             ],
           ),
@@ -1040,8 +1039,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         ],
         Row(
           children: [
-            Text('性别', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
-            const Spacer(),
+            const Expanded(child: FieldLabel('性别')),
             Text('单选', style: uiSans(size: 12, color: c.muted, height: 1.5)),
           ],
         ),
@@ -1058,8 +1056,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         const SizedBox(height: 17),
         Row(
           children: [
-            Text('年龄段', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
-            const Spacer(),
+            const Expanded(child: FieldLabel('年龄段')),
             Text('单选', style: uiSans(size: 12, color: c.muted, height: 1.5)),
           ],
         ),
@@ -1094,8 +1091,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         const SizedBox(height: 17),
         Row(
           children: [
-            Text('城市 / 关键词', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
-            const Spacer(),
+            const Expanded(child: FieldLabel('城市 / 关键词')),
             Text('选填', style: uiSans(size: 12, color: c.muted, height: 1.5)),
           ],
         ),

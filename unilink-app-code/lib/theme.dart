@@ -185,6 +185,8 @@ class UniColors {
       ];
 
   bool get _isDark => identical(this, UniColors.dark);
+
+  Color get placeholder => _isDark ? const Color(0xFF818EA6) : const Color(0xFF9CA3AF);
 }
 
 extension UniContext on BuildContext {
@@ -270,8 +272,8 @@ ThemeData buildUniTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface,
-      hintStyle: uiSans(size: 16, color: c.muted, height: 1.5),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      hintStyle: uiSans(size: 13, weight: FontWeight.w400, color: c.placeholder, height: 1.5),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: c.lineStrong, width: 1),

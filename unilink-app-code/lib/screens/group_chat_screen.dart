@@ -695,24 +695,29 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
         border: Border(top: BorderSide(color: c.line)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          IconCircleButton(
-            'photo-outline',
-            size: 44,
-            onTap: _uploadingImage ? null : _pickAndSendImage,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: IconCircleButton(
+              'photo-outline',
+              size: 44,
+              onTap: _uploadingImage ? null : _pickAndSendImage,
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: SizedBox(
-              height: 48,
-              child: UniTextField(
-                controller: _input,
-                hint: '和队友说点什么…',
-                maxLength: 1000,
-                borderRadius: 24,
-                textInputAction: TextInputAction.send,
-                onChanged: (_) => setState(() {}),
-              ),
+            child: UniTextField(
+              controller: _input,
+              hint: '和队友说点什么…',
+              minLines: 1,
+              maxLines: 5,
+              maxLength: 1000,
+              borderRadius: 16,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              onChanged: (_) => setState(() {}),
             ),
           ),
           const SizedBox(width: 8),

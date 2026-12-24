@@ -115,7 +115,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   ],
                 ),
               ),
-              Text('发生了什么？', style: uiSans(size: 13, weight: FontWeight.w600, color: c.ink2, height: 1.5)),
+              const FieldLabel('发生了什么？'),
               const SizedBox(height: 8),
               for (var i = 0; i < _options.length; i++) ...[
                 if (i > 0) const SizedBox(height: 8),

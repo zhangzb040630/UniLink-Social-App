@@ -255,8 +255,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Text(g.title, style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
-                    const Spacer(),
+                    Expanded(child: FieldLabel(g.title)),
+                    const SizedBox(width: 8),
                     Text(g.sub, style: uiSans(size: 12, color: c.muted, height: 1.5)),
                   ],
                 ),

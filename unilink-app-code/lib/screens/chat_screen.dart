@@ -773,29 +773,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         border: Border(top: BorderSide(color: c.line)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (_isFriend) ...[
-            IconCircleButton(
-              'photo-outline',
-              size: 44,
-              onTap: _uploadingImage ? null : _pickAndSendImage,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: IconCircleButton(
+                'photo-outline',
+                size: 44,
+                onTap: _uploadingImage ? null : _pickAndSendImage,
+              ),
             ),
             const SizedBox(width: 8),
           ],
           Expanded(
-            child: SizedBox(
-              height: 48,
-              child: UniTextField(
-                controller: _input,
-                hint: _isFriend
-                    ? '说点什么…'
-                    : (_remaining > 0 ? '说句简单的开场白（≤30字）…' : '请先加为好友后再发消息'),
-                maxLength: _isFriend ? 1000 : 30,
-                borderRadius: 24,
-                enabled: enabled,
-                textInputAction: TextInputAction.send,
-                onChanged: (_) => setState(() {}),
-              ),
+            child: UniTextField(
+              controller: _input,
+              hint: _isFriend
+                  ? '说点什么…'
+                  : (_remaining > 0 ? '说句简单的开场白（≤30字）…' : '请先加为好友后再发消息'),
+              minLines: 1,
+              maxLines: 5,
+              maxLength: _isFriend ? 1000 : 30,
+              borderRadius: 16,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              enabled: enabled,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              onChanged: (_) => setState(() {}),
             ),
           ),
           const SizedBox(width: 8),

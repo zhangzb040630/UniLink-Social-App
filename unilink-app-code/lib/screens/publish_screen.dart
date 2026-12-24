@@ -19,29 +19,18 @@ class PublishScreen extends ConsumerStatefulWidget {
 
 class _PublishScreenState extends ConsumerState<PublishScreen> {
   final _text = TextEditingController();
-  final _date = TextEditingController();
-  final _time = TextEditingController();
 
   final List<String> _imageUrls = [];
   List<UserCardModel> _selectedFriends = const [];
   String _visibility = 'PUBLIC'; // PUBLIC | FRIENDS | PARTIAL | PRIVATE
   bool _expire = false;
+  DateTime? _expireDateTime;
   bool _uploading = false;
   bool _submitting = false;
 
   @override
-  void initState() {
-    super.initState();
-    final def = DateTime.now().add(const Duration(hours: 24));
-    _date.text = formatDateYmd(def);
-    _time.text = '${def.hour.toString().padLeft(2, '0')}:${def.minute.toString().padLeft(2, '0')}';
-  }
-
-  @override
   void dispose() {
     _text.dispose();
-    _date.dispose();
-    _time.dispose();
     super.dispose();
   }
 
@@ -110,44 +99,18 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     }
   }
 
-  Future<void> _pickExpireDate() async {
+  Future<void> _pickExpireDateTime() async {
     final now = DateTime.now();
-    final current = _parseExpireDateTime() ?? now.add(const Duration(hours: 24));
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: current.isBefore(now) ? now : current,
+    final def = now.add(const Duration(hours: 24));
+    final picked = await pickUniDateTime(
+      context,
+      initialDateTime: _expireDateTime ?? def,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
+      defaultTime: TimeOfDay(hour: def.hour, minute: def.minute),
     );
     if (picked == null || !mounted) return;
-    setState(() => _date.text = formatDateYmd(picked));
-  }
-
-  Future<void> _pickExpireTime() async {
-    final current = _parseExpireDateTime() ?? DateTime.now().add(const Duration(hours: 24));
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _time.text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    });
-  }
-
-  DateTime? _parseExpireDateTime() {
-    final d = _date.text.trim();
-    final t = _time.text.trim();
-    final dm = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(d);
-    final tm = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(t);
-    if (dm == null || tm == null) return null;
-    final y = int.parse(dm.group(1)!);
-    final m = int.parse(dm.group(2)!);
-    final day = int.parse(dm.group(3)!);
-    final hh = int.parse(tm.group(1)!);
-    final mm = int.parse(tm.group(2)!);
-    if (m < 1 || m > 12 || day < 1 || day > 31 || hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
-    return DateTime(y, m, day, hh, mm);
+    setState(() => _expireDateTime = picked);
   }
 
   Future<void> _submit() async {
@@ -163,9 +126,9 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     }
     String? expiresAtIso;
     if (_expire) {
-      final dt = _parseExpireDateTime();
+      final dt = _expireDateTime;
       if (dt == null) {
-        showUniToast(context, '过期时间格式请使用 YYYY-MM-DD 和 HH:mm。');
+        showUniToast(context, '请选择过期时间。');
         return;
       }
       if (!dt.isAfter(DateTime.now())) {
@@ -219,10 +182,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               leadingIcon: 'x-outline',
               onBack: () => Navigator.of(context).maybePop(),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text('不用写得漂亮，清楚、真实就好。', style: uiSans(size: 13, color: c.ink2, height: 1.7)),
-            ),
             UniCard(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
               child: Column(
@@ -238,13 +197,13 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                       textAlignVertical: TextAlignVertical.top,
                       maxLength: 2000,
                       onChanged: (_) => setState(() {}),
-                      style: uiSans(size: 16, color: c.ink, height: 1.78),
+                      style: uiSans(size: 15, color: c.ink, height: 1.7),
                       decoration: InputDecoration(
                         filled: false,
                         counterText: '',
                         border: InputBorder.none,
                         hintText: '此刻想说什么？比如：今晚想去西湖边跑 5 公里，有人一起吗？',
-                        hintStyle: uiSans(size: 16, color: c.muted, height: 1.78),
+                        hintStyle: uiSans(size: 13, weight: FontWeight.w400, color: c.placeholder, height: 1.7),
                         contentPadding: const EdgeInsets.fromLTRB(13, 13, 13, 8),
                       ),
                     ),
@@ -405,7 +364,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('让这条动态过期', style: uiSans(size: 14, weight: FontWeight.w600, color: c.ink, height: 1.5)),
+                        Text('设置过期时间', style: uiSans(size: 16, weight: FontWeight.w600, color: c.ink, height: 1.45)),
                         const SizedBox(height: 2),
                         Text('到期后只对你自己可见，关系不必一直挂着。', style: uiSans(size: 12, color: c.muted, height: 1.5)),
                       ],
@@ -454,51 +413,12 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               ),
             ),
             if (_expire) ...[
-              const SizedBox(height: 9),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 115,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text('过期日期', style: uiSans(size: 12, weight: FontWeight.w500, color: c.muted, height: 1.5)),
-                            const Spacer(),
-                            InkWell(
-                              onTap: _pickExpireDate,
-                              child: Text('选择', style: uiSans(size: 12, weight: FontWeight.w600, color: c.primarySoftInk)),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 7),
-                        UniTextField(controller: _date, hint: 'YYYY-MM-DD'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 85,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text('时间', style: uiSans(size: 12, weight: FontWeight.w500, color: c.muted, height: 1.5)),
-                            const Spacer(),
-                            InkWell(
-                              onTap: _pickExpireTime,
-                              child: Text('选择', style: uiSans(size: 12, weight: FontWeight.w600, color: c.primarySoftInk)),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 7),
-                        UniTextField(controller: _time, hint: 'HH:mm'),
-                      ],
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 10),
+              UniDateTimePickerField(
+                value: _expireDateTime,
+                hint: '请选择日期时间',
+                onTap: _pickExpireDateTime,
+                onClear: () => setState(() => _expireDateTime = null),
               ),
             ],
             const SizedBox(height: 22),
