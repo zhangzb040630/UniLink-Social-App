@@ -596,8 +596,8 @@ reason: 共同标签 ≥1 → "你们都喜欢 {共同标签前2个，顿号分�
 9. `flutter analyze` 0 error；`flutter test` 通过；管理后台 `flutter analyze` 0 error
 
 ### Phase 6 验收清单
-- [ ] 上面 9 条端到端清单全部通过并记录结果
-- [ ] App 与管理后台无演示级硬编码数据残留（搜索/全局 grep 检查）
+- [x] 上面 9 条端到端清单全部通过并记录结果（2026-12-24 实测：live E2E 三段 `part1` → Admin `part2` → `part3` 全绿；修复 `ApiClient.uploadFile` 魔数/`Content-Type` 与 `RecommendItemModel.reason` 解析两处真实缺陷；后端 90/90、App `flutter analyze` 0 error/0 warning 与 12/12 测试、Admin `flutter analyze` 0 error/0 warning 与 4/4 测试通过）
+- [x] App 与管理后台无演示级硬编码数据残留（全局排查并清理 `ArtPanel`/`FeedPostCard`/`goOrToast`/`showFriendRequestSheet` 遗留分支/`SavedPostCard` 默认示例文案；审计 0 命中）
 
 ---
 

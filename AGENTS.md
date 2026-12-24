@@ -7,6 +7,7 @@
 - 总实施计划与工程约定：[docs/superpowers/plans/2026-12-18-unilink-master-plan.md](docs/superpowers/plans/2026-12-18-unilink-master-plan.md)
 - 架构与数据库图表：`docs/diagrams/*.drawio`
 - 视觉交接规范：`design/unilink-app/handoff/HANDOFF.md`、`design/unilink-admin/handoff/HANDOFF.md`
+- 项目交接说明：新会话开发前先阅读 [交接说明.md](交接说明.md)
 
 ---
 
