@@ -76,7 +76,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
               children: [
                 AdminButton('刷新', icon: 'refresh-outline', kind: AdminButtonKind.secondary, onTap: _load),
                 const SizedBox(width: 9),
-                AdminButton('去处理举报', icon: 'flag-outline', onTap: () => Navigator.of(context).pushReplacementNamed('/reports')),
+                AdminButton('去处理举报', icon: 'flag-outline', onTap: () => navigateAdmin(context, '/reports')),
               ],
             ),
           ),
@@ -242,7 +242,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   padding: const EdgeInsets.only(top: 2),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
-                    onTap: () => Navigator.of(context).pushReplacementNamed('/reports'),
+                    onTap: () => navigateAdmin(context, '/reports'),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
                       child: Row(
@@ -342,7 +342,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                     const SizedBox(width: 10),
                     Text(formatAdminShortTime(r.createdAt), style: uiSans(size: 12, color: c.muted, height: 1.5)),
                     const SizedBox(width: 10),
-                    AdminButton('去看', kind: AdminButtonKind.soft, small: true, onTap: () => Navigator.of(context).pushReplacementNamed('/reports')),
+                    AdminButton('去看', kind: AdminButtonKind.soft, small: true, onTap: () => navigateAdmin(context, '/reports')),
                   ],
                 ),
               ),

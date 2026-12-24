@@ -432,7 +432,7 @@ class AdminSidebar extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          if (!isOn) Navigator.of(context).pushReplacementNamed(route);
+          if (!isOn) navigateAdmin(context, route);
         },
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
@@ -519,6 +519,106 @@ class AdminTopbar extends StatelessWidget {
   }
 }
 
+class AdminShellScope extends InheritedWidget {
+  final String activeRoute;
+  final ValueChanged<String> onNavigate;
+  const AdminShellScope({
+    super.key,
+    required this.activeRoute,
+    required this.onNavigate,
+    required super.child,
+  });
+
+  static AdminShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AdminShellScope>();
+
+  @override
+  bool updateShouldNotify(AdminShellScope oldWidget) =>
+      oldWidget.activeRoute != activeRoute;
+}
+
+void navigateAdmin(BuildContext context, String route) {
+  final scope = AdminShellScope.maybeOf(context);
+  if (scope != null) {
+    scope.onNavigate(route);
+    return;
+  }
+  Navigator.of(context).pushReplacementNamed(route);
+}
+
+class AdminWorkspace extends StatefulWidget {
+  final String initialRoute;
+  final Map<String, (String crumb, WidgetBuilder builder)> pages;
+  const AdminWorkspace({
+    super.key,
+    required this.initialRoute,
+    required this.pages,
+  });
+
+  @override
+  State<AdminWorkspace> createState() => _AdminWorkspaceState();
+}
+
+class _AdminWorkspaceState extends State<AdminWorkspace> {
+  late String _route;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _route = widget.pages.containsKey(widget.initialRoute) ? widget.initialRoute : '/';
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _navigate(String next) {
+    if (next == _route || !widget.pages.containsKey(next)) return;
+    setState(() => _route = next);
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final page = widget.pages[_route] ?? widget.pages['/']!;
+    return AdminShellScope(
+      activeRoute: _route,
+      onNavigate: _navigate,
+      child: Scaffold(
+        backgroundColor: c.bg,
+        body: Row(
+          children: [
+            AdminSidebar(active: _route),
+            Expanded(
+              child: Column(
+                children: [
+                  AdminTopbar(crumb: page.$1),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(34, 26, 34, 42),
+                      child: KeyedSubtree(
+                        key: ValueKey(_route),
+                        child: page.$2(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class AdminShell extends StatelessWidget {
   final String active;
   final String crumb;
@@ -526,6 +626,9 @@ class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.active, required this.crumb, required this.child});
   @override
   Widget build(BuildContext context) {
+    if (AdminShellScope.maybeOf(context) != null) {
+      return child;
+    }
     final c = context.c;
     return Scaffold(
       backgroundColor: c.bg,

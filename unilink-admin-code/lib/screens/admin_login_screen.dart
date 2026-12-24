@@ -293,11 +293,22 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     ValueChanged<String>? onSubmitted,
   }) {
     final c = context.c;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: BorderSide(color: c.lineStrong),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: BorderSide(color: c.primary),
+    );
     return SizedBox(
+      width: double.infinity,
       height: 46,
       child: TextField(
         controller: ctrl,
         obscureText: obscure,
+        maxLines: 1,
+        textAlignVertical: TextAlignVertical.center,
         onSubmitted: onSubmitted,
         style: uiSans(size: 13, color: c.ink, height: 1.5),
         decoration: InputDecoration(
@@ -305,12 +316,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           hintStyle: uiSans(size: 13, color: const Color(0xFFAAA695), height: 1.5),
           filled: true,
           fillColor: c.surface,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 13),
-          isDense: true,
+          constraints: const BoxConstraints.tightFor(height: 46),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 0),
           suffixIcon: suffix,
-          suffixIconConstraints: const BoxConstraints(minWidth: 43, minHeight: 34),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: c.lineStrong)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: c.primary)),
+          suffixIconConstraints: const BoxConstraints.tightFor(width: 44, height: 46),
+          border: border,
+          enabledBorder: border,
+          focusedBorder: focusedBorder,
         ),
       ),
     );
