@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_state.dart';
 import 'core/navigation/app_navigator.dart';
+import 'features/chat/providers/realtime_providers.dart';
 import 'theme.dart';
 import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
@@ -93,6 +94,7 @@ class UniLinkApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(realtimeLifecycleProvider);
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appThemeMode,
       builder: (context, mode, _) {

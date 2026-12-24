@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/config/app_config.dart';
+import '../features/chat/providers/realtime_providers.dart';
 import '../theme.dart';
 
 /* ───────────────────────────── Icon ───────────────────────────── */
@@ -214,7 +216,7 @@ class MainScaffold extends StatelessWidget {
   }
 }
 
-class BottomNav extends StatelessWidget {
+class BottomNav extends ConsumerWidget {
   final String active;
   const BottomNav({super.key, required this.active});
 
@@ -227,8 +229,9 @@ class BottomNav extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
+    final totalUnread = ref.watch(totalUnreadCountProvider);
     return Container(
       color: c.bg,
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
@@ -245,7 +248,8 @@ class BottomNav extends StatelessWidget {
             ),
             child: Row(
               children: [
-                for (final tab in _tabs) Expanded(child: _item(context, tab)),
+                for (final tab in _tabs)
+                  Expanded(child: _item(context, tab, totalUnread)),
               ],
             ),
           ),
@@ -255,10 +259,11 @@ class BottomNav extends StatelessWidget {
     );
   }
 
-  Widget _item(BuildContext context, (String, String, String) tab) {
+  Widget _item(BuildContext context, (String, String, String) tab, int totalUnread) {
     final c = context.c;
     final isOn = tab.$1 == active;
     final color = isOn ? c.primarySoftInk : c.muted;
+    final badgeText = totalUnread > 99 ? '99+' : '$totalUnread';
     final item = Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(18),
@@ -280,7 +285,7 @@ class BottomNav extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   AppIcon(tab.$3, size: 23, color: color),
-                  if (tab.$1 == 'messages')
+                  if (tab.$1 == 'messages' && totalUnread > 0)
                     Positioned(
                       top: -9,
                       right: -13,
@@ -295,7 +300,7 @@ class BottomNav extends StatelessWidget {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          '3',
+                          badgeText,
                           style: uiSans(
                             size: 12,
                             weight: FontWeight.w800,

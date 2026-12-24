@@ -1,79 +1,214 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/config/app_config.dart';
+import '../core/navigation/route_args.dart';
+import '../core/utils/format_utils.dart';
+import '../features/chat/models/chat_models.dart';
+import '../features/chat/providers/realtime_providers.dart';
+import '../features/notification/models/notification_models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class MessagesScreen extends StatefulWidget {
+class MessagesScreen extends ConsumerStatefulWidget {
   const MessagesScreen({super.key});
+
   @override
-  State<MessagesScreen> createState() => _MessagesScreenState();
+  ConsumerState<MessagesScreen> createState() => _MessagesScreenState();
 }
 
-class _MessagesScreenState extends State<MessagesScreen> {
+class _MessagesScreenState extends ConsumerState<MessagesScreen> {
   int _tab = 0;
-  bool _hasUnread = true;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      final inbox = ref.read(inboxProvider);
+      ref.read(inboxProvider.notifier).refreshAll(
+            silent: inbox.conversationsLoaded && inbox.notificationsLoaded,
+          );
+    });
+  }
+
+  Future<void> _onRefresh() async {
+    if (_tab == 0) {
+      await ref.read(inboxProvider.notifier).refreshConversations();
+    } else {
+      await ref.read(inboxProvider.notifier).refreshNotifications();
+    }
+  }
+
+  Future<void> _openConversation(ConversationItemModel item) async {
+    if (item.isPrivate) {
+      final peer = item.peerUser;
+      if (peer == null) {
+        showUniToast(context, '对方信息暂不可用。');
+        return;
+      }
+      await Navigator.of(context).pushNamed(
+        '/chat',
+        arguments: ChatArgs(
+          conversationId: item.id,
+          peerUserId: peer.id,
+          peerName: peer.nickname,
+          peerAvatarUrl: peer.avatarUrl,
+          isFriend: item.isFriend ?? false,
+          strangerRemaining: item.strangerRemaining,
+        ),
+      );
+    } else if (item.isTeam) {
+      final team = item.team;
+      await Navigator.of(context).pushNamed(
+        '/group-chat',
+        arguments: GroupChatArgs(
+          conversationId: item.id,
+          teamId: team?.id ?? 0,
+          teamTitle: team?.title ?? '队伍群聊',
+          teamDissolved: item.teamDissolved,
+        ),
+      );
+    }
+    if (mounted) {
+      unawaited(ref.read(inboxProvider.notifier).refreshConversations(silent: true));
+    }
+  }
+
+  Future<void> _openNotification(NotificationItemModel item) async {
+    if (!item.isRead) {
+      unawaited(ref.read(inboxProvider.notifier).markNotificationRead(item.id));
+    }
+    final nav = Navigator.of(context);
+    final targetId = item.targetId;
+    switch (item.type) {
+      case 'FRIEND_REQUEST':
+        await nav.pushNamed('/friend-requests');
+        return;
+      case 'FRIEND_ACCEPTED':
+      case 'FRIEND_REJECTED':
+        final uid = item.actor?.id ?? (item.targetType == 'USER' ? targetId : null);
+        if (uid != null && uid > 0) {
+          await nav.pushNamed('/profile', arguments: ProfileArgs(uid));
+        } else {
+          await nav.pushNamed('/friends');
+        }
+        return;
+      case 'TEAM_APPLY':
+        if (targetId != null && targetId > 0) {
+          await nav.pushNamed('/team-approvals', arguments: TeamApprovalsArgs(targetId));
+          return;
+        }
+        break;
+      case 'TEAM_APPROVED':
+      case 'TEAM_REJECTED':
+      case 'TEAM_REMOVED':
+      case 'TEAM_DISSOLVED':
+      case 'TEAM_LIKE':
+      case 'TEAM_FAVORITE':
+        if (targetId != null && targetId > 0) {
+          await nav.pushNamed('/team-detail', arguments: TeamDetailArgs(targetId));
+          return;
+        }
+        break;
+      case 'POST_LIKE':
+      case 'POST_COMMENT':
+      case 'POST_REPLY':
+      case 'POST_FAVORITE':
+        if (targetId != null && targetId > 0) {
+          await nav.pushNamed('/post-detail', arguments: PostDetailArgs(targetId));
+          return;
+        }
+        break;
+    }
+
+    if (item.targetType == 'POST' && targetId != null && targetId > 0) {
+      await nav.pushNamed('/post-detail', arguments: PostDetailArgs(targetId));
+    } else if (item.targetType == 'TEAM' && targetId != null && targetId > 0) {
+      await nav.pushNamed('/team-detail', arguments: TeamDetailArgs(targetId));
+    } else if (item.targetType == 'USER' && targetId != null && targetId > 0) {
+      await nav.pushNamed('/profile', arguments: ProfileArgs(targetId));
+    } else if (item.targetType == 'FRIEND_REQUEST') {
+      await nav.pushNamed('/friend-requests');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final inbox = ref.watch(inboxProvider);
+
     return MainScaffold(
       active: 'messages',
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const PageHeader(kicker: '日光会客厅 · 消息', title: '有人找你。', lead: '慢慢回，不着急。'),
-            SegmentedTabs(
-              labels: const ['聊天', '通知'],
-              selected: _tab,
-              unreadDots: [false, _hasUnread && _tab == 0],
-              onChanged: (v) => setState(() => _tab = v),
-            ),
-            const SizedBox(height: 12),
-            if (_tab == 0) _chats(context) else _notices(context),
-          ],
+      child: RefreshIndicator(
+        color: c.primary,
+        backgroundColor: c.surface,
+        onRefresh: _onRefresh,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const PageHeader(kicker: '日光会客厅 · 消息', title: '有人找你。', lead: '慢慢回，不着急。'),
+              SegmentedTabs(
+                labels: const ['聊天', '通知'],
+                selected: _tab,
+                unreadDots: [
+                  inbox.chatUnreadCount > 0 && _tab == 1,
+                  inbox.notificationUnreadCount > 0 && _tab == 0,
+                ],
+                onChanged: (v) {
+                  setState(() => _tab = v);
+                  if (v == 1 && !inbox.notificationsLoaded) {
+                    ref.read(inboxProvider.notifier).refreshNotifications();
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              if (_tab == 0) _chats(context, inbox) else _notices(context, inbox),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _chats(BuildContext context) {
+  Widget _chats(BuildContext context, InboxState inbox) {
     final c = context.c;
+    if (inbox.loadingConversations && !inbox.conversationsLoaded) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (inbox.conversationsError != null && inbox.conversations.isEmpty) {
+      return _StateCard(
+        title: '会话暂时没拉回来',
+        subtitle: inbox.conversationsError!,
+        actionLabel: '重新加载',
+        onAction: () => ref.read(inboxProvider.notifier).refreshConversations(),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        UniListCard(
-          children: [
-            _ChatRow(
-              avatar: const Avatar('野', tone: 'sun', size: 46),
-              name: '陈野',
-              tag: '陌生人',
-              tagColor: c.sunSoftInk,
-              time: '19:42',
-              preview: '今晚西湖边，慢慢跑，等你一起。',
-              unread: 2,
-              onTap: () => Navigator.of(context).pushNamed('/chat'),
-            ),
-            _ChatRow(
-              avatar: _TeamAvatar(label: '跑'),
-              name: '今晚西湖夜跑 · 5km',
-              tag: '队伍',
-              tagColor: c.muted,
-              time: '18:05',
-              preview: '陈野：今晚 19:00 断桥见，记得穿亮一点。',
-              onTap: () => Navigator.of(context).pushNamed('/group-chat'),
-            ),
-            _ChatRow(
-              avatar: _TeamAvatar(label: '游', dissolved: true),
-              name: '周末桌游局',
-              tag: '已解散',
-              tagColor: c.muted,
-              time: '昨天',
-              preview: '群聊已解散，记录只读。',
-              muted: true,
-            ),
-          ],
-        ),
+        if (inbox.conversations.isEmpty)
+          _StateCard(
+            title: '还没有对话',
+            subtitle: '去广场或队伍里打个招呼，这里就会亮起来。',
+            actionLabel: '去广场看看',
+            onAction: () => Navigator.of(context).pushReplacementNamed('/plaza'),
+          )
+        else
+          UniListCard(
+            children: [
+              for (final item in inbox.conversations) _buildConversationRow(context, item),
+            ],
+          ),
         const SizedBox(height: 18),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -98,8 +233,49 @@ class _MessagesScreenState extends State<MessagesScreen> {
     );
   }
 
-  Widget _notices(BuildContext context) {
+  Widget _buildConversationRow(BuildContext context, ConversationItemModel item) {
     final c = context.c;
+    if (item.isPrivate) {
+      final peer = item.peerUser;
+      final isFriend = item.isFriend == true;
+      return _ChatRow(
+        avatar: Avatar(
+          avatarInitial(peer?.nickname),
+          tone: avatarToneForId(peer?.id ?? item.id),
+          imageUrl: peer?.avatarUrl,
+          size: 46,
+        ),
+        name: item.displayName,
+        tag: isFriend ? '好友' : '陌生人',
+        tagColor: isFriend ? c.sageInk : c.sunSoftInk,
+        time: formatRelativeTime(item.updatedAt),
+        preview: item.previewText,
+        unread: item.unread,
+        onTap: () => _openConversation(item),
+      );
+    }
+    return _ChatRow(
+      avatar: _TeamAvatar(
+        label: avatarInitial(item.team?.title ?? '队'),
+        coverUrl: item.team?.coverUrl,
+        dissolved: item.teamDissolved,
+      ),
+      name: item.displayName,
+      tag: item.teamDissolved ? '已解散' : '队伍',
+      tagColor: c.muted,
+      time: formatRelativeTime(item.updatedAt),
+      preview: item.previewText,
+      unread: item.unread,
+      muted: item.teamDissolved,
+      onTap: () => _openConversation(item),
+    );
+  }
+
+  Widget _notices(BuildContext context, InboxState inbox) {
+    final c = context.c;
+    final hasUnread = inbox.notificationUnreadCount > 0 ||
+        inbox.notifications.any((n) => !n.isRead);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -107,10 +283,17 @@ class _MessagesScreenState extends State<MessagesScreen> {
           padding: const EdgeInsets.fromLTRB(2, 2, 2, 8),
           child: Row(
             children: [
-              Expanded(child: Text('最近的回应，都在这里。', style: uiSans(size: 13, color: c.muted, height: 1.5))),
+              Expanded(
+                child: Text(
+                  '最近的回应，都在这里。',
+                  style: uiSans(size: 13, color: c.muted, height: 1.5),
+                ),
+              ),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: _hasUnread ? () => setState(() => _hasUnread = false) : null,
+                onTap: hasUnread
+                    ? () => ref.read(inboxProvider.notifier).markAllNotificationsRead()
+                    : null,
                 child: SizedBox(
                   height: 44,
                   child: Padding(
@@ -121,7 +304,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         style: uiSans(
                           size: 13,
                           weight: FontWeight.w600,
-                          color: _hasUnread ? c.primarySoftInk : c.muted,
+                          color: hasUnread ? c.primarySoftInk : c.muted,
                           height: 1.4,
                         ),
                       ),
@@ -132,64 +315,129 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ],
           ),
         ),
-        UniListCard(
-          children: [
-            _NoticeRow(
-              icon: 'heart-outline',
-              iconTone: 'coral',
-              name: '周姨',
-              text: ' 评论了你的动态：“我也想去夜跑，几点出发呀？”',
-              time: '5 分钟前',
-              type: '动态',
-              unread: _hasUnread,
-              onTap: () => Navigator.of(context).pushNamed('/post-detail'),
-            ),
-            _NoticeRow(
-              icon: 'users-outline',
-              iconTone: 'primary',
-              name: '陈野',
-              text: ' 发布了队伍公告：“今晚 19:00 断桥集合，零基础也能跟上。”',
-              time: '1 小时前',
-              type: '队伍',
-              onTap: () => Navigator.of(context).pushNamed('/team-detail'),
-            ),
-            _NoticeRow(
-              icon: 'thumb-up-outline',
-              iconTone: 'sun',
-              name: '小满',
-              text: ' 赞了你的动态“今晚想跑 5 公里，有人同行吗？”',
-              time: '3 小时前',
-              type: '动态',
-              onTap: () => showUniToast(context, '这条通知对应的动态会在完整版本里展开。'),
-            ),
-            _NoticeRow(
-              icon: 'bell-outline',
-              iconTone: 'sage',
-              name: '欢迎来到日光会客厅。',
-              text: '你选好了 3 个标签，广场已经为你亮灯。',
-              time: '昨天',
-              type: '系统',
-              nameBold: true,
+        if (inbox.loadingNotifications && !inbox.notificationsLoaded)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 48),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (inbox.notificationsError != null && inbox.notifications.isEmpty)
+          _StateCard(
+            title: '通知暂时没拉回来',
+            subtitle: inbox.notificationsError!,
+            actionLabel: '重新加载',
+            onAction: () => ref.read(inboxProvider.notifier).refreshNotifications(),
+          )
+        else if (inbox.notifications.isEmpty)
+          const _StateCard(
+            title: '暂时没有新通知',
+            subtitle: '有好友申请、点赞评论或队伍动态时，会第一时间出现在这里。',
+          )
+        else ...[
+          UniListCard(
+            children: [
+              for (final item in inbox.notifications) _buildNoticeRow(item),
+            ],
+          ),
+          if (inbox.hasMoreNotifications) ...[
+            const SizedBox(height: 12),
+            Center(
+              child: UniButton(
+                inbox.loadingMoreNotifications ? '加载中…' : '加载更多通知',
+                kind: UniButtonKind.secondary,
+                small: true,
+                disabled: inbox.loadingMoreNotifications,
+                onTap: () => ref.read(inboxProvider.notifier).loadMoreNotifications(),
+              ),
             ),
           ],
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: Text('点一条通知，会带你去到它说的地方。', style: uiSans(size: 12, color: c.muted, height: 1.6)),
-        ),
+          const SizedBox(height: 16),
+          Center(
+            child: Text(
+              '点一条通知，会带你去到它说的地方。',
+              style: uiSans(size: 12, color: c.muted, height: 1.6),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildNoticeRow(NotificationItemModel item) {
+    final actorName = item.actor?.nickname ?? '';
+    String lead = '';
+    String rest = item.content;
+    if (actorName.isNotEmpty && item.content.startsWith(actorName)) {
+      lead = actorName;
+      rest = item.content.substring(actorName.length);
+    } else if (actorName.isNotEmpty && item.content.isEmpty) {
+      lead = actorName;
+      rest = ' 发来一条互动提醒';
+    }
+    return _NoticeRow(
+      icon: item.iconName,
+      iconTone: item.iconTone,
+      name: lead,
+      text: rest,
+      time: formatRelativeTime(item.createdAt),
+      type: item.categoryLabel,
+      unread: !item.isRead,
+      onTap: () => _openNotification(item),
+    );
+  }
+}
+
+class _StateCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _StateCard({
+    required this.title,
+    required this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return UniCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      child: Column(
+        children: [
+          Text(title, style: uiSans(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.45)),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: uiSans(size: 13, color: c.muted, height: 1.65),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            UniButton(actionLabel!, kind: UniButtonKind.soft, small: true, onTap: onAction),
+          ],
+        ],
+      ),
     );
   }
 }
 
 class _TeamAvatar extends StatelessWidget {
   final String label;
+  final String? coverUrl;
   final bool dissolved;
-  const _TeamAvatar({required this.label, this.dissolved = false});
+
+  const _TeamAvatar({
+    required this.label,
+    this.coverUrl,
+    this.dissolved = false,
+  });
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    final fallback = Container(
       width: 46,
       height: 46,
       alignment: Alignment.center,
@@ -206,7 +454,24 @@ class _TeamAvatar extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: uiSerif(size: 18, weight: FontWeight.w800, color: dissolved ? c.muted : const Color(0xFFFFF9ED), height: 1),
+        style: uiSerif(
+          size: 18,
+          weight: FontWeight.w800,
+          color: dissolved ? c.muted : const Color(0xFFFFF9ED),
+          height: 1,
+        ),
+      ),
+    );
+    final resolved = AppConfig.resolveMediaUrl(coverUrl);
+    if (resolved.isEmpty || dissolved) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(15),
+      child: Image.network(
+        resolved,
+        width: 46,
+        height: 46,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }
@@ -219,6 +484,7 @@ class _ChatRow extends StatelessWidget {
   final int unread;
   final bool muted;
   final VoidCallback? onTap;
+
   const _ChatRow({
     required this.avatar,
     required this.name,
@@ -230,9 +496,11 @@ class _ChatRow extends StatelessWidget {
     this.muted = false,
     this.onTap,
   });
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final badgeText = unread > 99 ? '99+' : '$unread';
     final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: ConstrainedBox(
@@ -261,7 +529,10 @@ class _ChatRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(tag, style: uiSans(size: 12, weight: FontWeight.w500, color: tagColor, height: 1.4)),
+                      Text(
+                        tag,
+                        style: uiSans(size: 12, weight: FontWeight.w500, color: tagColor, height: 1.4),
+                      ),
                       const Spacer(),
                       Text(time, style: uiSans(size: 12, color: c.muted, height: 1.5)),
                     ],
@@ -284,8 +555,14 @@ class _ChatRow extends StatelessWidget {
                           height: 20,
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: c.coral, borderRadius: BorderRadius.circular(999)),
-                          child: Text('$unread', style: uiSans(size: 12, weight: FontWeight.w800, color: c.sunInk, height: 1)),
+                          decoration: BoxDecoration(
+                            color: c.coral,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            badgeText,
+                            style: uiSans(size: 12, weight: FontWeight.w800, color: c.sunInk, height: 1),
+                          ),
                         ),
                       ],
                     ],
@@ -304,8 +581,9 @@ class _ChatRow extends StatelessWidget {
 
 class _NoticeRow extends StatelessWidget {
   final String icon, iconTone, name, text, time, type;
-  final bool unread, nameBold;
+  final bool unread;
   final VoidCallback? onTap;
+
   const _NoticeRow({
     required this.icon,
     required this.iconTone,
@@ -314,9 +592,9 @@ class _NoticeRow extends StatelessWidget {
     required this.time,
     required this.type,
     this.unread = false,
-    this.nameBold = false,
     this.onTap,
   });
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -340,15 +618,16 @@ class _NoticeRow extends StatelessWidget {
                   TextSpan(
                     style: uiSans(size: 13, color: unread ? c.ink : c.ink2, height: 1.7),
                     children: [
-                      TextSpan(
-                        text: name,
-                        style: uiSans(
-                          size: 13,
-                          weight: FontWeight.w700,
-                          color: unread ? c.ink : c.ink2,
-                          height: 1.7,
+                      if (name.isNotEmpty)
+                        TextSpan(
+                          text: name,
+                          style: uiSans(
+                            size: 13,
+                            weight: FontWeight.w700,
+                            color: unread ? c.ink : c.ink2,
+                            height: 1.7,
+                          ),
                         ),
-                      ),
                       TextSpan(text: text),
                     ],
                   ),
@@ -368,7 +647,11 @@ class _NoticeRow extends StatelessWidget {
             const SizedBox(width: 8),
             Padding(
               padding: const EdgeInsets.only(top: 7),
-              child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.coral, shape: BoxShape.circle)),
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: c.coral, shape: BoxShape.circle),
+              ),
             ),
           ],
         ],
