@@ -1495,7 +1495,7 @@ void showFriendRequestSheet(
   String name, {
   String? hint,
   VoidCallback? onSent,
-  Future<bool> Function(String message)? onSubmit,
+  required Future<bool> Function(String message) onSubmit,
 }) {
   final ctrl = TextEditingController();
   var submitting = false;
@@ -1534,12 +1534,6 @@ void showFriendRequestSheet(
                   submitting ? '发送中…' : '发送申请',
                   disabled: submitting,
                   onTap: () async {
-                    if (onSubmit == null) {
-                      Navigator.of(ctx).pop();
-                      onSent?.call();
-                      showUniToast(context, '好友申请已发给$name。');
-                      return;
-                    }
                     setLocal(() => submitting = true);
                     final ok = await onSubmit(ctrl.text.trim());
                     if (!ctx.mounted) return;
@@ -1558,16 +1552,6 @@ void showFriendRequestSheet(
       );
     }),
   ).whenComplete(ctrl.dispose);
-}
-
-void goOrToast(BuildContext context, String route) {
-  final nav = Navigator.of(context);
-  if (route.isEmpty) return;
-  if (route == 'back') {
-    if (nav.canPop()) nav.pop();
-    return;
-  }
-  nav.pushNamed(route);
 }
 
 class UniLogo extends StatelessWidget {

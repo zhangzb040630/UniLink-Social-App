@@ -100,4 +100,37 @@ void main() {
     expect(called, isTrue);
     expect(await storage.readToken(), isNull);
   });
+
+  test('uploadFile detects PNG magic bytes and sets image/png contentType', () async {
+    String? sentMime;
+    String? sentFilename;
+    final dio = Dio(BaseOptions(baseUrl: 'http://test.local'));
+    dio.httpClientAdapter = _MockAdapter((options) async {
+      final form = options.data as FormData;
+      final file = form.files.first.value;
+      sentMime = file.contentType?.mimeType;
+      sentFilename = file.filename;
+      return _jsonBody({
+        'code': 0,
+        'message': 'ok',
+        'data': {'url': '/uploads/post/demo.png'},
+      });
+    });
+
+    const pngHeader = <int>[
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+      0x00, 0x00, 0x00, 0x0D,
+    ];
+    final client = ApiClient(dio: dio, tokenStorage: MemoryTokenStorage('jwt-up'));
+    final data = await client.uploadFile(
+      '/api/files/upload',
+      bytes: pngHeader,
+      filename: 'photo.jpg',
+      queryParameters: {'scene': 'post'},
+    ) as Map<String, dynamic>;
+
+    expect(sentMime, 'image/png');
+    expect(sentFilename, 'photo.png');
+    expect(data['url'], '/uploads/post/demo.png');
+  });
 }

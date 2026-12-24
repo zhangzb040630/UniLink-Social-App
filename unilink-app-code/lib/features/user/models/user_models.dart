@@ -156,7 +156,16 @@ class RecommendItemModel {
   });
 
   factory RecommendItemModel.fromJson(Map<String, dynamic> json) {
-    final reasons = (json['reasons'] as List?)?.map((e) => e.toString()).toList() ?? const <String>[];
+    final rawReasons = json['reasons'];
+    final reasons = <String>[];
+    if (rawReasons is List) {
+      reasons.addAll(rawReasons.map((e) => e.toString().trim()).where((s) => s.isNotEmpty));
+    } else {
+      final single = json['reason']?.toString().trim() ?? '';
+      if (single.isNotEmpty) {
+        reasons.add(single);
+      }
+    }
     return RecommendItemModel(
       user: UserCardModel.fromJson(Map<String, dynamic>.from(json['user'] as Map)),
       score: (json['score'] as num?)?.toDouble() ?? 0,

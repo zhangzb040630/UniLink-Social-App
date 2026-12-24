@@ -97,8 +97,13 @@ class ApiClient {
     required String filename,
     Map<String, dynamic>? queryParameters,
   }) {
+    final meta = _resolveImageUploadMeta(bytes, filename);
     final formData = FormData.fromMap({
-      'file': MultipartFile.fromBytes(bytes, filename: filename),
+      'file': MultipartFile.fromBytes(
+        bytes,
+        filename: meta.filename,
+        contentType: meta.mimeType == null ? null : DioMediaType.parse(meta.mimeType!),
+      ),
     });
     return _request(
       path,
@@ -109,6 +114,83 @@ class ApiClient {
         options: Options(contentType: Headers.multipartFormDataContentType),
       ),
     );
+  }
+
+  static ({String filename, String? mimeType}) _resolveImageUploadMeta(
+    List<int> bytes,
+    String rawFilename,
+  ) {
+    final cleaned = rawFilename.trim();
+    final detected = _detectImageMagic(bytes) ?? _detectImageByExt(cleaned);
+    if (detected == null) {
+      return (filename: cleaned.isEmpty ? 'upload.bin' : cleaned, mimeType: null);
+    }
+
+    final (mime, canonicalExt, allowedExts) = detected;
+    if (cleaned.isEmpty) {
+      return (filename: 'upload.$canonicalExt', mimeType: mime);
+    }
+    final dot = cleaned.lastIndexOf('.');
+    if (dot < 0 || dot == cleaned.length - 1) {
+      return (filename: '$cleaned.$canonicalExt', mimeType: mime);
+    }
+    final stem = cleaned.substring(0, dot);
+    final ext = cleaned.substring(dot + 1).toLowerCase();
+    if (allowedExts.contains(ext)) {
+      return (filename: cleaned, mimeType: mime);
+    }
+    return (filename: '${stem.isEmpty ? 'upload' : stem}.$canonicalExt', mimeType: mime);
+  }
+
+  static (String, String, Set<String>)? _detectImageMagic(List<int> b) {
+    if (b.length >= 8 &&
+        b[0] == 0x89 &&
+        b[1] == 0x50 &&
+        b[2] == 0x4E &&
+        b[3] == 0x47 &&
+        b[4] == 0x0D &&
+        b[5] == 0x0A &&
+        b[6] == 0x1A &&
+        b[7] == 0x0A) {
+      return ('image/png', 'png', const {'png'});
+    }
+    if (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) {
+      return ('image/jpeg', 'jpg', const {'jpg', 'jpeg'});
+    }
+    if (b.length >= 6 &&
+        b[0] == 0x47 && // G
+        b[1] == 0x49 && // I
+        b[2] == 0x46 && // F
+        b[3] == 0x38 && // 8
+        (b[4] == 0x37 || b[4] == 0x39) && // 7 | 9
+        b[5] == 0x61) {
+      return ('image/gif', 'gif', const {'gif'});
+    }
+    if (b.length >= 12 &&
+        b[0] == 0x52 && // R
+        b[1] == 0x49 && // I
+        b[2] == 0x46 && // F
+        b[3] == 0x46 && // F
+        b[8] == 0x57 && // W
+        b[9] == 0x45 && // E
+        b[10] == 0x42 && // B
+        b[11] == 0x50) {
+      return ('image/webp', 'webp', const {'webp'});
+    }
+    return null;
+  }
+
+  static (String, String, Set<String>)? _detectImageByExt(String filename) {
+    final dot = filename.lastIndexOf('.');
+    if (dot < 0 || dot == filename.length - 1) return null;
+    final ext = filename.substring(dot + 1).toLowerCase();
+    return switch (ext) {
+      'jpg' || 'jpeg' => ('image/jpeg', 'jpg', const {'jpg', 'jpeg'}),
+      'png' => ('image/png', 'png', const {'png'}),
+      'webp' => ('image/webp', 'webp', const {'webp'}),
+      'gif' => ('image/gif', 'gif', const {'gif'}),
+      _ => null,
+    };
   }
 
   Future<dynamic> _request(

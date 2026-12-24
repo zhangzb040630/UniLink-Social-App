@@ -88,7 +88,7 @@ class SavedPostCard extends StatelessWidget {
     required this.name,
     required this.sub,
     required this.text,
-    this.source = '2 小时前 · 动态',
+    this.source = '',
     this.removeLabel = '已赞',
     this.removeIcon = 'heart-filled',
     this.savedStyle = false,

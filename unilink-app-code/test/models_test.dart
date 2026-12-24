@@ -108,8 +108,8 @@ void main() {
       'list': [
         {
           'user': sampleUserJson(id: 3, nickname: '小满'),
-          'score': 0.85,
-          'reasons': ['同城杭州', '共同标签：夜跑'],
+          'score': 85,
+          'reason': '你们都喜欢 夜跑、摄影',
         },
       ],
       'needMoreTags': true,
@@ -117,7 +117,7 @@ void main() {
     });
     expect(rec.needMoreTags, isTrue);
     expect(rec.hint, '再选 2 个标签推荐更准');
-    expect(rec.list.first.reasons.length, 2);
+    expect(rec.list.first.reasons, ['你们都喜欢 夜跑、摄影']);
   });
 
   test('Team models parse full/role/joinType states', () {
