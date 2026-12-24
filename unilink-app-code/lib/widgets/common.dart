@@ -1485,41 +1485,73 @@ void showUniToast(BuildContext context, String text) {
   );
 }
 
-void showFriendRequestSheet(BuildContext context, String name, {String? hint, VoidCallback? onSent}) {
+void showFriendRequestSheet(
+  BuildContext context,
+  String name, {
+  String? hint,
+  VoidCallback? onSent,
+  Future<bool> Function(String message)? onSubmit,
+}) {
   final ctrl = TextEditingController();
+  var submitting = false;
   showUniSheet(
     context,
-    Column(
-      children: [
-        UniSheetHeader(
-          title: '和 $name 打个招呼',
-          subtitle: '写一句想认识的理由，不写也可以。',
-          onClose: () => Navigator.of(context).pop(),
-        ),
-        const FieldLabel('验证语', hint: '· 选填，最多 100 字'),
-        const SizedBox(height: 7),
-        UniTextField(
-          controller: ctrl,
-          hint: hint ?? '比如：我也在学摄影，周日想一起去运河边走走。',
-          maxLines: 4,
-          maxLength: 100,
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(child: UniButton('再想想', kind: UniButtonKind.secondary, onTap: () => Navigator.of(context).pop())),
-            const SizedBox(width: 10),
-            Expanded(
-              child: UniButton('发送申请', onTap: () {
-                Navigator.of(context).pop();
-                onSent?.call();
-                showUniToast(context, '好友申请已发给$name。');
-              }),
-            ),
-          ],
-        ),
-      ],
-    ),
+    StatefulBuilder(builder: (ctx, setLocal) {
+      return Column(
+        children: [
+          UniSheetHeader(
+            title: '和 $name 打个招呼',
+            subtitle: '写一句想认识的理由，不写也可以。',
+            onClose: () => Navigator.of(ctx).pop(),
+          ),
+          const FieldLabel('验证语', hint: '· 选填，最多 100 字'),
+          const SizedBox(height: 7),
+          UniTextField(
+            controller: ctrl,
+            hint: hint ?? '比如：我也在学摄影，周日想一起去运河边走走。',
+            maxLines: 4,
+            maxLength: 100,
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: UniButton(
+                  '再想想',
+                  kind: UniButtonKind.secondary,
+                  disabled: submitting,
+                  onTap: () => Navigator.of(ctx).pop(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: UniButton(
+                  submitting ? '发送中…' : '发送申请',
+                  disabled: submitting,
+                  onTap: () async {
+                    if (onSubmit == null) {
+                      Navigator.of(ctx).pop();
+                      onSent?.call();
+                      showUniToast(context, '好友申请已发给$name。');
+                      return;
+                    }
+                    setLocal(() => submitting = true);
+                    final ok = await onSubmit(ctrl.text.trim());
+                    if (!ctx.mounted) return;
+                    if (ok) {
+                      Navigator.of(ctx).pop();
+                      onSent?.call();
+                    } else {
+                      setLocal(() => submitting = false);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }),
   ).whenComplete(ctrl.dispose);
 }
 

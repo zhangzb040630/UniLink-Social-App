@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_state.dart';
 import 'core/navigation/app_navigator.dart';
 import 'theme.dart';
-import 'widgets/common.dart';
 import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import '../core/config/app_config.dart';
+import '../core/navigation/route_args.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../widgets/post_card.dart';
 
 class ImageViewerScreen extends StatefulWidget {
   const ImageViewerScreen({super.key});
@@ -10,12 +11,32 @@ class ImageViewerScreen extends StatefulWidget {
 }
 
 class _ImageViewerScreenState extends State<ImageViewerScreen> {
-  static const _items = [
-    ('market', '早市摊位', '2 小时前 · 早市摊位'),
-    ('green', '早市里的绿植', '2 小时前 · 早市里的绿植'),
-    ('cream', '暖色灯光下的摊位', '2 小时前 · 暖色灯光下的摊位'),
-  ];
+  List<String> _urls = const [];
   int _index = 0;
+  PageController? _pageController;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is ImageViewerArgs) {
+        _urls = args.imageUrls.where((e) => e.trim().isNotEmpty).toList();
+        if (_urls.isNotEmpty) {
+          _index = args.initialIndex.clamp(0, _urls.length - 1);
+        }
+      }
+      _pageController = PageController(initialPage: _index);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +46,6 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
         final c = context.c;
         const light = Color(0xFFF7F1E4);
         const muted = Color(0xFFA6B1C7);
-        final current = _items[_index];
         return UniScaffold(
           child: Container(
             decoration: const BoxDecoration(
@@ -46,7 +66,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                       children: [
                         InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => Navigator.of(context).pushReplacementNamed('/post-detail'),
+                          onTap: () => Navigator.of(context).maybePop(),
                           child: Container(
                             width: 44,
                             height: 44,
@@ -60,80 +80,147 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                           ),
                         ),
                         const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xB8152039),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: const Color(0x26F7F1E4)),
-                          ),
-                          child: Text(
-                            '${_index + 1} / 3',
-                            style: uiSans(size: 12, weight: FontWeight.w600, color: light, height: 1.5, letterSpacing: 0.48),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.36), blurRadius: 50, offset: const Offset(0, 24))],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: _index == 0 ? const _MarketViewerArt() : ArtPanel(current.$1, radius: 24),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 1, 4, 10),
-                    child: Row(
-                      children: [
-                        const Avatar('周', tone: 'coral', size: 34),
-                        const SizedBox(width: 9),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('周姨', style: uiSans(size: 14, weight: FontWeight.w700, color: light, height: 1.45)),
-                            const SizedBox(height: 1),
-                            Text(current.$3, style: uiSans(size: 12, color: muted, height: 1.5)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < _items.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: GestureDetector(
-                              onTap: () => setState(() => _index = i),
-                              child: Opacity(
-                                opacity: _index == i ? 1 : 0.55,
-                                child: Container(
-                                  width: 56,
-                                  height: 56,
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(15),
-                                    border: Border.all(color: _index == i ? c.sun : Colors.transparent, width: 2),
-                                  ),
-                                  child: ArtPanel(_items[i].$1, radius: 11),
-                                ),
-                              ),
+                        if (_urls.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xB8152039),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: const Color(0x26F7F1E4)),
+                            ),
+                            child: Text(
+                              '${_index + 1} / ${_urls.length}',
+                              style: uiSans(size: 12, weight: FontWeight.w600, color: light, height: 1.5, letterSpacing: 0.48),
                             ),
                           ),
                       ],
                     ),
                   ),
+                  Expanded(
+                    child: _urls.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AppIcon('photo-outline', size: 42, color: muted),
+                                const SizedBox(height: 10),
+                                Text('暂时没有可查看的图片', style: uiSans(size: 14, color: muted)),
+                                const SizedBox(height: 16),
+                                UniButton(
+                                  '返回',
+                                  kind: UniButtonKind.secondary,
+                                  small: true,
+                                  onTap: () => Navigator.of(context).maybePop(),
+                                ),
+                              ],
+                            ),
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: PageView.builder(
+                              controller: _pageController,
+                              itemCount: _urls.length,
+                              onPageChanged: (i) => setState(() => _index = i),
+                              itemBuilder: (context, i) {
+                                final resolved = AppConfig.resolveMediaUrl(_urls[i]);
+                                return Container(
+                                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(24),
+                                    color: const Color(0xFF152039),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.36),
+                                        blurRadius: 50,
+                                        offset: const Offset(0, 24),
+                                      ),
+                                    ],
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InteractiveViewer(
+                                    minScale: 1,
+                                    maxScale: 4,
+                                    child: Center(
+                                      child: Image.network(
+                                        resolved,
+                                        fit: BoxFit.contain,
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                        loadingBuilder: (context, child, progress) {
+                                          if (progress == null) return child;
+                                          return const Center(
+                                            child: CircularProgressIndicator(strokeWidth: 2.2, color: light),
+                                          );
+                                        },
+                                        errorBuilder: (_, _, _) => Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const AppIcon('photo-outline', size: 42, color: muted),
+                                            const SizedBox(height: 8),
+                                            Text('图片加载失败', style: uiSans(size: 13, color: muted)),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                  ),
+                  if (_urls.length > 1)
+                    SizedBox(
+                      height: 70,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.only(bottom: 12),
+                        shrinkWrap: true,
+                        itemCount: _urls.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, i) {
+                          final resolved = AppConfig.resolveMediaUrl(_urls[i]);
+                          final active = _index == i;
+                          return GestureDetector(
+                            onTap: () {
+                              _pageController?.animateToPage(
+                                i,
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOut,
+                              );
+                            },
+                            child: Opacity(
+                              opacity: active ? 1 : 0.55,
+                              child: Container(
+                                width: 56,
+                                height: 56,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(
+                                    color: active ? c.sun : Colors.transparent,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(11),
+                                  child: Image.network(
+                                    resolved,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(
+                                      color: const Color(0xFF22304C),
+                                      alignment: Alignment.center,
+                                      child: const AppIcon('photo-outline', size: 18, color: muted),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 12),
                 ],
               ),
             ),
@@ -142,82 +229,4 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
       }),
     );
   }
-}
-
-class _MarketViewerArt extends StatelessWidget {
-  const _MarketViewerArt();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final w = constraints.maxWidth;
-      final h = constraints.maxHeight;
-      return Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFF7DFAB), Color(0xFFEDBD75), Color(0xFFB56449)],
-                  stops: [0, 0.55, 1],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: -h * 0.1,
-            right: -w * 0.22,
-            width: w * 0.78,
-            height: h * 0.57,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(color: Color(0xFFFFD34E), shape: BoxShape.circle),
-            ),
-          ),
-          Positioned(
-            left: w * 0.07,
-            right: w * 0.07,
-            bottom: h * 0.09,
-            height: h * 0.27,
-            child: ClipPath(
-              clipper: _TentClipper(),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: const [
-                  Expanded(flex: 22, child: ColoredBox(color: Color(0xFFB65139))),
-                  Expanded(flex: 5, child: ColoredBox(color: Color(0xFFFFF4DD))),
-                  Expanded(flex: 27, child: ColoredBox(color: Color(0xFF2F5D50))),
-                  Expanded(flex: 6, child: ColoredBox(color: Color(0xFFFFF4DD))),
-                  Expanded(flex: 28, child: ColoredBox(color: Color(0xFFE4AE4A))),
-                  Expanded(flex: 12, child: ColoredBox(color: Color(0xFFFFF4DD))),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    });
-  }
-}
-
-class _TentClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    return Path()
-      ..moveTo(0, size.height * 0.24)
-      ..lineTo(size.width * 0.18, size.height * 0.08)
-      ..lineTo(size.width * 0.28, size.height * 0.22)
-      ..lineTo(size.width * 0.46, 0)
-      ..lineTo(size.width * 0.56, size.height * 0.20)
-      ..lineTo(size.width * 0.73, size.height * 0.07)
-      ..lineTo(size.width, size.height * 0.26)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant _TentClipper oldClipper) => false;
 }

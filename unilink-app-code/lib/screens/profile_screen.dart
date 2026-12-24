@@ -1,73 +1,269 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/navigation/route_args.dart';
+import '../core/network/api_exception.dart';
+import '../core/utils/format_utils.dart';
+import '../features/auth/providers/session_provider.dart';
+import '../features/friend/providers/friend_providers.dart';
+import '../features/post/models/post_models.dart';
+import '../features/post/providers/post_providers.dart';
+import '../features/user/models/user_models.dart';
+import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  bool _sent = false;
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  int? _userId;
+  bool _initialized = false;
+  UserCardModel? _profile;
+  String _relation = 'NONE';
+  List<PostCardModel> _posts = const [];
+  int _page = 1;
+  int _totalPosts = 0;
+  bool _loading = true;
+  bool _loadingMore = false;
+  String? _error;
+  final Set<int> _likeBusy = {};
+  final Set<int> _favBusy = {};
 
-  void _openFriend() {
-    final ctrl = TextEditingController();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is ProfileArgs) {
+        _userId = args.userId;
+      } else {
+        _userId = ref.read(sessionProvider).user?.id;
+      }
+      _load(reset: true);
+    }
+  }
+
+  Future<void> _load({required bool reset}) async {
+    final userId = _userId;
+    if (userId == null) {
+      setState(() {
+        _error = '未指定要查看的用户。';
+        _loading = false;
+      });
+      return;
+    }
+
+    if (reset) {
+      setState(() {
+        _loading = true;
+        _error = null;
+        _page = 1;
+      });
+    } else {
+      if (_loadingMore) return;
+      setState(() => _loadingMore = true);
+    }
+
+    final targetPage = reset ? 1 : _page + 1;
+    try {
+      final home = await ref.read(userRepositoryProvider).getUserHome(userId, page: targetPage);
+      if (!mounted) return;
+      setState(() {
+        _profile = home.profile;
+        _relation = home.relation;
+        _posts = reset ? home.posts.list : [..._posts, ...home.posts.list];
+        _page = targetPage;
+        _totalPosts = home.posts.total;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (reset) {
+        setState(() {
+          _error = e.message;
+          _loading = false;
+          _loadingMore = false;
+        });
+      } else {
+        setState(() => _loadingMore = false);
+        showUniToast(context, e.message);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      if (reset) {
+        setState(() {
+          _error = '加载用户主页失败，请重试。';
+          _loading = false;
+          _loadingMore = false;
+        });
+      } else {
+        setState(() => _loadingMore = false);
+        showUniToast(context, '加载更多动态失败，请重试。');
+      }
+    }
+  }
+
+  void _openFriend(UserCardModel p) {
+    showFriendRequestSheet(
+      context,
+      p.nickname,
+      hint: '比如：今晚想一起慢跑，零基础，会努力跟上。',
+      onSubmit: (msg) async {
+        try {
+          await ref.read(friendRepositoryProvider).sendRequest(p.id, message: msg);
+          if (mounted) {
+            setState(() => _relation = 'PENDING_SENT');
+            showUniToast(context, '好友申请已发给${p.nickname}。');
+          }
+          return true;
+        } on ApiException catch (e) {
+          if (mounted) showUniToast(context, e.message);
+          return false;
+        } catch (_) {
+          if (mounted) showUniToast(context, '发送失败，请稍后重试。');
+          return false;
+        }
+      },
+    );
+  }
+
+  void _openChat(UserCardModel p) {
+    Navigator.of(context).pushNamed(
+      '/chat',
+      arguments: ChatArgs(
+        peerUserId: p.id,
+        peerName: p.nickname,
+        peerAvatarUrl: p.avatarUrl,
+        isFriend: _relation == 'FRIEND',
+      ),
+    );
+  }
+
+  void _confirmDeleteFriend(UserCardModel p) {
+    showUniSheet(
+      context,
+      Column(
+        children: [
+          UniSheetHeader(
+            title: '删除好友 ${p.nickname}？',
+            subtitle: '删除后需要重新申请才能恢复好友关系。',
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: UniButton('取消', kind: UniButtonKind.secondary, onTap: () => Navigator.of(context).pop()),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: UniButton(
+                  '确认删除',
+                  kind: UniButtonKind.danger,
+                  onTap: () async {
+                    Navigator.of(context).pop();
+                    try {
+                      await ref.read(friendRepositoryProvider).deleteFriend(p.id);
+                      if (!mounted) return;
+                      showUniToast(context, '已删除好友 ${p.nickname}。');
+                      _load(reset: true);
+                    } on ApiException catch (e) {
+                      if (mounted) showUniToast(context, e.message);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmBlock(UserCardModel p) {
+    showUniSheet(
+      context,
+      Column(
+        children: [
+          UniSheetHeader(
+            title: '拉黑 ${p.nickname}？',
+            subtitle: '拉黑后彼此将不再出现在广场和推荐里，也无法互发消息。',
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: UniButton('取消', kind: UniButtonKind.secondary, onTap: () => Navigator.of(context).pop()),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: UniButton(
+                  '确认拉黑',
+                  kind: UniButtonKind.danger,
+                  onTap: () async {
+                    Navigator.of(context).pop();
+                    try {
+                      await ref.read(friendRepositoryProvider).blockUser(p.id);
+                      if (!mounted) return;
+                      showUniToast(context, '已拉黑 ${p.nickname}。');
+                      Navigator.of(context).pop(true);
+                    } on ApiException catch (e) {
+                      if (mounted) showUniToast(context, e.message);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openMore(UserCardModel p) {
     final c = context.c;
     showUniSheet(
       context,
       Column(
         children: [
           UniSheetHeader(
-            title: '和 陈野 打个招呼',
-            subtitle: '写一句想认识的理由，不写也可以。',
+            title: '更多操作',
+            subtitle: '希望每一次交流都让你觉得舒服。',
             onClose: () => Navigator.of(context).pop(),
           ),
-          const FieldLabel('验证语', hint: '· 选填，最多 100 字'),
-          const SizedBox(height: 7),
-          UniTextField(
-            controller: ctrl,
-            hint: '比如：今晚想一起慢跑，零基础，会努力跟上。',
-            maxLines: 4,
-            maxLength: 100,
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(child: UniButton('再想想', kind: UniButtonKind.secondary, onTap: () => Navigator.of(context).pop())),
-              const SizedBox(width: 10),
-              Expanded(
-                child: UniButton('发送申请', onTap: () {
-                  Navigator.of(context).pop();
-                  setState(() => _sent = true);
-                  showUniToast(context, '好友申请已发给陈野。');
-                }),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ).whenComplete(ctrl.dispose);
-  }
-
-  void _openMore() {
-    final c = context.c;
-    showUniSheet(
-      context,
-      Column(
-        children: [
-          UniSheetHeader(title: '更多操作', subtitle: '希望每一次交流都让你觉得舒服。', onClose: () => Navigator.of(context).pop()),
           UniListCard(
             children: [
+              if (_relation == 'FRIEND')
+                UniListRow(
+                  leading: SizedBox(width: 24, height: 28, child: AppIcon('user-x-outline', size: 20, color: c.muted)),
+                  title: '删除好友',
+                  subtitle: '移除好友关系，不再保留好友列表记录',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _confirmDeleteFriend(p);
+                  },
+                ),
               UniListRow(
                 leading: SizedBox(width: 24, height: 28, child: AppIcon('flag-outline', size: 20, color: c.muted)),
                 title: '举报',
                 subtitle: '广告、骚扰或其他不合适的内容',
                 onTap: () {
                   Navigator.of(context).pop();
-                  Navigator.of(context).pushNamed('/report');
+                  Navigator.of(context).pushNamed(
+                    '/report',
+                    arguments: ReportArgs(
+                      targetType: 'USER',
+                      targetId: p.id,
+                      targetName: p.nickname,
+                      targetSub: p.metaSummary,
+                    ),
+                  );
                 },
               ),
               UniListRow(
@@ -76,7 +272,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 subtitle: '彼此不再出现在广场和推荐里',
                 onTap: () {
                   Navigator.of(context).pop();
-                  showUniToast(context, '拉黑前会再向你确认；完整版本里会在这里生效。');
+                  _confirmBlock(p);
                 },
               ),
             ],
@@ -88,198 +284,356 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _toggleLike(PostCardModel post) async {
+    if (_likeBusy.contains(post.id)) return;
+    _likeBusy.add(post.id);
+    try {
+      final repo = ref.read(postRepositoryProvider);
+      final res = post.liked ? await repo.unlikePost(post.id) : await repo.likePost(post.id);
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts
+            .map((p) => p.id == post.id ? p.copyWith(liked: res.liked, likeCount: res.likeCount) : p)
+            .toList();
+      });
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } finally {
+      _likeBusy.remove(post.id);
+    }
+  }
+
+  Future<void> _toggleFavorite(PostCardModel post) async {
+    if (_favBusy.contains(post.id)) return;
+    _favBusy.add(post.id);
+    try {
+      final repo = ref.read(postRepositoryProvider);
+      final res = post.favorited ? await repo.unfavoritePost(post.id) : await repo.favoritePost(post.id);
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts
+            .map((p) => p.id == post.id
+                ? p.copyWith(favorited: res.favorited, favoriteCount: res.favoriteCount)
+                : p)
+            .toList();
+      });
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } finally {
+      _favBusy.remove(post.id);
+    }
+  }
+
+  Widget _buildActions(UserCardModel p) {
+    if (_relation == 'SELF') {
+      return UniButton(
+        '编辑资料',
+        icon: 'pencil-outline',
+        block: true,
+        kind: UniButtonKind.soft,
+        onTap: () async {
+          await Navigator.of(context).pushNamed('/edit-profile');
+          if (mounted) _load(reset: true);
+        },
+      );
+    }
+
+    final Widget primaryBtn = switch (_relation) {
+      'FRIEND' => const UniButton(
+          '已是好友',
+          icon: 'check-outline',
+          block: true,
+          kind: UniButtonKind.soft,
+          disabled: true,
+        ),
+      'PENDING_SENT' => const UniButton(
+          '申请中',
+          icon: 'check-outline',
+          block: true,
+          kind: UniButtonKind.soft,
+          disabled: true,
+        ),
+      'PENDING_RECEIVED' => UniButton(
+          '去处理申请',
+          icon: 'user-check-outline',
+          block: true,
+          kind: UniButtonKind.sun,
+          onTap: () async {
+            await Navigator.of(context).pushNamed('/friend-requests');
+            if (mounted) _load(reset: true);
+          },
+        ),
+      _ => UniButton(
+          '加个好友',
+          icon: 'user-plus-outline',
+          block: true,
+          kind: UniButtonKind.primary,
+          onTap: () => _openFriend(p),
+        ),
+    };
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final total = constraints.maxWidth;
+        final friendW = (total - 10) * 0.58;
+        return Row(
+          children: [
+            SizedBox(width: friendW, child: primaryBtn),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: total - friendW - 10,
+              child: UniButton(
+                _relation == 'FRIEND' ? '私聊' : '先私聊',
+                icon: 'message-outline',
+                kind: UniButtonKind.ghost,
+                block: true,
+                onTap: () => _openChat(p),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final p = _profile;
     return UniScaffold(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TopNav(
-              title: '认识一下',
-              onBack: () => Navigator.of(context).pushReplacementNamed('/plaza'),
-            ),
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: c.line),
-                boxShadow: c.shadowMd,
+      child: RefreshIndicator(
+        color: c.primary,
+        backgroundColor: c.surface,
+        onRefresh: () => _load(reset: true),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TopNav(
+                title: _relation == 'SELF' ? '我的主页' : '认识一下',
+                onBack: () => Navigator.of(context).maybePop(),
               ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 64),
+                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+                )
+              else if (_error != null || p == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Text(_error ?? '用户不存在或不可见。', style: uiSans(size: 13, color: c.danger)),
+                        const SizedBox(height: 12),
+                        UniButton('重试', kind: UniButtonKind.secondary, small: true, onTap: () => _load(reset: true)),
+                      ],
+                    ),
+                  ),
+                )
+              else ...[
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: c.line),
+                    boxShadow: c.shadowMd,
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      _cover(context),
-                      Padding(
-                        // 头像在文档流中占 38px（76px 高 - 38px 上移），再加 name-row margin-top:12px。
-                        // 叠加名字区行盒的 9px 偏差后，上内边距取 59 与设计稿基线对齐。
-                        padding: const EdgeInsets.fromLTRB(18, 59, 18, 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _cover(context),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 56, 18, 20),
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '陈野',
-                                        style: uiSerif(
-                                          size: 28,
-                                          weight: FontWeight.w800,
-                                          color: c.ink,
-                                          height: 1.3,
-                                          letterSpacing: -0.56,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            p.nickname,
+                                            style: uiSerif(
+                                              size: 28,
+                                              weight: FontWeight.w800,
+                                              color: c.ink,
+                                              height: 1.3,
+                                              letterSpacing: -0.56,
+                                            ),
+                                          ),
+                                          if (p.metaSummary.isNotEmpty || p.roleSummary.isNotEmpty) ...[
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              [p.metaSummary, p.roleSummary].where((e) => e.isNotEmpty).join(' · '),
+                                              style: uiSans(size: 12, color: c.muted, height: 1.55),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            p.online ? '当前在线' : '离线',
+                                            style: uiSans(
+                                              size: 12,
+                                              weight: FontWeight.w600,
+                                              color: p.online ? c.sageInk : c.muted,
+                                              height: 1.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (_relation != 'SELF')
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(50),
+                                        onTap: () => _openMore(p),
+                                        child: Container(
+                                          width: 44,
+                                          height: 44,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(color: c.surface2, shape: BoxShape.circle),
+                                          child: AppIcon('dots-outline', size: 22, color: c.ink),
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text('男 · 24 · 杭州 · 自由摄影师', style: uiSans(size: 12, color: c.muted, height: 1.55)),
-                                      const SizedBox(height: 6),
-                                      Text('刚刚在线', style: uiSans(size: 12, weight: FontWeight.w600, color: c.sageInk, height: 1.5)),
-                                      // 设计稿中「刚刚在线」是 inline-flex 行盒，比连续 Text 高 12px；补齐后状态卡起线一致。
-                                      const SizedBox(height: 12),
+                                  ],
+                                ),
+                                if (p.currentStatus != null && p.currentStatus!.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                                    decoration: BoxDecoration(color: c.sunSoft, borderRadius: BorderRadius.circular(16)),
+                                    child: Text(
+                                      '“${p.currentStatus!.trim()}”',
+                                      style: uiSans(size: 15.5, weight: FontWeight.w500, color: c.ink, height: 1.6),
+                                    ),
+                                  ),
+                                ],
+                                if (p.bio != null && p.bio!.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    p.bio!.trim(),
+                                    style: uiSans(size: 14, color: c.ink2, height: 1.75),
+                                  ),
+                                ],
+                                if (p.tags.isNotEmpty) ...[
+                                  const SizedBox(height: 14),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      for (var k = 0; k < p.tags.length; k++)
+                                        GestureDetector(
+                                          onTap: () => Navigator.of(context).pushNamed(
+                                            '/tag-users',
+                                            arguments: TagUsersArgs(tagId: p.tags[k].id, tagName: p.tags[k].name),
+                                          ),
+                                          child: UniTag(
+                                            '#${p.tags[k].name}',
+                                            kind: k == 0
+                                                ? UniTagKind.solidPrimary
+                                                : k == 2
+                                                    ? UniTagKind.sun
+                                                    : UniTagKind.neutral,
+                                          ),
+                                        ),
                                     ],
                                   ),
-                                ),
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(50),
-                                  onTap: _openMore,
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(color: c.surface2, shape: BoxShape.circle),
-                                    child: AppIcon('dots-outline', size: 22, color: c.ink),
-                                  ),
-                                ),
+                                ],
+                                const SizedBox(height: 18),
+                                _buildActions(p),
+                                if (p.city != null && p.city!.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 14),
+                                  Text(p.city!.trim(), style: uiSans(size: 12, color: c.muted, height: 1.5)),
+                                ],
                               ],
                             ),
-                            const SizedBox(height: 16),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-                              decoration: BoxDecoration(color: c.sunSoft, borderRadius: BorderRadius.circular(16)),
-                              // 这句在设计稿里是一行；静态字重略宽会多折一行，用 FittedBox 在必要时按比例微缩，
-                              // 保持单行状态条与下方 10px 的节奏。
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  '“今晚西湖边，5 公里慢跑，等等新手。”',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: uiSans(size: 16, weight: FontWeight.w500, color: c.ink, height: 1.65, letterSpacing: -0.3),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text('白天拍人，晚上跑步。喜欢把城市走慢一点，也乐意把相机递给别人。', style: uiSans(size: 14, color: c.ink2, height: 1.75, letterSpacing: -0.3)),
-                            const SizedBox(height: 14),
-                            const Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                UniTag('#夜跑', kind: UniTagKind.solidPrimary),
-                                UniTag('#摄影'),
-                                UniTag('#零基础友好', kind: UniTagKind.sun),
-                                UniTag('#Citywalk'),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final total = constraints.maxWidth;
-                                final friendW = (total - 10) * 0.58;
-                                return Row(
-                                  children: [
-                                    SizedBox(
-                                      width: friendW,
-                                      child: UniButton(
-                                        _sent ? '申请中' : '加个好友',
-                                        icon: _sent ? 'check-outline' : 'user-plus-outline',
-                                        block: true,
-                                        kind: _sent ? UniButtonKind.soft : UniButtonKind.primary,
-                                        onTap: _sent ? null : _openFriend,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    SizedBox(
-                                      width: total - friendW - 10,
-                                      child: UniButton(
-                                        '先私聊',
-                                        icon: 'message-outline',
-                                        kind: UniButtonKind.ghost,
-                                        block: true,
-                                        onTap: () => Navigator.of(context).pushNamed('/chat'),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Text('通常晚上在线', style: uiSans(size: 12, color: c.muted, height: 1.5)),
-                                const SizedBox(width: 18),
-                                Text('杭州 · 西湖区', style: uiSans(size: 12, color: c.muted, height: 1.5)),
-                              ],
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        top: 98,
+                        left: 18,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: c.surface, spreadRadius: 4)],
+                          ),
+                          child: Avatar(
+                            avatarInitial(p.nickname),
+                            tone: avatarToneForId(p.id),
+                            size: 76,
+                            imageUrl: p.avatarUrl,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  Positioned(
-                    top: 98,
-                    left: 18,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: c.surface, spreadRadius: 4)],
-                      ),
-                      child: const Avatar('野', tone: 'sun', size: 76),
+                ),
+                SectionTitle(
+                  _relation == 'SELF' ? '我的动态' : 'TA 的动态',
+                  trailing: Text('$_totalPosts 条', style: uiSans(size: 13, color: c.muted, height: 1.6)),
+                ),
+                if (_posts.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: c.lineStrong),
                     ),
-                  ),
+                    child: Text(
+                      '暂时还没有可见的动态。',
+                      textAlign: TextAlign.center,
+                      style: uiSans(size: 13, color: c.muted),
+                    ),
+                  )
+                else ...[
+                  for (final post in _posts)
+                    PostFeedCard(
+                      post: post,
+                      showAuthor: false,
+                      topMargin: 12,
+                      onTap: () async {
+                        await Navigator.of(context).pushNamed(
+                          '/post-detail',
+                          arguments: PostDetailArgs(post.id),
+                        );
+                        if (mounted) _load(reset: true);
+                      },
+                      onLikeTap: () => _toggleLike(post),
+                      onFavoriteTap: () => _toggleFavorite(post),
+                      onImageTap: (idx) => Navigator.of(context).pushNamed(
+                        '/image-viewer',
+                        arguments: ImageViewerArgs(imageUrls: post.images, initialIndex: idx),
+                      ),
+                    ),
+                  if (_posts.length < _totalPosts) ...[
+                    const SizedBox(height: 16),
+                    Center(
+                      child: UniButton(
+                        _loadingMore ? '加载中…' : '加载更多（${_posts.length} / $_totalPosts）',
+                        kind: UniButtonKind.secondary,
+                        small: true,
+                        disabled: _loadingMore,
+                        onTap: () => _load(reset: false),
+                      ),
+                    ),
+                  ],
                 ],
-              ),
-            ),
-            SectionTitle(
-              'TA 的动态',
-              trailing: Text('2 条', style: uiSans(size: 13, color: c.muted, height: 1.6)),
-            ),
-            _ProfilePostCard(
-              meta: '2 小时前 · 公开',
-              tag: '夜跑',
-              tagKind: UniTagKind.sun,
-              text: '今晚 19:00，断桥出发。配速 7 分左右，不丢下任何人，第一次跑也完全可以。',
-              mediaKind: 'run',
-              likes: 14,
-              comments: 3,
-              saves: 5,
-              onComment: () => Navigator.of(context).pushNamed('/post-detail'),
-            ),
-            const SizedBox(height: 12),
-            _ProfilePostCard(
-              meta: '昨天 22:10 · 公开',
-              tag: '摄影',
-              text: '拍完最后一组照片，沿着湖走回去。晚风很轻，决定今晚临时加一场慢跑。',
-              likes: 9,
-              comments: 1,
-              saves: 4,
-              onComment: () => Navigator.of(context).pushNamed('/post-detail'),
-            ),
-          ],
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -336,87 +690,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ProfilePostCard extends StatefulWidget {
-  final String meta, tag, text;
-  final UniTagKind tagKind;
-  final String? mediaKind;
-  final int likes, comments, saves;
-  final VoidCallback? onComment;
-  const _ProfilePostCard({
-    required this.meta,
-    required this.tag,
-    required this.text,
-    this.tagKind = UniTagKind.neutral,
-    this.mediaKind,
-    required this.likes,
-    required this.comments,
-    required this.saves,
-    this.onComment,
-  });
-  @override
-  State<_ProfilePostCard> createState() => _ProfilePostCardState();
-}
-
-class _ProfilePostCardState extends State<_ProfilePostCard> {
-  bool _liked = false;
-  bool _saved = false;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 6),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: c.line),
-        boxShadow: c.shadowSm,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(widget.meta, style: uiSans(size: 12, color: c.muted, height: 1.5))),
-              UniTag(widget.tag, kind: widget.tagKind),
-            ],
-          ),
-          const SizedBox(height: 9),
-          Text(widget.text, style: uiSans(size: 14, color: c.ink, height: 1.72)),
-          if (widget.mediaKind != null) ...[
-            const SizedBox(height: 11),
-            SizedBox(height: 150, width: double.infinity, child: ArtPanel(widget.mediaKind!)),
-          ],
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.only(top: 4),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
-            child: Row(
-              children: [
-                IconAction(
-                  _liked ? 'heart-filled' : 'heart-outline',
-                  '${widget.likes + (_liked ? 1 : 0)}',
-                  active: _liked,
-                  activeColor: c.coral,
-                  onTap: () => setState(() => _liked = !_liked),
-                ),
-                IconAction('message-outline', '${widget.comments}', onTap: widget.onComment),
-                const Spacer(),
-                IconAction(
-                  _saved ? 'bookmark-filled' : 'bookmark-outline',
-                  '${widget.saves + (_saved ? 1 : 0)}',
-                  active: _saved,
-                  activeColor: c.primarySoftInk,
-                  onTap: () => setState(() => _saved = !_saved),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

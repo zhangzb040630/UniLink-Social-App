@@ -1,34 +1,284 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/navigation/route_args.dart';
+import '../core/network/api_exception.dart';
+import '../core/utils/format_utils.dart';
+import '../features/auth/models/auth_models.dart';
+import '../features/auth/providers/session_provider.dart';
+import '../features/friend/providers/friend_providers.dart';
+import '../features/post/models/post_models.dart';
+import '../features/post/providers/post_providers.dart';
+import '../features/user/models/user_models.dart';
+import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 
-class _PersonData {
-  final String name, avatar, tone, facts, status, same, link, linkText;
-  final List<String> tags;
-  final bool isProfile;
-  const _PersonData(this.name, this.avatar, this.tone, this.facts, this.status, this.tags, this.same, this.linkText, this.link, this.isProfile);
+class _PlazaFilter {
+  final List<int> tagIds;
+  final Map<int, String> tagNames;
+  final String? gender; // MALE | FEMALE | null
+  final int? ageMin;
+  final int? ageMax;
+  final String? ageLabel;
+  final String city;
+  final String keyword;
+
+  const _PlazaFilter({
+    this.tagIds = const [],
+    this.tagNames = const {},
+    this.gender,
+    this.ageMin,
+    this.ageMax,
+    this.ageLabel,
+    this.city = '',
+    this.keyword = '',
+  });
+
+  int get activeCount {
+    var n = tagIds.length;
+    if (gender != null && gender!.isNotEmpty) n++;
+    if (ageMin != null || ageMax != null) n++;
+    if (city.trim().isNotEmpty) n++;
+    if (keyword.trim().isNotEmpty) n++;
+    return n;
+  }
+
+  _PlazaFilter copyWith({
+    List<int>? tagIds,
+    Map<int, String>? tagNames,
+    String? gender,
+    bool clearGender = false,
+    int? ageMin,
+    int? ageMax,
+    String? ageLabel,
+    bool clearAge = false,
+    String? city,
+    String? keyword,
+  }) {
+    return _PlazaFilter(
+      tagIds: tagIds ?? this.tagIds,
+      tagNames: tagNames ?? this.tagNames,
+      gender: clearGender ? null : (gender ?? this.gender),
+      ageMin: clearAge ? null : (ageMin ?? this.ageMin),
+      ageMax: clearAge ? null : (ageMax ?? this.ageMax),
+      ageLabel: clearAge ? null : (ageLabel ?? this.ageLabel),
+      city: city ?? this.city,
+      keyword: keyword ?? this.keyword,
+    );
+  }
 }
 
-class PlazaScreen extends StatefulWidget {
+class PlazaScreen extends ConsumerStatefulWidget {
   const PlazaScreen({super.key});
   @override
-  State<PlazaScreen> createState() => _PlazaScreenState();
+  ConsumerState<PlazaScreen> createState() => _PlazaScreenState();
 }
 
-class _PlazaScreenState extends State<PlazaScreen> {
+class _PlazaScreenState extends ConsumerState<PlazaScreen> {
+  static const _pageSize = 20;
+
   int _tab = 0;
-  final Set<String> _sentFriends = {};
+  _PlazaFilter _filter = const _PlazaFilter();
 
-  static const _people = [
-    _PersonData('陈野', '野', 'sun', '男 · 24 · 杭州 · 自由摄影师', '今晚西湖边，5 公里慢跑，等等新手。', ['#夜跑', '#摄影', '#零基础友好'], '你们有 2 个同频标签', '去看看他', '/profile', true),
-    _PersonData('周姨', '周', 'coral', '女 · 58 · 杭州 · 退休', '周六想逛早市，慢慢走，不赶时间。', ['#逛早市', '#手机摄影', '#周末散步'], '同城 · 1 个同频标签', '去看看她', '', false),
-    _PersonData('阿哲', '哲', 'indigo', '男 · 27 · 杭州 · 产品设计师', '周日下午去运河边走走，缺个会拍照的搭子。', ['#Citywalk', '#手冲咖啡', '#羽毛球'], '你们都爱周末出去走走', '去看看他', '', false),
-    _PersonData('小满', '满', 'sage', '女 · 19 · 杭州 · 浙大 大二', '考完试了，想组个桌游局。', ['#桌游', '#二手书', '#猫'], '你们都想找周末搭子', '去看看她', '', false),
-  ];
+  List<UserCardModel> _people = const [];
+  int _peoplePage = 1;
+  int _peopleTotal = 0;
+  bool _peopleLoading = true;
+  bool _peopleLoadingMore = false;
+  String? _peopleError;
+  final Set<int> _sentFriendIds = {};
 
-  void _openFilter() {
-    showUniSheet(context, const _FilterSheet());
+  List<PostCardModel> _posts = const [];
+  int _postsPage = 1;
+  int _postsTotal = 0;
+  bool _postsLoaded = false;
+  bool _postsLoading = false;
+  bool _postsLoadingMore = false;
+  String? _postsError;
+  final Set<int> _likeBusy = {};
+  final Set<int> _favBusy = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPeople(reset: true);
+  }
+
+  Future<void> _loadPeople({required bool reset}) async {
+    if (reset) {
+      setState(() {
+        _peopleLoading = true;
+        _peopleError = null;
+        _peoplePage = 1;
+      });
+    } else {
+      if (_peopleLoadingMore) return;
+      setState(() => _peopleLoadingMore = true);
+    }
+
+    final targetPage = reset ? 1 : _peoplePage + 1;
+    try {
+      final page = await ref.read(userRepositoryProvider).searchPlaza(
+            tagIds: _filter.tagIds.isEmpty ? null : _filter.tagIds,
+            gender: _filter.gender,
+            ageMin: _filter.ageMin,
+            ageMax: _filter.ageMax,
+            city: _filter.city.trim().isEmpty ? null : _filter.city.trim(),
+            keyword: _filter.keyword.trim().isEmpty ? null : _filter.keyword.trim(),
+            page: targetPage,
+            pageSize: _pageSize,
+          );
+      if (!mounted) return;
+      setState(() {
+        _people = reset ? page.list : [..._people, ...page.list];
+        _peoplePage = targetPage;
+        _peopleTotal = page.total;
+        _peopleLoading = false;
+        _peopleLoadingMore = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (reset) {
+        setState(() {
+          _peopleError = e.message;
+          _peopleLoading = false;
+          _peopleLoadingMore = false;
+        });
+      } else {
+        setState(() => _peopleLoadingMore = false);
+        showUniToast(context, e.message);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      if (reset) {
+        setState(() {
+          _peopleError = '加载广场资料失败，请重试。';
+          _peopleLoading = false;
+          _peopleLoadingMore = false;
+        });
+      } else {
+        setState(() => _peopleLoadingMore = false);
+        showUniToast(context, '加载更多失败，请重试。');
+      }
+    }
+  }
+
+  Future<void> _loadPosts({required bool reset}) async {
+    if (reset) {
+      setState(() {
+        _postsLoading = true;
+        _postsError = null;
+        _postsPage = 1;
+      });
+    } else {
+      if (_postsLoadingMore) return;
+      setState(() => _postsLoadingMore = true);
+    }
+
+    final targetPage = reset ? 1 : _postsPage + 1;
+    try {
+      final page = await ref.read(postRepositoryProvider).listFeed(
+            page: targetPage,
+            pageSize: _pageSize,
+          );
+      if (!mounted) return;
+      setState(() {
+        _posts = reset ? page.list : [..._posts, ...page.list];
+        _postsPage = targetPage;
+        _postsTotal = page.total;
+        _postsLoaded = true;
+        _postsLoading = false;
+        _postsLoadingMore = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (reset) {
+        setState(() {
+          _postsError = e.message;
+          _postsLoading = false;
+          _postsLoadingMore = false;
+        });
+      } else {
+        setState(() => _postsLoadingMore = false);
+        showUniToast(context, e.message);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      if (reset) {
+        setState(() {
+          _postsError = '加载动态失败，请重试。';
+          _postsLoading = false;
+          _postsLoadingMore = false;
+        });
+      } else {
+        setState(() => _postsLoadingMore = false);
+        showUniToast(context, '加载更多失败，请重试。');
+      }
+    }
+  }
+
+  Future<void> _toggleLike(PostCardModel post) async {
+    if (_likeBusy.contains(post.id)) return;
+    _likeBusy.add(post.id);
+    try {
+      final repo = ref.read(postRepositoryProvider);
+      final res = post.liked ? await repo.unlikePost(post.id) : await repo.likePost(post.id);
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts
+            .map((p) => p.id == post.id ? p.copyWith(liked: res.liked, likeCount: res.likeCount) : p)
+            .toList();
+      });
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } finally {
+      _likeBusy.remove(post.id);
+    }
+  }
+
+  Future<void> _toggleFavorite(PostCardModel post) async {
+    if (_favBusy.contains(post.id)) return;
+    _favBusy.add(post.id);
+    try {
+      final repo = ref.read(postRepositoryProvider);
+      final res = post.favorited ? await repo.unfavoritePost(post.id) : await repo.favoritePost(post.id);
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts
+            .map((p) => p.id == post.id
+                ? p.copyWith(favorited: res.favorited, favoriteCount: res.favoriteCount)
+                : p)
+            .toList();
+      });
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } finally {
+      _favBusy.remove(post.id);
+    }
+  }
+
+  Future<void> _openFilter() async {
+    List<TagModel> allTags = const [];
+    try {
+      allTags = await ref.read(authRepositoryProvider).listTags();
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } catch (_) {
+      // 允许无标签列表继续按城市/性别/年龄筛选。
+    }
+    if (!mounted) return;
+    showUniSheet(
+      context,
+      _FilterSheet(
+        initial: _filter,
+        tags: allTags,
+        onApply: (next) {
+          setState(() => _filter = next);
+          _loadPeople(reset: true);
+        },
+      ),
+    );
   }
 
   void _openAdd() {
@@ -51,9 +301,13 @@ class _PlazaScreenState extends State<PlazaScreen> {
                   icon: 'pencil-outline',
                   iconBg: c.primarySoft,
                   iconFg: c.primarySoftInk,
-                  onTap: () {
+                  onTap: () async {
                     Navigator.of(context).pop();
-                    Navigator.of(context).pushNamed('/publish');
+                    final created = await Navigator.of(context).pushNamed('/publish');
+                    if (created == true && mounted) {
+                      setState(() => _tab = 1);
+                      _loadPosts(reset: true);
+                    }
                   },
                 ),
               ),
@@ -78,51 +332,40 @@ class _PlazaScreenState extends State<PlazaScreen> {
     );
   }
 
-  void _openFriend(String name) {
-    final ctrl = TextEditingController();
-    final c = context.c;
-    showUniSheet(
+  void _openFriend(UserCardModel user) {
+    showFriendRequestSheet(
       context,
-      Column(
-        children: [
-          UniSheetHeader(
-            title: '和 $name 打个招呼',
-            subtitle: '写一句想认识的理由，不写也可以。',
-            onClose: () => Navigator.of(context).pop(),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const FieldLabel('验证语', hint: '· 选填，最多 100 字'),
-              const SizedBox(height: 7),
-              UniTextField(
-                controller: ctrl,
-                hint: '比如：我也在学摄影，周日想一起去运河边走走。',
-                maxLines: 4,
-                maxLength: 100,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(child: UniButton('再想想', kind: UniButtonKind.secondary, onTap: () => Navigator.of(context).pop())),
-              const SizedBox(width: 10),
-              Expanded(
-                child: UniButton(
-                  '发送申请',
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    setState(() => _sentFriends.add(name));
-                    showUniToast(context, '好友申请已发给$name。');
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ).whenComplete(ctrl.dispose);
+      user.nickname,
+      hint: '比如：我也在学摄影，周日想一起去运河边走走。',
+      onSubmit: (msg) async {
+        try {
+          await ref.read(friendRepositoryProvider).sendRequest(user.id, message: msg);
+          if (mounted) {
+            setState(() => _sentFriendIds.add(user.id));
+            showUniToast(context, '好友申请已发给${user.nickname}。');
+          }
+          return true;
+        } on ApiException catch (e) {
+          if (mounted) showUniToast(context, e.message);
+          return false;
+        } catch (_) {
+          if (mounted) showUniToast(context, '发送失败，请稍后重试。');
+          return false;
+        }
+      },
+    );
+  }
+
+  String _commonTagHint(UserCardModel person, Set<int> myTagIds, String? myCity) {
+    final common = person.tags.where((t) => myTagIds.contains(t.id)).length;
+    final sameCity = myCity != null &&
+        myCity.trim().isNotEmpty &&
+        person.city != null &&
+        person.city!.trim() == myCity.trim();
+    if (common > 0 && sameCity) return '同城 · 你们有 $common 个同频标签';
+    if (common > 0) return '你们有 $common 个同频标签';
+    if (sameCity) return '都在 ${person.city!.trim()}';
+    return '去认识一下新朋友';
   }
 
   @override
@@ -132,29 +375,40 @@ class _PlazaScreenState extends State<PlazaScreen> {
       active: 'plaza',
       child: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 86),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PageHeader(
-                  kicker: '日光会客厅 · 广场',
-                  title: '今天，想认识谁？',
-                  trailing: IconCircleButton(
-                    'search-outline',
-                    onTap: () => Navigator.of(context).pushNamed('/search'),
+          RefreshIndicator(
+            color: c.primary,
+            backgroundColor: c.surface,
+            onRefresh: () => _tab == 0 ? _loadPeople(reset: true) : _loadPosts(reset: true),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 86),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PageHeader(
+                    kicker: '日光会客厅 · 广场',
+                    title: '今天，想认识谁？',
+                    trailing: IconCircleButton(
+                      'search-outline',
+                      onTap: () => Navigator.of(context).pushNamed('/search'),
+                    ),
                   ),
-                ),
-                _PlazaHello(),
-                const SizedBox(height: 2),
-                SegmentedTabs(
-                  labels: const ['逛资料卡', '看动态'],
-                  selected: _tab,
-                  onChanged: (v) => setState(() => _tab = v),
-                ),
-                const SizedBox(height: 10),
-                if (_tab == 0) _peopleTab(c) else _feedTab(c),
-              ],
+                  const _PlazaHello(),
+                  const SizedBox(height: 2),
+                  SegmentedTabs(
+                    labels: const ['逛资料卡', '看动态'],
+                    selected: _tab,
+                    onChanged: (v) {
+                      setState(() => _tab = v);
+                      if (v == 1 && !_postsLoaded && !_postsLoading) {
+                        _loadPosts(reset: true);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  if (_tab == 0) _peopleTab(c) else _feedTab(c),
+                ],
+              ),
             ),
           ),
           Positioned(
@@ -173,7 +427,7 @@ class _PlazaScreenState extends State<PlazaScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     boxShadow: [
-                      BoxShadow(color: const Color(0x38201F48), blurRadius: 22, offset: const Offset(0, 8)),
+                      const BoxShadow(color: Color(0x38201F48), blurRadius: 22, offset: Offset(0, 8)),
                       ...c.buttonEdge,
                     ],
                   ),
@@ -188,6 +442,12 @@ class _PlazaScreenState extends State<PlazaScreen> {
   }
 
   Widget _peopleTab(UniColors c) {
+    final me = ref.watch(sessionProvider).user;
+    final myTagIds = me?.profile.tags.map((t) => t.id).toSet() ?? const <int>{};
+    final myCity = me?.profile.city;
+    final filterCount = _filter.activeCount;
+    final cityChipActive = myCity != null && myCity.trim().isNotEmpty && _filter.city.trim() == myCity.trim();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -196,34 +456,131 @@ class _PlazaScreenState extends State<PlazaScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              FilterPill('筛选', icon: 'filter-outline', active: true, onTap: _openFilter),
-              const SizedBox(width: 8),
-              FilterPill('杭州', onTap: _openFilter),
-              const SizedBox(width: 8),
-              FilterPill('今晚有空', onTap: _openFilter),
-              const SizedBox(width: 8),
-              FilterPill('零基础友好', onTap: _openFilter),
-              const SizedBox(width: 8),
-              FilterPill('只看同频', onTap: _openFilter),
+              FilterPill(
+                filterCount > 0 ? '筛选 ($filterCount)' : '筛选',
+                icon: 'filter-outline',
+                active: true,
+                onTap: _openFilter,
+              ),
+              if (myCity != null && myCity.trim().isNotEmpty) ...[
+                const SizedBox(width: 8),
+                FilterPill(
+                  myCity.trim(),
+                  active: cityChipActive,
+                  selectable: true,
+                  onTap: () {
+                    setState(() {
+                      _filter = _filter.copyWith(city: cityChipActive ? '' : myCity.trim());
+                    });
+                    _loadPeople(reset: true);
+                  },
+                ),
+              ],
+              if (_filter.gender != null) ...[
+                const SizedBox(width: 8),
+                FilterPill(
+                  '${genderLabel(_filter.gender)} ×',
+                  selectable: true,
+                  active: true,
+                  onTap: () {
+                    setState(() => _filter = _filter.copyWith(clearGender: true));
+                    _loadPeople(reset: true);
+                  },
+                ),
+              ],
+              if (_filter.ageLabel != null) ...[
+                const SizedBox(width: 8),
+                FilterPill(
+                  '${_filter.ageLabel} ×',
+                  selectable: true,
+                  active: true,
+                  onTap: () {
+                    setState(() => _filter = _filter.copyWith(clearAge: true));
+                    _loadPeople(reset: true);
+                  },
+                ),
+              ],
+              for (final id in _filter.tagIds) ...[
+                const SizedBox(width: 8),
+                FilterPill(
+                  '#${_filter.tagNames[id] ?? id} ×',
+                  selectable: true,
+                  active: true,
+                  onTap: () {
+                    final nextIds = _filter.tagIds.where((e) => e != id).toList();
+                    setState(() => _filter = _filter.copyWith(tagIds: nextIds));
+                    _loadPeople(reset: true);
+                  },
+                ),
+              ],
+              if (filterCount > 0) ...[
+                const SizedBox(width: 8),
+                FilterPill(
+                  '清空',
+                  onTap: () {
+                    setState(() => _filter = const _PlazaFilter());
+                    _loadPeople(reset: true);
+                  },
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 18),
-        for (var i = 0; i < _people.length; i++) ...[
-          if (i == 0) const SizedBox(height: 10) else const SizedBox(height: 27),
-          _personCard(context, _people[i], i),
+        if (_peopleLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 56),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+          )
+        else if (_peopleError != null)
+          _errorBox(c, _peopleError!, () => _loadPeople(reset: true))
+        else if (_people.isEmpty)
+          _emptyBox(
+            c,
+            icon: 'users-outline',
+            title: '暂时没有找到符合条件的人',
+            sub: filterCount > 0 ? '换个筛选条件或清空试试看。' : '晚点再回广场看看吧。',
+            actionLabel: filterCount > 0 ? '清空筛选' : null,
+            onAction: filterCount > 0
+                ? () {
+                    setState(() => _filter = const _PlazaFilter());
+                    _loadPeople(reset: true);
+                  }
+                : null,
+          )
+        else ...[
+          for (var i = 0; i < _people.length; i++) ...[
+            if (i == 0) const SizedBox(height: 10) else const SizedBox(height: 27),
+            _personCard(context, _people[i], i, _commonTagHint(_people[i], myTagIds, myCity)),
+          ],
+          const SizedBox(height: 18),
+          if (_people.length < _peopleTotal)
+            Center(
+              child: UniButton(
+                _peopleLoadingMore ? '加载中…' : '加载更多（${_people.length} / $_peopleTotal）',
+                kind: UniButtonKind.secondary,
+                small: true,
+                disabled: _peopleLoadingMore,
+                onTap: () => _loadPeople(reset: false),
+              ),
+            )
+          else
+            Center(
+              child: Text('广场慢慢逛，已经到底啦（共 $_peopleTotal 位）。', style: uiSans(size: 12, color: c.muted, height: 1.6)),
+            ),
         ],
-        const SizedBox(height: 18),
-        Center(
-          child: Text('广场慢慢逛，下面还有新朋友。', style: uiSans(size: 12, color: c.muted, height: 1.6)),
-        ),
       ],
     );
   }
 
-  Widget _personCard(BuildContext context, _PersonData p, int i) {
+  Widget _personCard(BuildContext context, UserCardModel p, int i, String sameHint) {
     final c = context.c;
-    final sent = _sentFriends.contains(p.name);
+    final sent = _sentFriendIds.contains(p.id);
+    final facts = [p.metaSummary, p.roleSummary].where((e) => e.isNotEmpty).join(' · ');
+    final statusText = (p.currentStatus?.trim().isNotEmpty == true)
+        ? p.currentStatus!.trim()
+        : (p.bio?.trim().isNotEmpty == true ? p.bio!.trim() : '还没有写此刻的状态。');
+
     return StickyCard(
       padding: const EdgeInsets.fromLTRB(19, 19, 19, 15),
       variant: i,
@@ -233,25 +590,39 @@ class _PlazaScreenState extends State<PlazaScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Avatar(p.avatar, tone: p.tone, size: 64),
+              GestureDetector(
+                onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
+                child: Avatar(
+                  avatarInitial(p.nickname),
+                  tone: avatarToneForId(p.id),
+                  size: 64,
+                  imageUrl: p.avatarUrl,
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.name,
-                      style: uiSerif(
-                        size: 22,
-                        weight: FontWeight.w800,
-                        color: c.ink,
-                        height: 1.3,
-                        letterSpacing: -0.44,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.nickname,
+                        style: uiSerif(
+                          size: 22,
+                          weight: FontWeight.w800,
+                          color: c.ink,
+                          height: 1.3,
+                          letterSpacing: -0.44,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(p.facts, style: uiSans(size: 12, color: c.muted, height: 1.55)),
-                  ],
+                      if (facts.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(facts, style: uiSans(size: 12, color: c.muted, height: 1.55)),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               Transform.translate(
@@ -262,48 +633,53 @@ class _PlazaScreenState extends State<PlazaScreen> {
                   color: sent ? c.sageInk : c.primarySoftInk,
                   background: sent ? c.sageSoft : c.primarySoft,
                   borderColor: Colors.transparent,
-                  onTap: sent ? null : () => _openFriend(p.name),
+                  onTap: sent ? null : () => _openFriend(p),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          Text(p.status, style: uiSans(size: 16, color: c.ink, height: 1.65, letterSpacing: -0.08)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (var k = 0; k < p.tags.length; k++)
-                UniTag(
-                  p.tags[k],
-                  kind: k == 0
-                      ? UniTagKind.solidPrimary
-                      : k == p.tags.length - 1
-                          ? UniTagKind.sun
-                          : UniTagKind.neutral,
-                ),
-            ],
-          ),
+          Text(statusText, style: uiSans(size: 16, color: c.ink, height: 1.65, letterSpacing: -0.08)),
+          if (p.tags.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var k = 0; k < p.tags.length && k < 6; k++)
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pushNamed(
+                      '/tag-users',
+                      arguments: TagUsersArgs(tagId: p.tags[k].id, tagName: p.tags[k].name),
+                    ),
+                    child: UniTag(
+                      '#${p.tags[k].name}',
+                      kind: k == 0
+                          ? UniTagKind.solidPrimary
+                          : k == 2
+                              ? UniTagKind.sun
+                              : UniTagKind.neutral,
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 4),
           Row(
             children: [
               Expanded(
-                child: Text(p.same, style: uiSans(size: 12, weight: FontWeight.w500, color: c.muted, height: 1.5)),
+                child: Text(sameHint, style: uiSans(size: 12, weight: FontWeight.w500, color: c.muted, height: 1.5)),
               ),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () {
-                  if (p.isProfile) Navigator.of(context).pushNamed(p.link);
-                  else showUniToast(context, '${p.name}的主页会在完整版本里展开。');
-                },
+                onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
                 child: SizedBox(
                   height: 44,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        p.linkText,
+                        '去看看 TA',
                         style: uiSans(
                           size: 13,
                           weight: FontWeight.w700,
@@ -329,48 +705,118 @@ class _PlazaScreenState extends State<PlazaScreen> {
       children: [
         const SizedBox(height: 4),
         Text('大家刚刚在广场上说了这些。', style: uiSans(size: 13, color: c.muted, height: 1.5)),
-        FeedPostCard(
-          avatarLabel: '周',
-          avatarTone: 'coral',
-          name: '周姨',
-          meta: '2 小时前 · 公开',
-          tag: '逛早市',
-          tagKind: UniTagKind.sun,
-          text: '早市买到了很甜的番茄，顺便拍了几张摊位的颜色。周六早市小分队还差 2 个人，慢慢走，不赶时间。',
-          mediaKind: 'market',
-          sideKind1: 'green',
-          sideKind2: 'cream',
-          likes: 26,
-          comments: 8,
-          saves: 12,
-          onImageTap: () => Navigator.of(context).pushNamed('/image-viewer'),
-        ),
-        FeedPostCard(
-          avatarLabel: '哲',
-          avatarTone: 'indigo',
-          name: '阿哲',
-          meta: '昨天 18:40 · 公开',
-          tag: 'Citywalk',
-          text: '周日下午的运河边，光线刚好。有人想一起走走、顺便互拍几张吗？我带了相机，也可以教你。',
-          mediaKind: 'lake',
-          sideKind1: 'photo',
-          sideKind2: 'sunset',
-          likes: 18,
-          comments: 5,
-          saves: 7,
-          onImageTap: () => Navigator.of(context).pushNamed('/image-viewer'),
-          onComment: () => showUniToast(context, '评论区在完整版本里展开，也可以先点第一条动态看看。'),
-        ),
-        const SizedBox(height: 18),
-        Center(
-          child: Text('先看到这里，去发一条你自己的吧。', style: uiSans(size: 12, color: c.muted, height: 1.6)),
-        ),
+        if (_postsLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 56),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+          )
+        else if (_postsError != null)
+          _errorBox(c, _postsError!, () => _loadPosts(reset: true))
+        else if (_posts.isEmpty)
+          _emptyBox(
+            c,
+            icon: 'pencil-outline',
+            title: '还没有可见的动态',
+            sub: '发一条你自己的日常，大家就能在这里看到。',
+            actionLabel: '发一条动态',
+            onAction: () async {
+              final created = await Navigator.of(context).pushNamed('/publish');
+              if (created == true && mounted) _loadPosts(reset: true);
+            },
+          )
+        else ...[
+          for (final post in _posts)
+            PostFeedCard(
+              post: post,
+              onAuthorTap: () => Navigator.of(context).pushNamed(
+                '/profile',
+                arguments: ProfileArgs(post.author.id),
+              ),
+              onTap: () async {
+                await Navigator.of(context).pushNamed(
+                  '/post-detail',
+                  arguments: PostDetailArgs(post.id),
+                );
+                if (mounted) _loadPosts(reset: true);
+              },
+              onLikeTap: () => _toggleLike(post),
+              onFavoriteTap: () => _toggleFavorite(post),
+              onImageTap: (idx) => Navigator.of(context).pushNamed(
+                '/image-viewer',
+                arguments: ImageViewerArgs(imageUrls: post.images, initialIndex: idx),
+              ),
+            ),
+          const SizedBox(height: 18),
+          if (_posts.length < _postsTotal)
+            Center(
+              child: UniButton(
+                _postsLoadingMore ? '加载中…' : '加载更多（${_posts.length} / $_postsTotal）',
+                kind: UniButtonKind.secondary,
+                small: true,
+                disabled: _postsLoadingMore,
+                onTap: () => _loadPosts(reset: false),
+              ),
+            )
+          else
+            Center(
+              child: Text('先看到这里，去发一条你自己的吧。', style: uiSans(size: 12, color: c.muted, height: 1.6)),
+            ),
+        ],
       ],
+    );
+  }
+
+  Widget _errorBox(UniColors c, String message, VoidCallback onRetry) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 42),
+      child: Center(
+        child: Column(
+          children: [
+            Text(message, style: uiSans(size: 13, color: c.danger)),
+            const SizedBox(height: 10),
+            UniButton('重试', kind: UniButtonKind.secondary, small: true, onTap: onRetry),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyBox(
+    UniColors c, {
+    required String icon,
+    required String title,
+    required String sub,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: c.lineStrong),
+      ),
+      child: Column(
+        children: [
+          AppIcon(icon, size: 32, color: c.muted),
+          const SizedBox(height: 8),
+          Text(title, style: uiSans(size: 15, weight: FontWeight.w700, color: c.ink)),
+          const SizedBox(height: 4),
+          Text(sub, textAlign: TextAlign.center, style: uiSans(size: 13, color: c.muted)),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 12),
+            UniButton(actionLabel, kind: UniButtonKind.soft, small: true, onTap: onAction),
+          ],
+        ],
+      ),
     );
   }
 }
 
 class _PlazaHello extends StatelessWidget {
+  const _PlazaHello();
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -502,64 +948,165 @@ class _AddOption extends StatelessWidget {
 }
 
 class _FilterSheet extends StatefulWidget {
-  const _FilterSheet();
+  final _PlazaFilter initial;
+  final List<TagModel> tags;
+  final ValueChanged<_PlazaFilter> onApply;
+  const _FilterSheet({
+    required this.initial,
+    required this.tags,
+    required this.onApply,
+  });
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
 }
 
 class _FilterSheetState extends State<_FilterSheet> {
-  final Set<String> _selected = {};
-  final _city = TextEditingController(text: '杭州');
-  final _job = TextEditingController();
+  static const _ageRanges = [
+    ('18–25', 18, 25),
+    ('26–35', 26, 35),
+    ('36–50', 36, 50),
+    ('51+', 51, null),
+  ];
+
+  late final Set<int> _selectedTagIds;
+  late final TextEditingController _city;
+  late final TextEditingController _keyword;
+  String? _gender;
+  String? _ageLabel;
+  int? _ageMin;
+  int? _ageMax;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedTagIds = Set.of(widget.initial.tagIds);
+    _city = TextEditingController(text: widget.initial.city);
+    _keyword = TextEditingController(text: widget.initial.keyword);
+    _gender = widget.initial.gender;
+    _ageLabel = widget.initial.ageLabel;
+    _ageMin = widget.initial.ageMin;
+    _ageMax = widget.initial.ageMax;
+  }
 
   @override
   void dispose() {
     _city.dispose();
-    _job.dispose();
+    _keyword.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final tagNames = {for (final t in widget.tags) t.id: t.name};
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         UniSheetHeader(
           title: '想遇见什么样的人？',
           subtitle: '选几项就好，也可以都不选。',
           onClose: () => Navigator.of(context).pop(),
         ),
-        _group(context, '兴趣 / 需求', _selected.isEmpty ? '不限' : '${_selected.length} 项', [
-          '夜跑', '摄影', '逛早市', '手机摄影', 'Citywalk', '桌游', '太极入门',
-        ]),
-        const SizedBox(height: 17),
-        _group(context, '年龄段', '可多选', ['18–25', '26–35', '36–50', '51+']),
+        if (widget.tags.isNotEmpty) ...[
+          Row(
+            children: [
+              Text('兴趣 / 需求', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
+              const Spacer(),
+              Text(_selectedTagIds.isEmpty ? '不限' : '${_selectedTagIds.length} 项', style: uiSans(size: 12, color: c.muted, height: 1.5)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final tag in widget.tags.take(24))
+                FilterPill(
+                  tag.name,
+                  selectable: true,
+                  active: _selectedTagIds.contains(tag.id),
+                  onTap: () => setState(() {
+                    if (_selectedTagIds.contains(tag.id)) {
+                      _selectedTagIds.remove(tag.id);
+                    } else {
+                      _selectedTagIds.add(tag.id);
+                    }
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 17),
+        ],
+        Row(
+          children: [
+            Text('性别', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
+            const Spacer(),
+            Text('单选', style: uiSans(size: 12, color: c.muted, height: 1.5)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilterPill('不限', selectable: true, active: _gender == null, onTap: () => setState(() => _gender = null)),
+            FilterPill('男', selectable: true, active: _gender == 'MALE', onTap: () => setState(() => _gender = 'MALE')),
+            FilterPill('女', selectable: true, active: _gender == 'FEMALE', onTap: () => setState(() => _gender = 'FEMALE')),
+          ],
+        ),
         const SizedBox(height: 17),
         Row(
           children: [
-            Text('城市 / 学校或职业', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
+            Text('年龄段', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
+            const Spacer(),
+            Text('单选', style: uiSans(size: 12, color: c.muted, height: 1.5)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilterPill(
+              '不限',
+              selectable: true,
+              active: _ageLabel == null,
+              onTap: () => setState(() {
+                _ageLabel = null;
+                _ageMin = null;
+                _ageMax = null;
+              }),
+            ),
+            for (final r in _ageRanges)
+              FilterPill(
+                r.$1,
+                selectable: true,
+                active: _ageLabel == r.$1,
+                onTap: () => setState(() {
+                  _ageLabel = r.$1;
+                  _ageMin = r.$2;
+                  _ageMax = r.$3;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 17),
+        Row(
+          children: [
+            Text('城市 / 关键词', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
             const Spacer(),
             Text('选填', style: uiSans(size: 12, color: c.muted, height: 1.5)),
           ],
         ),
         const SizedBox(height: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const FieldLabel('城市'),
-            const SizedBox(height: 6),
-            UniTextField(controller: _city, hint: '比如：杭州'),
-          ],
-        ),
+        const FieldLabel('城市'),
+        const SizedBox(height: 6),
+        UniTextField(controller: _city, hint: '比如：杭州'),
         const SizedBox(height: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const FieldLabel('学校或职业关键词'),
-            const SizedBox(height: 6),
-            UniTextField(controller: _job, hint: '比如：中国美院、摄影'),
-          ],
-        ),
+        const FieldLabel('学校、职业或昵称关键词'),
+        const SizedBox(height: 6),
+        UniTextField(controller: _keyword, hint: '比如：中国美院、摄影'),
         const SizedBox(height: 18),
         Row(
           children: [
@@ -568,9 +1115,13 @@ class _FilterSheetState extends State<_FilterSheet> {
                 '重置',
                 kind: UniButtonKind.secondary,
                 onTap: () => setState(() {
-                  _selected.clear();
-                  _city.text = '杭州';
-                  _job.clear();
+                  _selectedTagIds.clear();
+                  _gender = null;
+                  _ageLabel = null;
+                  _ageMin = null;
+                  _ageMax = null;
+                  _city.clear();
+                  _keyword.clear();
                 }),
               ),
             ),
@@ -580,46 +1131,20 @@ class _FilterSheetState extends State<_FilterSheet> {
                 '看看这些人',
                 onTap: () {
                   Navigator.of(context).pop();
-                  showUniToast(context, '已按新的筛选条件整理广场。');
+                  widget.onApply(_PlazaFilter(
+                    tagIds: _selectedTagIds.toList(),
+                    tagNames: tagNames,
+                    gender: _gender,
+                    ageMin: _ageMin,
+                    ageMax: _ageMax,
+                    ageLabel: _ageLabel,
+                    city: _city.text.trim(),
+                    keyword: _keyword.text.trim(),
+                  ));
                 },
               ),
             ),
           ],
-        ),
-      ],
-    );
-  }
-
-  Widget _group(BuildContext context, String label, String hint, List<String> options) {
-    final c = context.c;
-    return Column(
-      children: [
-        Row(
-          children: [
-            Text(label, style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.5)),
-            const Spacer(),
-            Text(hint, style: uiSans(size: 12, color: c.muted, height: 1.5)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final option in options)
-                FilterPill(
-                  option,
-                  selectable: true,
-                  active: _selected.contains(option),
-                  onTap: () => setState(() {
-                    if (_selected.contains(option)) _selected.remove(option);
-                    else _selected.add(option);
-                  }),
-                ),
-            ],
-          ),
         ),
       ],
     );
