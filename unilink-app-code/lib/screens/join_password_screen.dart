@@ -1,17 +1,36 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/navigation/route_args.dart';
+import '../core/network/api_exception.dart';
+import '../features/team/providers/team_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class JoinPasswordScreen extends StatefulWidget {
+class JoinPasswordScreen extends ConsumerStatefulWidget {
   const JoinPasswordScreen({super.key});
   @override
-  State<JoinPasswordScreen> createState() => _JoinPasswordScreenState();
+  ConsumerState<JoinPasswordScreen> createState() => _JoinPasswordScreenState();
 }
 
-class _JoinPasswordScreenState extends State<JoinPasswordScreen> {
+class _JoinPasswordScreenState extends ConsumerState<JoinPasswordScreen> {
   final _password = TextEditingController();
+  JoinPasswordArgs? _args;
+  bool _initialized = false;
   bool _obscure = true;
+  bool _submitting = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is JoinPasswordArgs) {
+        _args = args;
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -19,9 +38,35 @@ class _JoinPasswordScreenState extends State<JoinPasswordScreen> {
     super.dispose();
   }
 
+  Future<void> _submit() async {
+    final args = _args;
+    if (args == null || _submitting) return;
+    final p = _password.text;
+    if (p.length < 6 || p.length > 20) {
+      showUniToast(context, '队伍密码需要 6–20 位，向队长再确认一下。');
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      await ref.read(teamRepositoryProvider).joinTeam(args.teamId, password: p);
+      if (!mounted) return;
+      showUniToast(context, '密码正确，已加入队伍。');
+      Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } catch (_) {
+      if (mounted) showUniToast(context, '验证失败，请稍后重试。');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final args = _args;
+    final title = args?.teamTitle ?? '输入队伍密码';
+
     return UniScaffold(
       homeBar: false,
       child: Stack(
@@ -32,12 +77,10 @@ class _JoinPasswordScreenState extends State<JoinPasswordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const TopNav(title: '队伍详情'),
+                  TopNav(title: '队伍详情', onBack: () => Navigator.of(context).pop(false)),
                   _ghostCover(context),
                   const SizedBox(height: 14),
-                  Text('周日一起逛运河', style: uiSans(size: 20, weight: FontWeight.w700, color: c.ink, height: 1.35, letterSpacing: -0.4)),
-                  const SizedBox(height: 4),
-                  Text('阿哲带队 · 从拱宸桥慢慢走到小河直街', style: uiSans(size: 13, color: c.muted, height: 1.65)),
+                  Text(title, style: uiSans(size: 20, weight: FontWeight.w700, color: c.ink, height: 1.35, letterSpacing: -0.4)),
                 ],
               ),
             ),
@@ -45,66 +88,72 @@ class _JoinPasswordScreenState extends State<JoinPasswordScreen> {
           Positioned.fill(child: ColoredBox(color: c.scrim)),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              decoration: BoxDecoration(color: c.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(28)), boxShadow: c.shadowMd),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: c.lineStrong, borderRadius: BorderRadius.circular(999)))),
-                    const SizedBox(height: 16),
-                    UniSheetHeader(
-                      title: '输入队伍密码',
-                      subtitle: '周日一起逛运河 · 队长 阿哲',
-                      onClose: () => Navigator.of(context).pushReplacementNamed('/teams'),
-                    ),
-                    Container(
-                      width: 46,
-                      height: 46,
-                      margin: const EdgeInsets.only(bottom: 13),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: c.primarySoft, borderRadius: BorderRadius.circular(15)),
-                      child: AppIcon('lock-outline', size: 23, color: c.primarySoftInk),
-                    ),
-                    const FieldLabel('队伍密码'),
-                    const SizedBox(height: 7),
-                    UniTextField(
-                      controller: _password,
-                      hint: '输入队伍密码',
-                      obscureText: _obscure,
-                      maxLength: 20,
-                      suffix: IconButton(
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: AppIcon(_obscure ? 'eye-outline' : 'eye-off-outline', size: 20, color: c.muted),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+              child: Container(
+                width: double.infinity,
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                decoration: BoxDecoration(color: c.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(28)), boxShadow: c.shadowMd),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: c.lineStrong, borderRadius: BorderRadius.circular(999)))),
+                      const SizedBox(height: 16),
+                      UniSheetHeader(
+                        title: '输入队伍密码',
+                        subtitle: title,
+                        onClose: () => Navigator.of(context).pop(false),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text('向队长要一串 6–20 位的队伍密码。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(child: UniButton('再想想', kind: UniButtonKind.secondary, onTap: () => Navigator.of(context).pushReplacementNamed('/teams'))),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: UniButton('验证并入队', onTap: () {
-                            final p = _password.text;
-                            if (p.length < 6 || p.length > 20) {
-                              showUniToast(context, '队伍密码需要 6–20 位，向队长再确认一下。');
-                              return;
-                            }
-                            showUniToast(context, '密码正确，已加入队伍。');
-                            Navigator.of(context).pushReplacementNamed('/teams');
-                          }),
+                      Container(
+                        width: 46,
+                        height: 46,
+                        margin: const EdgeInsets.only(bottom: 13),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: c.primarySoft, borderRadius: BorderRadius.circular(15)),
+                        child: AppIcon('lock-outline', size: 23, color: c.primarySoftInk),
+                      ),
+                      const FieldLabel('队伍密码'),
+                      const SizedBox(height: 7),
+                      UniTextField(
+                        controller: _password,
+                        hint: '输入队伍密码',
+                        obscureText: _obscure,
+                        maxLength: 20,
+                        suffix: IconButton(
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: AppIcon(_obscure ? 'eye-outline' : 'eye-off-outline', size: 20, color: c.muted),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const HomeBar(),
-                  ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text('向队长要一串 6–20 位的队伍密码。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: UniButton(
+                              '再想想',
+                              kind: UniButtonKind.secondary,
+                              disabled: _submitting,
+                              onTap: () => Navigator.of(context).pop(false),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: UniButton(
+                              _submitting ? '验证中…' : '验证并入队',
+                              disabled: _submitting || args == null,
+                              onTap: _submit,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      const HomeBar(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -162,20 +211,6 @@ class _JoinPasswordScreenState extends State<JoinPasswordScreen> {
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 14,
-              left: 14,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: c.sun, borderRadius: BorderRadius.circular(999)),
-                child: Text('周日 15:00', style: uiSans(size: 12, weight: FontWeight.w700, color: c.sunInk, height: 1.4)),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              bottom: 13,
-              child: Text('一起\n去走走？', style: uiSerif(size: 28, weight: FontWeight.w800, color: const Color(0xFFFFF9ED), height: 1.1, letterSpacing: -0.56)),
             ),
           ],
         ),

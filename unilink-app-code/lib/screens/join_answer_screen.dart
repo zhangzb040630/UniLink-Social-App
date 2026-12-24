@@ -1,16 +1,35 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/navigation/route_args.dart';
+import '../core/network/api_exception.dart';
+import '../features/team/providers/team_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class JoinAnswerScreen extends StatefulWidget {
+class JoinAnswerScreen extends ConsumerStatefulWidget {
   const JoinAnswerScreen({super.key});
   @override
-  State<JoinAnswerScreen> createState() => _JoinAnswerScreenState();
+  ConsumerState<JoinAnswerScreen> createState() => _JoinAnswerScreenState();
 }
 
-class _JoinAnswerScreenState extends State<JoinAnswerScreen> {
+class _JoinAnswerScreenState extends ConsumerState<JoinAnswerScreen> {
   final _answer = TextEditingController();
+  JoinAnswerArgs? _args;
+  bool _initialized = false;
+  bool _submitting = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is JoinAnswerArgs) {
+        _args = args;
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -18,9 +37,38 @@ class _JoinAnswerScreenState extends State<JoinAnswerScreen> {
     super.dispose();
   }
 
+  Future<void> _submit() async {
+    final args = _args;
+    if (args == null || _submitting) return;
+    final text = _answer.text.trim();
+    if (text.isEmpty || text.length > 200) {
+      showUniToast(context, '请填写 1–200 字的回答，队长才看得见你。');
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      await ref.read(teamRepositoryProvider).createJoinRequest(args.teamId, text);
+      if (!mounted) return;
+      showUniToast(context, '申请已提交，等队长回应。');
+      Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (mounted) showUniToast(context, e.message);
+    } catch (_) {
+      if (mounted) showUniToast(context, '提交失败，请稍后重试。');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final args = _args;
+    final title = args?.teamTitle ?? '队伍申请';
+    final question = (args?.joinQuestion?.trim().isNotEmpty == true)
+        ? args!.joinQuestion!.trim()
+        : '写一句你想加入的理由吧。';
+
     return UniScaffold(
       homeBar: false,
       child: Stack(
@@ -31,12 +79,10 @@ class _JoinAnswerScreenState extends State<JoinAnswerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const TopNav(title: '队伍详情'),
+                  TopNav(title: '队伍详情', onBack: () => Navigator.of(context).pop(false)),
                   _ghostCover(context),
                   const SizedBox(height: 14),
-                  Text('周六早市慢逛队', style: uiSans(size: 20, weight: FontWeight.w700, color: c.ink, height: 1.35, letterSpacing: -0.4)),
-                  const SizedBox(height: 4),
-                  Text('周姨带队 · 不赶时间，新手也欢迎', style: uiSans(size: 13, color: c.muted, height: 1.65)),
+                  Text(title, style: uiSans(size: 20, weight: FontWeight.w700, color: c.ink, height: 1.35, letterSpacing: -0.4)),
                 ],
               ),
             ),
@@ -44,68 +90,75 @@ class _JoinAnswerScreenState extends State<JoinAnswerScreen> {
           Positioned.fill(child: ColoredBox(color: c.scrim)),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: c.shadowMd,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(width: 40, height: 5, decoration: BoxDecoration(color: c.lineStrong, borderRadius: BorderRadius.circular(999))),
-                    ),
-                    const SizedBox(height: 16),
-                    UniSheetHeader(
-                      title: '回答一个小问题',
-                      subtitle: '周六早市慢逛队 · 队长 周姨',
-                      onClose: () => Navigator.of(context).pushReplacementNamed('/teams'),
-                    ),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                      decoration: BoxDecoration(color: c.sunSoft, borderRadius: BorderRadius.circular(16)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+              child: Container(
+                width: double.infinity,
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  boxShadow: c.shadowMd,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(width: 40, height: 5, decoration: BoxDecoration(color: c.lineStrong, borderRadius: BorderRadius.circular(999))),
+                      ),
+                      const SizedBox(height: 16),
+                      UniSheetHeader(
+                        title: '回答一个小问题',
+                        subtitle: title,
+                        onClose: () => Navigator.of(context).pop(false),
+                      ),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        decoration: BoxDecoration(color: c.sunSoft, borderRadius: BorderRadius.circular(16)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('队长的问题', style: uiSans(size: 12, weight: FontWeight.w700, color: c.ink2, height: 1.5, letterSpacing: 0.24)),
+                            const SizedBox(height: 3),
+                            Text('“$question”', style: uiSans(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.6)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+                      const FieldLabel('你的回答'),
+                      const SizedBox(height: 7),
+                      UniTextField(controller: _answer, hint: '不用写得很专业，真实就好。', maxLines: 4, maxLength: 200),
+                      const SizedBox(height: 6),
+                      Text('最多 200 字，提交后等队长回应。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
+                      const SizedBox(height: 18),
+                      Row(
                         children: [
-                          Text('队长的问题', style: uiSans(size: 12, weight: FontWeight.w700, color: c.ink2, height: 1.5, letterSpacing: 0.24)),
-                          const SizedBox(height: 3),
-                          Text('“你想在早市里慢慢看什么？”', style: uiSans(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.6)),
+                          Expanded(
+                            child: UniButton(
+                              '再想想',
+                              kind: UniButtonKind.secondary,
+                              disabled: _submitting,
+                              onTap: () => Navigator.of(context).pop(false),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: UniButton(
+                              _submitting ? '提交中…' : '提交申请',
+                              disabled: _submitting || args == null,
+                              onTap: _submit,
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 13),
-                    const FieldLabel('你的回答'),
-                    const SizedBox(height: 7),
-                    UniTextField(controller: _answer, hint: '不用写得很专业，真实就好。', maxLines: 4, maxLength: 200),
-                    const SizedBox(height: 6),
-                    Text('最多 200 字，提交后等队长回应。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(child: UniButton('再想想', kind: UniButtonKind.secondary, onTap: () => Navigator.of(context).pushReplacementNamed('/teams'))),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: UniButton('提交申请', onTap: () {
-                            if (_answer.text.trim().isEmpty) {
-                              showUniToast(context, '写一句真实的想法，队长才看得见你。');
-                              return;
-                            }
-                            showUniToast(context, '申请已提交，等队长回应。');
-                            Navigator.of(context).pushReplacementNamed('/teams');
-                          }),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const HomeBar(),
-                  ],
+                      const SizedBox(height: 20),
+                      const HomeBar(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -159,20 +212,6 @@ class _JoinAnswerScreenState extends State<JoinAnswerScreen> {
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 14,
-              left: 14,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: c.sun, borderRadius: BorderRadius.circular(999)),
-                child: Text('周六 09:00', style: uiSans(size: 12, weight: FontWeight.w700, color: c.sunInk, height: 1.4)),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              bottom: 13,
-              child: Text('早市\n慢慢逛', style: uiSerif(size: 28, weight: FontWeight.w800, color: const Color(0xFFFFF9ED), height: 1.1, letterSpacing: -0.56)),
             ),
           ],
         ),
