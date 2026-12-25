@@ -76,4 +76,11 @@ public class UserController {
         String url = fileStorageService.store(file, "avatar");
         return ApiResponse.ok(userService.updateAvatar(me.id(), url));
     }
+
+    @PostMapping(value = "/me/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<MeResponse> updateCover(@AuthenticationPrincipal AuthUser me,
+                                               @RequestParam("file") MultipartFile file) {
+        String url = fileStorageService.store(file, "profile-cover");
+        return ApiResponse.ok(userService.updateCover(me.id(), url));
+    }
 }

@@ -123,6 +123,7 @@ public class UserCardAssembler {
                     ? profile.getNickname()
                     : (user != null ? user.getUsername() : "");
             String avatarUrl = profile == null ? null : profile.getAvatarUrl();
+            String coverUrl = profile == null ? null : profile.getCoverUrl();
             String gender = (profile == null || profile.getGender() == null) ? "UNKNOWN" : profile.getGender();
             Integer age = calculateAge(profile == null ? null : profile.getBirthday(), todayUtc);
             String city = profile == null ? null : profile.getCity();
@@ -132,7 +133,7 @@ public class UserCardAssembler {
             String currentStatus = profile == null ? null : profile.getCurrentStatus();
             List<TagDto> tags = tagsMap.getOrDefault(id, List.of());
             boolean online = onlineMap.getOrDefault(id, false);
-            result.put(id, new UserCard(id, nickname, avatarUrl, gender, age, city, school,
+            result.put(id, new UserCard(id, nickname, avatarUrl, coverUrl, gender, age, city, school,
                     majorOrJob, bio, currentStatus, tags, online));
         }
         return result;

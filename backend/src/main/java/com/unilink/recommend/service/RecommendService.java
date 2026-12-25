@@ -89,7 +89,7 @@ public class RecommendService {
             return full;
         }
         return new UserCard(
-                full.id(), full.nickname(), full.avatarUrl(), full.gender(), full.age(),
+                full.id(), full.nickname(), full.avatarUrl(), full.coverUrl(), full.gender(), full.age(),
                 full.city(), full.school(), full.majorOrJob(), full.bio(), full.currentStatus(),
                 full.tags().subList(0, CARD_TAG_LIMIT), full.online());
     }

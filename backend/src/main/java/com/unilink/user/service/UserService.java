@@ -238,12 +238,12 @@ public class UserService {
         List<TagDto> tags = loadTags(user.getId());
         MeResponse.ProfileDto dto;
         if (profile == null) {
-            dto = new MeResponse.ProfileDto(user.getId(), user.getUsername(), null, "UNKNOWN",
+            dto = new MeResponse.ProfileDto(user.getId(), user.getUsername(), null, null, "UNKNOWN",
                     null, null, null, null, null, null, tags);
         } else {
             dto = new MeResponse.ProfileDto(user.getId(), profile.getNickname(), profile.getAvatarUrl(),
-                    profile.getGender(), profile.getBirthday(), profile.getSchool(), profile.getMajorOrJob(),
-                    profile.getCity(), profile.getBio(), profile.getCurrentStatus(), tags);
+                    profile.getCoverUrl(), profile.getGender(), profile.getBirthday(), profile.getSchool(),
+                    profile.getMajorOrJob(), profile.getCity(), profile.getBio(), profile.getCurrentStatus(), tags);
         }
         return new MeResponse(user.getId(), user.getUsername(), user.getPhone(), user.getEmail(),
                 user.getRole(), Boolean.TRUE.equals(user.getOnboardingDone()), dto);
@@ -347,6 +347,15 @@ public class UserService {
         }
         userProfileMapper.update(null, new LambdaUpdateWrapper<UserProfile>()
                 .eq(UserProfile::getUserId, userId).set(UserProfile::getAvatarUrl, url));
+        return getMe(userId);
+    }
+
+    public MeResponse updateCover(Long userId, String url) {
+        if (url == null || !url.startsWith("/uploads/")) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "背景图地址不合法");
+        }
+        userProfileMapper.update(null, new LambdaUpdateWrapper<UserProfile>()
+                .eq(UserProfile::getUserId, userId).set(UserProfile::getCoverUrl, url));
         return getMe(userId);
     }
 

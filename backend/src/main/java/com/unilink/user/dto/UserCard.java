@@ -6,6 +6,7 @@ public record UserCard(
         Long id,
         String nickname,
         String avatarUrl,
+        String coverUrl,
         String gender,
         Integer age,
         String city,

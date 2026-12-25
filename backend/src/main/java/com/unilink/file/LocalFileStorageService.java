@@ -27,7 +27,7 @@ public class LocalFileStorageService implements FileStorageService {
     private static final Map<String, String> CANONICAL_EXT = Map.of(
             "image/jpeg", "jpg", "image/png", "png", "image/webp", "webp", "image/gif", "gif");
     private static final Set<String> ALLOWED_SCENES = Set.of(
-            "avatar", "post", "team-cover", "chat", "misc");
+            "avatar", "profile-cover", "post", "team-cover", "chat", "misc");
     private static final long MAX_SIZE = 10L * 1024 * 1024;
 
     private final Path root;

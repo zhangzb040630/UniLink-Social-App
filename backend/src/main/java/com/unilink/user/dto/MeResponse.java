@@ -16,6 +16,7 @@ public record MeResponse(
             Long userId,
             String nickname,
             String avatarUrl,
+            String coverUrl,
             String gender,
             LocalDate birthday,
             String school,

@@ -82,6 +82,42 @@ class FileUploadIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void upload_cover_updates_profile_and_user_home_and_rejects_invalid_files() throws Exception {
+        String token = registerFresh();
+        completeOnboarding(token);
+
+        MockMultipartFile text = new MockMultipartFile("file", "bad.txt", "text/plain", "not-an-image".getBytes());
+        mockMvc.perform(multipart("/api/users/me/cover").file(text)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+
+        MockMultipartFile fakePng = new MockMultipartFile("file", "fake.png", "image/png", "not-png".getBytes());
+        mockMvc.perform(multipart("/api/users/me/cover").file(fakePng)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+
+        MockMultipartFile file = new MockMultipartFile("file", "cover.png", "image/png", PNG_BYTES);
+        MvcResult uploadRes = mockMvc.perform(multipart("/api/users/me/cover").file(file)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.profile.coverUrl").value(startsWith("/uploads/profile-cover/")))
+                .andReturn();
+        var root = objectMapper.readTree(uploadRes.getResponse().getContentAsString());
+        long userId = root.path("data").path("id").asLong();
+        String coverUrl = root.path("data").path("profile").path("coverUrl").asText();
+
+        mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.profile.coverUrl").value(coverUrl));
+
+        mockMvc.perform(get("/api/users/" + userId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.profile.coverUrl").value(coverUrl));
+    }
+
+    @Test
     void invalid_scene_returns_400() throws Exception {
         String token = registerFresh();
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", PNG_BYTES);

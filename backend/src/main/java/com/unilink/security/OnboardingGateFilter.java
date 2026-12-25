@@ -29,7 +29,8 @@ public class OnboardingGateFilter extends OncePerRequestFilter {
             "/api/users/me/tags",
             "/api/users/me/email",
             "/api/users/me/password",
-            "/api/users/me/avatar");
+            "/api/users/me/avatar",
+            "/api/users/me/cover");
 
     private final UserService userService;
     private final ObjectMapper objectMapper;
