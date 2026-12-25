@@ -6,6 +6,7 @@ class UserCardModel {
   final int id;
   final String nickname;
   final String? avatarUrl;
+  final String? coverUrl;
   final String gender;
   final int? age;
   final String? city;
@@ -20,6 +21,7 @@ class UserCardModel {
     required this.id,
     required this.nickname,
     this.avatarUrl,
+    this.coverUrl,
     this.gender = 'UNKNOWN',
     this.age,
     this.city,
@@ -65,6 +67,7 @@ class UserCardModel {
       id: (json['id'] as num?)?.toInt() ?? 0,
       nickname: json['nickname']?.toString() ?? '用户',
       avatarUrl: json['avatarUrl']?.toString(),
+      coverUrl: json['coverUrl']?.toString(),
       gender: json['gender']?.toString() ?? 'UNKNOWN',
       age: (json['age'] as num?)?.toInt(),
       city: json['city']?.toString(),
@@ -77,6 +80,27 @@ class UserCardModel {
           .map((e) => TagModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
       online: json['online'] == true,
+    );
+  }
+
+  UserCardModel copyWith({
+    String? avatarUrl,
+    String? coverUrl,
+  }) {
+    return UserCardModel(
+      id: id,
+      nickname: nickname,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      coverUrl: coverUrl ?? this.coverUrl,
+      gender: gender,
+      age: age,
+      city: city,
+      school: school,
+      majorOrJob: majorOrJob,
+      bio: bio,
+      currentStatus: currentStatus,
+      tags: tags,
+      online: online,
     );
   }
 }

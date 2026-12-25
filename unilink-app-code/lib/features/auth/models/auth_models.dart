@@ -25,6 +25,7 @@ class UserProfileModel {
   final int userId;
   final String nickname;
   final String? avatarUrl;
+  final String? coverUrl;
   final String gender;
   final String? birthday;
   final String? school;
@@ -38,6 +39,7 @@ class UserProfileModel {
     required this.userId,
     required this.nickname,
     this.avatarUrl,
+    this.coverUrl,
     required this.gender,
     this.birthday,
     this.school,
@@ -54,6 +56,7 @@ class UserProfileModel {
       userId: (json['userId'] as num?)?.toInt() ?? 0,
       nickname: json['nickname']?.toString() ?? '',
       avatarUrl: json['avatarUrl']?.toString(),
+      coverUrl: json['coverUrl']?.toString(),
       gender: json['gender']?.toString() ?? 'UNKNOWN',
       birthday: json['birthday']?.toString(),
       school: json['school']?.toString(),

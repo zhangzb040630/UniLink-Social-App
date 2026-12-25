@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:design_app/features/auth/models/auth_models.dart';
 import 'package:design_app/features/post/models/post_models.dart';
 import 'package:design_app/features/team/models/team_models.dart';
 import 'package:design_app/features/user/models/user_models.dart';
@@ -8,6 +9,7 @@ void main() {
         'id': id,
         'nickname': nickname,
         'avatarUrl': '/uploads/avatar/a.jpg',
+        'coverUrl': '/uploads/profile-cover/c.jpg',
         'gender': 'MALE',
         'age': 24,
         'city': '杭州',
@@ -103,6 +105,20 @@ void main() {
     expect(home.relation, 'PENDING_RECEIVED');
     expect(home.profile.metaSummary, '男 · 24 · 杭州');
     expect(home.profile.roleSummary, '浙大 · 摄影师');
+    expect(home.profile.coverUrl, '/uploads/profile-cover/c.jpg');
+    expect(
+      home.profile.copyWith(coverUrl: '/uploads/profile-cover/new.png').coverUrl,
+      '/uploads/profile-cover/new.png',
+    );
+
+    final meProfile = UserProfileModel.fromJson({
+      'userId': 1,
+      'nickname': '陈野',
+      'avatarUrl': '/uploads/avatar/a.jpg',
+      'coverUrl': '/uploads/profile-cover/me.png',
+      'gender': 'MALE',
+    });
+    expect(meProfile.coverUrl, '/uploads/profile-cover/me.png');
 
     final rec = RecommendResponseModel.fromJson({
       'list': [

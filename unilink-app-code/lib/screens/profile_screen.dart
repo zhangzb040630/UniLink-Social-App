@@ -1,6 +1,10 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import '../core/config/app_config.dart';
 import '../core/navigation/route_args.dart';
 import '../core/network/api_exception.dart';
 import '../core/utils/format_utils.dart';
@@ -12,6 +16,7 @@ import '../features/user/models/user_models.dart';
 import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/image_cropper_modal.dart';
 import '../widgets/post_card.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -33,6 +38,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String? _error;
   final Set<int> _likeBusy = {};
   final Set<int> _favBusy = {};
+  bool _uploadingCover = false;
+  Uint8List? _localCoverPreviewBytes;
 
   @override
   void didChangeDependencies() {
@@ -82,6 +89,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _totalPosts = home.posts.total;
         _loading = false;
         _loadingMore = false;
+        if (reset) _localCoverPreviewBytes = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -324,6 +332,68 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  Future<void> _pickAndUploadCover(double aspectRatio) async {
+    if (_uploadingCover) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2400,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final validationError = validatePickedImageBytes(bytes);
+      if (validationError != null) {
+        if (mounted) showUniToast(context, validationError);
+        return;
+      }
+      if (!mounted) return;
+      final cropped = await showImageCropperModal(
+        context,
+        imageBytes: bytes,
+        filename: picked.name.isNotEmpty ? picked.name : 'cover.png',
+        aspectRatio: aspectRatio,
+        cropShape: CropShape.rect,
+        title: '裁剪背景图',
+        maxOutputDimension: 1080,
+      );
+      if (cropped == null || !mounted) return;
+      if (cropped.bytes.length > kMaxUploadImageBytes) {
+        showUniToast(context, '图片不能超过 10MB，请换一张再试。');
+        return;
+      }
+
+      setState(() {
+        _localCoverPreviewBytes = cropped.bytes;
+        _uploadingCover = true;
+      });
+      final updated = await ref.read(userRepositoryProvider).uploadCover(
+            bytes: cropped.bytes,
+            filename: cropped.filename,
+          );
+      ref.read(sessionProvider.notifier).setUser(updated);
+      if (!mounted) return;
+      setState(() {
+        _profile = _profile?.copyWith(coverUrl: updated.profile.coverUrl);
+        _uploadingCover = false;
+      });
+      showUniToast(context, '背景图已更新。');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localCoverPreviewBytes = null;
+        _uploadingCover = false;
+      });
+      showUniToast(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _localCoverPreviewBytes = null;
+        _uploadingCover = false;
+      });
+      showUniToast(context, '上传背景图失败，请重试。');
+    }
+  }
+
   Widget _buildActions(UserCardModel p) {
     if (_relation == 'SELF') {
       return UniButton(
@@ -448,7 +518,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _cover(context),
+                          _cover(context, p),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(18, 56, 18, 20),
                             child: Column(
@@ -639,58 +709,132 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _cover(BuildContext context) {
+  Widget _cover(BuildContext context, UserCardModel p) {
     final c = context.c;
-    return SizedBox(
-      height: 136,
-      width: double.infinity,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(27)),
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF223F9B), Color(0xFF2348D8), Color(0xFF547DF0)],
-                    stops: [0, 0.56, 1],
+    final resolvedCoverUrl = AppConfig.resolveMediaUrl(p.coverUrl);
+    final isSelf = _relation == 'SELF';
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final coverWidth = constraints.maxWidth.isFinite && constraints.maxWidth > 0
+            ? constraints.maxWidth
+            : 350.0;
+        final aspectRatio = (coverWidth / 136.0).clamp(1.2, 4.0);
+        return SizedBox(
+          height: 136,
+          width: double.infinity,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(27)),
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF223F9B), Color(0xFF2348D8), Color(0xFF547DF0)],
+                        stops: [0, 0.56, 1],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: -20,
-              bottom: -76,
-              child: Transform.rotate(
-                angle: -10 * math.pi / 180,
-                child: Container(
-                  width: 332,
-                  height: 190,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 20),
+                Positioned(
+                  left: -20,
+                  bottom: -76,
+                  child: Transform.rotate(
+                    angle: -10 * math.pi / 180,
+                    child: Container(
+                      width: 332,
+                      height: 190,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 20),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              top: 18,
-              right: 26,
-              child: Container(
-                width: 92,
-                height: 92,
-                decoration: BoxDecoration(
-                  color: c.sun,
-                  shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: c.sun.withValues(alpha: 0.16), spreadRadius: 16)],
+                Positioned(
+                  top: 18,
+                  right: 26,
+                  child: Container(
+                    width: 92,
+                    height: 92,
+                    decoration: BoxDecoration(
+                      color: c.sun,
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: c.sun.withValues(alpha: 0.16), spreadRadius: 16)],
+                    ),
+                  ),
                 ),
-              ),
+                if (_localCoverPreviewBytes != null)
+                  Positioned.fill(
+                    child: Image.memory(
+                      _localCoverPreviewBytes!,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                else if (resolvedCoverUrl.isNotEmpty)
+                  Positioned.fill(
+                    child: Image.network(
+                      resolvedCoverUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                if (isSelf)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: _uploadingCover ? null : () => _pickAndUploadCover(aspectRatio),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.36),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_uploadingCover)
+                                    const SizedBox(
+                                      width: 13,
+                                      height: 13,
+                                      child: CircularProgressIndicator(strokeWidth: 1.8, color: Colors.white),
+                                    )
+                                  else
+                                    const AppIcon('camera-outline', size: 14, color: Colors.white),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    _uploadingCover ? '上传中…' : '更换背景',
+                                    style: uiSans(
+                                      size: 12,
+                                      weight: FontWeight.w600,
+                                      color: Colors.white,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

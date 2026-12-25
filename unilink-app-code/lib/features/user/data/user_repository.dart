@@ -85,6 +85,18 @@ class UserRepository {
     return MeUser.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
+  Future<MeUser> uploadCover({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final data = await _api.uploadFile(
+      '/api/users/me/cover',
+      bytes: bytes,
+      filename: filename,
+    );
+    return MeUser.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
   Future<String> uploadImage({
     required String scene,
     required List<int> bytes,
