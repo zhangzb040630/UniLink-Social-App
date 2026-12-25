@@ -151,7 +151,7 @@ class _JoinPasswordScreenState extends ConsumerState<JoinPasswordScreen> {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const HomeBar(),
+                      const UniBottomSafeGap(),
                     ],
                   ),
                 ),

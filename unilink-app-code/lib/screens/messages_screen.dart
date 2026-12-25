@@ -201,7 +201,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
             title: '还没有对话',
             subtitle: '去广场或队伍里打个招呼，这里就会亮起来。',
             actionLabel: '去广场看看',
-            onAction: () => Navigator.of(context).pushReplacementNamed('/plaza'),
+            onAction: () => switchMainTab(context, 'plaza'),
           )
         else
           UniListCard(
@@ -402,22 +402,30 @@ class _StateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return UniCard(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-      child: Column(
-        children: [
-          Text(title, style: uiSans(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.45)),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: uiSans(size: 13, color: c.muted, height: 1.65),
-          ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 16),
-            UniButton(actionLabel!, kind: UniButtonKind.soft, small: true, onTap: onAction),
+    return SizedBox(
+      width: double.infinity,
+      child: UniCard(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: uiSans(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.45),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: uiSans(size: 13, color: c.muted, height: 1.65),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 16),
+              UniButton(actionLabel!, kind: UniButtonKind.soft, small: true, onTap: onAction),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

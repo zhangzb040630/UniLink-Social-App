@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/config/app_config.dart';
@@ -27,148 +28,63 @@ class AppIcon extends StatelessWidget {
   }
 }
 
-/* ───────────────────────────── Status bar ───────────────────────────── */
+/* ───────────────────────────── Safe area & Scaffolds ───────────────────────────── */
 
-class StatusBar extends StatelessWidget {
-  const StatusBar({super.key});
+/// 底部安全区占位：真机有小白条/导航栏时预留对应高度并加少量呼吸间距。
+class UniBottomSafeGap extends StatelessWidget {
+  final double minHeight;
+  final double extra;
+  const UniBottomSafeGap({super.key, this.minHeight = 12, this.extra = 8});
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    return SizedBox(
-      height: 54,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(26, 12, 24, 0),
-        child: Row(
-          children: [
-            Text(
-              '9:41',
-              style: uiSans(
-                size: 16,
-                weight: FontWeight.w700,
-                color: c.ink,
-                height: 1.25,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const Spacer(),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _Paint(18, 14, _SignalPainter(c.ink)),
-                const SizedBox(width: 6),
-                _Paint(17, 14, _WifiPainter(c.ink)),
-                const SizedBox(width: 6),
-                _Paint(25, 14, _BatteryPainter(c.ink)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return SizedBox(height: bottom > 0 ? bottom + extra : minHeight);
   }
 }
 
-class _Paint extends StatelessWidget {
-  final double w, h;
-  final CustomPainter painter;
-  const _Paint(this.w, this.h, this.painter);
+/// 底部 5 个主 Tab 顺序常量：广场(0) → 推荐(1) → 队伍(2) → 消息(3) → 我的(4)。
+const kMainTabKeys = ['plaza', 'recommend', 'teams', 'messages', 'me'];
 
-  @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(w, h), painter: painter);
-}
+/// 供常驻 MainTabsShell 向子页面提供方向性水平切换能力。
+class MainTabsScope extends InheritedWidget {
+  final int currentIndex;
+  final ValueChanged<int> onSelectIndex;
 
-class _SignalPainter extends CustomPainter {
-  final Color color;
-  _SignalPainter(this.color);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    const widths = [3.0, 3.0, 3.0, 3.0];
-    const heights = [5.0, 7.5, 10.5, 14.0];
-    for (var i = 0; i < 4; i++) {
-      final x = i * 5.0;
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, size.height - heights[i], widths[i], heights[i]),
-        const Radius.circular(1),
-      );
-      canvas.drawRRect(rect, paint);
-    }
+  const MainTabsScope({
+    super.key,
+    required this.currentIndex,
+    required this.onSelectIndex,
+    required super.child,
+  });
+
+  static MainTabsScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MainTabsScope>();
+
+  void switchToIndex(int index) {
+    if (index < 0 || index >= kMainTabKeys.length || index == currentIndex) return;
+    onSelectIndex(index);
+  }
+
+  void switchToKey(String key) {
+    final idx = kMainTabKeys.indexOf(key);
+    if (idx != -1) switchToIndex(idx);
   }
 
   @override
-  bool shouldRepaint(covariant _SignalPainter oldDelegate) => oldDelegate.color != color;
+  bool updateShouldNotify(MainTabsScope oldWidget) =>
+      oldWidget.currentIndex != currentIndex || oldWidget.onSelectIndex != onSelectIndex;
 }
 
-class _WifiPainter extends CustomPainter {
-  final Color color;
-  _WifiPainter(this.color);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-    final center = Offset(size.width / 2, size.height - 2);
-    canvas.drawArc(Rect.fromCircle(center: center, radius: 8.4), -2.28, 1.42, false, paint);
-    canvas.drawArc(Rect.fromCircle(center: center, radius: 5.0), -2.12, 1.10, false, paint);
-    canvas.drawCircle(center, 1.4, Paint()..color = color);
+/// 在常驻主壳层内就地触发水平方向切换，否则回退为命名路由跳转。
+void switchMainTab(BuildContext context, String key) {
+  final scope = MainTabsScope.maybeOf(context);
+  if (scope != null) {
+    scope.switchToKey(key);
+    return;
   }
-
-  @override
-  bool shouldRepaint(covariant _WifiPainter oldDelegate) => oldDelegate.color != color;
+  Navigator.of(context).pushReplacementNamed('/$key');
 }
-
-class _BatteryPainter extends CustomPainter {
-  final Color color;
-  _BatteryPainter(this.color);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final fill = Paint()..color = color;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(0.8, 1, 20, 12), const Radius.circular(3.2)),
-      stroke,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(3, 3.2, 15.6, 7.6), const Radius.circular(1.8)),
-      fill,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(22, 4.5, 2.3, 5), const Radius.circular(1.1)),
-      fill,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _BatteryPainter oldDelegate) => oldDelegate.color != color;
-}
-
-class HomeBar extends StatelessWidget {
-  const HomeBar({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 34,
-      child: Center(
-        child: Container(
-          width: 134,
-          height: 5,
-          decoration: BoxDecoration(
-            color: context.c.ink.withValues(alpha: 0.86),
-            borderRadius: BorderRadius.circular(99),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/* ───────────────────────────── Scaffolds ───────────────────────────── */
 
 class UniScaffold extends StatelessWidget {
   final Widget child;
@@ -186,17 +102,32 @@ class UniScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: ColoredBox(
-        color: c.bg,
-        child: Column(
-          children: [
-            if (showStatus) const StatusBar(),
-            Expanded(child: child),
-            if (bottom != null) bottom!,
-            if (homeBar) const HomeBar(),
-          ],
+    final isDark = context.isDarkTheme;
+    final mediaPadding = MediaQuery.paddingOf(context);
+    final overlayStyle =
+        (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: c.bg,
+      systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: Scaffold(
+        backgroundColor: c.bg,
+        body: ColoredBox(
+          color: c.bg,
+          child: Column(
+            children: [
+              if (showStatus)
+                SizedBox(height: mediaPadding.top > 0 ? mediaPadding.top + 6.0 : 12.0),
+              Expanded(child: child),
+              if (bottom != null) bottom!,
+              if (homeBar)
+                SizedBox(height: mediaPadding.bottom > 0 ? mediaPadding.bottom : 8.0),
+            ],
+          ),
         ),
       ),
     );
@@ -209,6 +140,9 @@ class MainScaffold extends StatelessWidget {
   const MainScaffold({super.key, required this.active, required this.child});
   @override
   Widget build(BuildContext context) {
+    if (MainTabsScope.maybeOf(context) != null) {
+      return child;
+    }
     return UniScaffold(
       child: child,
       bottom: BottomNav(active: active),
@@ -233,29 +167,24 @@ class BottomNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final totalUnread = ref.watch(totalUnreadCountProvider);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Container(
       color: c.bg,
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: c.line),
-              boxShadow: c.shadowBar,
-            ),
-            child: Row(
-              children: [
-                for (final tab in _tabs)
-                  Expanded(child: _item(context, tab, totalUnread)),
-              ],
-            ),
-          ),
-          const HomeBar(),
-        ],
+      padding: EdgeInsets.fromLTRB(14, 4, 14, bottomInset > 0 ? bottomInset + 8.0 : 12.0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: c.line),
+          boxShadow: c.shadowBar,
+        ),
+        child: Row(
+          children: [
+            for (final tab in _tabs)
+              Expanded(child: _item(context, tab, totalUnread)),
+          ],
+        ),
       ),
     );
   }
@@ -271,7 +200,7 @@ class BottomNav extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () {
-          if (!isOn) Navigator.of(context).pushReplacementNamed('/${tab.$1}');
+          if (!isOn) switchMainTab(context, tab.$1);
         },
         child: Container(
           height: 50,
@@ -1118,6 +1047,8 @@ class UniTextField extends StatelessWidget {
   final FocusNode? focusNode;
   final double borderRadius;
   final EdgeInsetsGeometry? contentPadding;
+  final TextAlign textAlign;
+  final List<TextInputFormatter>? inputFormatters;
   const UniTextField({
     super.key,
     this.controller,
@@ -1136,6 +1067,8 @@ class UniTextField extends StatelessWidget {
     this.focusNode,
     this.borderRadius = 16,
     this.contentPadding,
+    this.textAlign = TextAlign.start,
+    this.inputFormatters,
   });
   @override
   Widget build(BuildContext context) {
@@ -1147,10 +1080,12 @@ class UniTextField extends StatelessWidget {
       maxLines: expands ? null : (obscureText ? 1 : maxLines),
       minLines: expands ? null : (obscureText ? 1 : minLines),
       expands: expands,
+      textAlign: textAlign,
       textAlignVertical: expands ? TextAlignVertical.top : null,
       obscureText: obscureText,
       onChanged: onChanged,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       maxLength: maxLength,
       textInputAction: textInputAction,
       style: uiSans(size: 15, color: c.ink, height: 1.5),
@@ -1230,16 +1165,39 @@ Future<DateTime?> pickUniDateTime(
   );
 }
 
-/// 只读日期时间选择框：点击整块区域触发选择器，不弹出软键盘，支持一键清除。
+/// 仅弹出日期选择器（不弹时间选择器），返回本地日期 DateTime(y, m, d)。
+Future<DateTime?> pickUniDate(
+  BuildContext context, {
+  DateTime? initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) async {
+  final base = initialDate ?? DateTime.now();
+  final clampedInitial = base.isBefore(firstDate)
+      ? firstDate
+      : (base.isAfter(lastDate) ? lastDate : base);
+  final pickedDate = await showDatePicker(
+    context: context,
+    initialDate: clampedInitial,
+    firstDate: firstDate,
+    lastDate: lastDate,
+  );
+  if (pickedDate == null || !context.mounted) return null;
+  return DateTime(pickedDate.year, pickedDate.month, pickedDate.day);
+}
+
+/// 只读日期/日期时间选择框：点击整块区域触发选择器，不弹出软键盘，支持一键清除。
 class UniDateTimePickerField extends StatelessWidget {
   final DateTime? value;
   final String hint;
+  final bool dateOnly;
   final VoidCallback onTap;
   final VoidCallback? onClear;
   const UniDateTimePickerField({
     super.key,
     required this.value,
     this.hint = '请选择日期时间',
+    this.dateOnly = false,
     required this.onTap,
     this.onClear,
   });
@@ -1248,6 +1206,7 @@ class UniDateTimePickerField extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final hasValue = value != null;
+    final displayText = dateOnly ? formatDateYmd(value) : formatDateTimeYmdHm(value);
     return Material(
       color: c.surface,
       borderRadius: BorderRadius.circular(16),
@@ -1271,7 +1230,7 @@ class UniDateTimePickerField extends StatelessWidget {
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  hasValue ? formatDateTimeYmdHm(value) : hint,
+                  hasValue ? displayText : hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: hasValue
@@ -1489,7 +1448,7 @@ Future<void> showUniSheet(BuildContext context, Widget child) {
           constraints: BoxConstraints(maxHeight: h * 0.88),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 20 + MediaQuery.paddingOf(ctx).bottom),
             decoration: BoxDecoration(
               color: c2.surface,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -1510,17 +1469,6 @@ Future<void> showUniSheet(BuildContext context, Widget child) {
                 Flexible(
                   fit: FlexFit.loose,
                   child: SingleChildScrollView(child: child),
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: Container(
-                    width: 134,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: c2.ink.withValues(alpha: 0.86),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
                 ),
               ],
             ),

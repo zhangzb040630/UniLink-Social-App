@@ -997,7 +997,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
           Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: button),
           const SizedBox(height: 5),
           Text(hint, textAlign: TextAlign.center, style: uiSans(size: 12, color: c.muted, height: 1.45)),
-          const HomeBar(),
+          const UniBottomSafeGap(),
         ],
       ),
     );

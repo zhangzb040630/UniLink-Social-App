@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app_state.dart';
+import '../core/navigation/route_args.dart';
 import '../core/utils/format_utils.dart';
 import '../features/auth/models/auth_models.dart';
 import '../features/auth/providers/session_provider.dart';
@@ -103,7 +104,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 '我的日常',
                 trailing: InkWell(
                   borderRadius: BorderRadius.circular(8),
-                  onTap: () => Navigator.of(context).pushReplacementNamed('/plaza'),
+                  onTap: () => switchMainTab(context, 'plaza'),
                   child: SizedBox(
                     height: 44,
                     child: Padding(
@@ -242,44 +243,63 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Avatar(
-                      avatarInitial(displayName),
-                      tone: user == null ? 'sun' : avatarToneForId(user.id),
-                      size: 76,
-                      imageUrl: profile?.avatarUrl,
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              Text(
-                                displayName,
-                                style: uiSans(
-                                  size: 24,
-                                  weight: FontWeight.w700,
-                                  color: c.ink,
-                                  height: 1.3,
-                                  letterSpacing: -0.48,
-                                ),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: user == null
+                            ? null
+                            : () async {
+                                await Navigator.of(context).pushNamed(
+                                  '/profile',
+                                  arguments: ProfileArgs(user.id),
+                                );
+                                if (mounted) _loadSummary();
+                              },
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Avatar(
+                              avatarInitial(displayName),
+                              tone: user == null ? 'sun' : avatarToneForId(user.id),
+                              size: 76,
+                              imageUrl: profile?.avatarUrl,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      Text(
+                                        displayName,
+                                        style: uiSans(
+                                          size: 24,
+                                          weight: FontWeight.w700,
+                                          color: c.ink,
+                                          height: 1.3,
+                                          letterSpacing: -0.48,
+                                        ),
+                                      ),
+                                      if (tags.isNotEmpty) UniTag(tags.first.name, kind: UniTagKind.sun),
+                                    ],
+                                  ),
+                                  if (metaParts.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text(metaParts.join(' · '), style: uiSans(size: 13, color: c.muted, height: 1.55)),
+                                  ],
+                                  if (schoolParts.isNotEmpty) ...[
+                                    const SizedBox(height: 1),
+                                    Text(schoolParts.join(' · '), style: uiSans(size: 13, color: c.muted, height: 1.55)),
+                                  ],
+                                ],
                               ),
-                              if (tags.isNotEmpty) UniTag(tags.first.name, kind: UniTagKind.sun),
-                            ],
-                          ),
-                          if (metaParts.isNotEmpty) ...[
-                            const SizedBox(height: 3),
-                            Text(metaParts.join(' · '), style: uiSans(size: 13, color: c.muted, height: 1.55)),
+                            ),
                           ],
-                          if (schoolParts.isNotEmpty) ...[
-                            const SizedBox(height: 1),
-                            Text(schoolParts.join(' · '), style: uiSans(size: 13, color: c.muted, height: 1.55)),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
                     IconCircleButton(

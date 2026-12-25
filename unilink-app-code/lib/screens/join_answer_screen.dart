@@ -156,7 +156,7 @@ class _JoinAnswerScreenState extends ConsumerState<JoinAnswerScreen> {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const HomeBar(),
+                      const UniBottomSafeGap(),
                     ],
                   ),
                 ),

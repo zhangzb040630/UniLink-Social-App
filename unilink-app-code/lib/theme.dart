@@ -298,14 +298,91 @@ ThemeData buildUniTheme(Brightness brightness) {
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.android: UniHorizontalPageTransitionsBuilder(),
+        TargetPlatform.iOS: UniHorizontalPageTransitionsBuilder(),
+        TargetPlatform.windows: UniHorizontalPageTransitionsBuilder(),
+        TargetPlatform.linux: UniHorizontalPageTransitionsBuilder(),
+        TargetPlatform.macOS: UniHorizontalPageTransitionsBuilder(),
       },
     ),
   );
+}
+
+const Cubic kUniSlideCurve = Cubic(0.25, 0.46, 0.45, 0.94);
+const Duration kUniSlideDuration = Duration(milliseconds: 240);
+
+/// 全局水平滑动切页过渡：新页自右侧滑入，旧页轻微向左退让，外层 ClipRect 防止横向溢出。
+class UniHorizontalPageTransitionsBuilder extends PageTransitionsBuilder {
+  const UniHorizontalPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final primaryOffset = Tween<Offset>(
+      begin: const Offset(1.0, 0.0),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: animation, curve: kUniSlideCurve, reverseCurve: kUniSlideCurve));
+    final secondaryOffset = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(-0.28, 0.0),
+    ).animate(CurvedAnimation(parent: secondaryAnimation, curve: kUniSlideCurve, reverseCurve: kUniSlideCurve));
+
+    return ClipRect(
+      child: SlideTransition(
+        position: secondaryOffset,
+        child: SlideTransition(
+          position: primaryOffset,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// 统一命名的水平滑动路由（250ms 入场 / 240ms 返回），避免旧版从下而上淡入。
+class UniSlidePageRoute<T> extends PageRouteBuilder<T> {
+  UniSlidePageRoute({
+    required WidgetBuilder builder,
+    super.settings,
+    Duration duration = const Duration(milliseconds: 250),
+    Duration reverseDuration = kUniSlideDuration,
+  }) : super(
+          transitionDuration: duration,
+          reverseTransitionDuration: reverseDuration,
+          pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            final primaryOffset = Tween<Offset>(
+              begin: const Offset(1.0, 0.0),
+              end: Offset.zero,
+            ).animate(
+              CurvedAnimation(parent: animation, curve: kUniSlideCurve, reverseCurve: kUniSlideCurve),
+            );
+            final secondaryOffset = Tween<Offset>(
+              begin: Offset.zero,
+              end: const Offset(-0.28, 0.0),
+            ).animate(
+              CurvedAnimation(
+                parent: secondaryAnimation,
+                curve: kUniSlideCurve,
+                reverseCurve: kUniSlideCurve,
+              ),
+            );
+            return ClipRect(
+              child: SlideTransition(
+                position: secondaryOffset,
+                child: SlideTransition(
+                  position: primaryOffset,
+                  child: child,
+                ),
+              ),
+            );
+          },
+        );
 }
 
 const double kPageX = 20;

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +9,7 @@ import '../features/auth/providers/session_provider.dart';
 import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/image_cropper_modal.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -17,7 +19,7 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _nick = TextEditingController();
-  final _birthday = TextEditingController();
+  DateTime? _birthday;
   final _city = TextEditingController();
   final _school = TextEditingController();
   final _major = TextEditingController();
@@ -26,6 +28,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String _gender = 'UNKNOWN';
   List<TagModel> _tags = const [];
   String? _avatarUrl;
+  Uint8List? _localAvatarPreviewBytes;
   bool _saving = false;
   bool _uploadingAvatar = false;
 
@@ -45,7 +48,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (user == null) return;
     final p = user.profile;
     _nick.text = p.nickname;
-    _birthday.text = p.birthday ?? '';
+    final rawBirthday = p.birthday?.trim();
+    if (rawBirthday != null && rawBirthday.isNotEmpty) {
+      final parsed = DateTime.tryParse(rawBirthday);
+      _birthday = parsed == null ? null : DateTime(parsed.year, parsed.month, parsed.day);
+    } else {
+      _birthday = null;
+    }
     _city.text = p.city ?? '';
     _school.text = p.school ?? '';
     _major.text = p.majorOrJob ?? '';
@@ -59,7 +68,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   void dispose() {
     _nick.dispose();
-    _birthday.dispose();
     _city.dispose();
     _school.dispose();
     _major.dispose();
@@ -73,15 +81,38 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     try {
       final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1080,
+        maxWidth: 2048,
       );
       if (picked == null) return;
-      setState(() => _uploadingAvatar = true);
       final bytes = await picked.readAsBytes();
+      final validationError = validatePickedImageBytes(bytes);
+      if (validationError != null) {
+        if (mounted) showUniToast(context, validationError);
+        return;
+      }
+      if (!mounted) return;
+      final cropped = await showImageCropperModal(
+        context,
+        imageBytes: bytes,
+        filename: picked.name.isNotEmpty ? picked.name : 'avatar.png',
+        aspectRatio: 1.0,
+        cropShape: CropShape.round,
+        title: '裁剪头像',
+        maxOutputDimension: 512,
+      );
+      if (cropped == null || !mounted) return;
+      if (cropped.bytes.length > kMaxUploadImageBytes) {
+        showUniToast(context, '图片不能超过 10MB，请换一张再试。');
+        return;
+      }
+
+      setState(() {
+        _localAvatarPreviewBytes = cropped.bytes;
+        _uploadingAvatar = true;
+      });
       final updated = await ref.read(userRepositoryProvider).uploadAvatar(
-            bytes: bytes,
-            filename: picked.name.isNotEmpty ? picked.name : 'avatar.jpg',
+            bytes: cropped.bytes,
+            filename: cropped.filename,
           );
       ref.read(sessionProvider.notifier).setUser(updated);
       if (!mounted) return;
@@ -92,15 +123,34 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       showUniToast(context, '头像已更新。');
     } on ApiException catch (e) {
       if (mounted) {
-        setState(() => _uploadingAvatar = false);
+        setState(() {
+          _localAvatarPreviewBytes = null;
+          _uploadingAvatar = false;
+        });
         showUniToast(context, e.message);
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _uploadingAvatar = false);
+        setState(() {
+          _localAvatarPreviewBytes = null;
+          _uploadingAvatar = false;
+        });
         showUniToast(context, '上传头像失败，请重试。');
       }
     }
+  }
+
+  Future<void> _pickBirthday() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await pickUniDate(
+      context,
+      initialDate: _birthday ?? DateTime(2000, 1, 1),
+      firstDate: DateTime(1900, 1, 1),
+      lastDate: today,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _birthday = picked);
   }
 
   Future<void> _openTagEditor() async {
@@ -251,17 +301,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       showUniToast(context, '昵称不能为空。');
       return;
     }
-    final birthday = _birthday.text.trim();
-    if (birthday.isNotEmpty && !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(birthday)) {
-      showUniToast(context, '生日格式请使用 YYYY-MM-DD。');
-      return;
-    }
+    final birthday = _birthday == null ? null : formatDateYmd(_birthday);
     setState(() => _saving = true);
     try {
       final updated = await ref.read(userRepositoryProvider).updateProfile(
             nickname: _nick.text.trim(),
             gender: _gender,
-            birthday: birthday.isEmpty ? null : birthday,
+            birthday: birthday,
             city: _city.text,
             school: _school.text,
             majorOrJob: _major.text,
@@ -307,7 +353,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
               ),
             ),
-            const HomeBar(),
+            const UniBottomSafeGap(),
           ],
         ),
       ),
@@ -325,12 +371,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Avatar(
-                        avatarInitial(displayName),
-                        tone: user == null ? 'sun' : avatarToneForId(user.id),
-                        size: 76,
-                        imageUrl: _avatarUrl,
-                      ),
+                      if (_localAvatarPreviewBytes != null)
+                        ClipOval(
+                          child: Image.memory(
+                            _localAvatarPreviewBytes!,
+                            width: 76,
+                            height: 76,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      else
+                        Avatar(
+                          avatarInitial(displayName),
+                          tone: user == null ? 'sun' : avatarToneForId(user.id),
+                          size: 76,
+                          imageUrl: _avatarUrl,
+                        ),
                       Positioned(
                         right: -8,
                         bottom: -8,
@@ -386,7 +442,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ],
             ),
             const SizedBox(height: 13),
-            _field(context, '生日', UniTextField(controller: _birthday, hint: 'YYYY-MM-DD（选填）')),
+            _field(
+              context,
+              '生日',
+              UniDateTimePickerField(
+                value: _birthday,
+                dateOnly: true,
+                hint: '请选择生日（选填）',
+                onTap: _pickBirthday,
+                onClear: () => setState(() => _birthday = null),
+              ),
+            ),
             const SizedBox(height: 13),
             _field(context, '城市', UniTextField(controller: _city, hint: '你所在的城市')),
             const SizedBox(height: 13),

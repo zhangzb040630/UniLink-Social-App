@@ -10,6 +10,7 @@ import '../features/user/models/user_models.dart';
 import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/image_cropper_modal.dart';
 
 class PublishScreen extends ConsumerStatefulWidget {
   const PublishScreen({super.key});
@@ -39,24 +40,52 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final remaining = 9 - _imageUrls.length;
     try {
       final picked = await ImagePicker().pickMultiImage(
-        imageQuality: 85,
+        imageQuality: 92,
         maxWidth: 1920,
       );
-      if (picked.isEmpty) return;
+      if (picked.isEmpty || !mounted) return;
       final batch = picked.take(remaining).toList();
       if (picked.length > remaining && mounted) {
         showUniToast(context, '最多上传 9 张图片，已选择前 $remaining 张。');
       }
+      final croppedList = <CroppedImageResult>[];
+      for (var i = 0; i < batch.length; i++) {
+        final file = batch[i];
+        final rawBytes = await file.readAsBytes();
+        final err = validatePickedImageBytes(rawBytes);
+        if (err != null) {
+          if (mounted) showUniToast(context, err);
+          continue;
+        }
+        if (!mounted) return;
+        final title = batch.length > 1 ? '裁剪照片 (${i + 1}/${batch.length})' : '裁剪照片';
+        final cropped = await showImageCropperModal(
+          context,
+          imageBytes: rawBytes,
+          filename: file.name.isNotEmpty ? file.name : 'post.jpg',
+          cropShape: CropShape.rect,
+          aspectOptions: kContentCropAspectOptions,
+          title: title,
+          maxOutputDimension: 1200,
+        );
+        if (!mounted) return;
+        if (cropped == null) continue;
+        if (cropped.bytes.length > kMaxUploadImageBytes) {
+          showUniToast(context, '有图片超过 10 MB，已跳过。');
+          continue;
+        }
+        croppedList.add(cropped);
+      }
+      if (croppedList.isEmpty || !mounted) return;
       setState(() => _uploading = true);
       final userRepo = ref.read(userRepositoryProvider);
       var failCount = 0;
-      for (final file in batch) {
+      for (final cropped in croppedList) {
         try {
-          final bytes = await file.readAsBytes();
           final url = await userRepo.uploadImage(
             scene: 'post',
-            bytes: bytes,
-            filename: file.name.isNotEmpty ? file.name : 'post.jpg',
+            bytes: cropped.bytes,
+            filename: cropped.filename,
           );
           if (url.isNotEmpty && mounted) {
             setState(() => _imageUrls.add(url));

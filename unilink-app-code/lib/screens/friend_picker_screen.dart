@@ -103,7 +103,7 @@ class _FriendPickerScreenState extends ConsumerState<FriendPickerScreen> {
                 ),
               ),
             ),
-            const HomeBar(),
+            const UniBottomSafeGap(),
           ],
         ),
       ),

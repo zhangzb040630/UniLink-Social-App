@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/config/app_config.dart';
@@ -11,6 +12,7 @@ import '../features/team/providers/team_providers.dart';
 import '../features/user/providers/user_providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/image_cropper_modal.dart';
 
 class EditTeamScreen extends ConsumerStatefulWidget {
   const EditTeamScreen({super.key});
@@ -74,16 +76,36 @@ class _EditTeamScreenState extends ConsumerState<EditTeamScreen> {
     try {
       final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1600,
+        imageQuality: 92,
+        maxWidth: 1920,
       );
-      if (picked == null) return;
+      if (picked == null || !mounted) return;
+      final rawBytes = await picked.readAsBytes();
+      final err = validatePickedImageBytes(rawBytes);
+      if (err != null) {
+        if (mounted) showUniToast(context, err);
+        return;
+      }
+      if (!mounted) return;
+      final cropped = await showImageCropperModal(
+        context,
+        imageBytes: rawBytes,
+        filename: picked.name.isNotEmpty ? picked.name : 'cover.jpg',
+        aspectRatio: 16 / 9,
+        cropShape: CropShape.rect,
+        title: '裁剪队伍封面',
+        maxOutputDimension: 1080,
+      );
+      if (cropped == null || !mounted) return;
+      if (cropped.bytes.length > kMaxUploadImageBytes) {
+        showUniToast(context, '图片大小超过 10 MB，请换一张再试。');
+        return;
+      }
       setState(() => _uploadingCover = true);
-      final bytes = await picked.readAsBytes();
       final url = await ref.read(userRepositoryProvider).uploadImage(
             scene: 'team-cover',
-            bytes: bytes,
-            filename: picked.name.isNotEmpty ? picked.name : 'cover.jpg',
+            bytes: cropped.bytes,
+            filename: cropped.filename,
           );
       if (!mounted) return;
       setState(() {
@@ -297,12 +319,15 @@ class _EditTeamScreenState extends ConsumerState<EditTeamScreen> {
                 const FieldLabel('人数上限'),
                 const SizedBox(height: 7),
                 SizedBox(
-                  width: 108,
+                  width: 96,
                   child: UniTextField(
                     controller: _limit,
                     hint: '不填则不限',
                     keyboardType: TextInputType.number,
                     maxLength: 3,
+                    textAlign: TextAlign.center,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   ),
                 ),
                 const SizedBox(height: 7),

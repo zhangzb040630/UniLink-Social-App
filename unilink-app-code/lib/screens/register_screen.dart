@@ -83,7 +83,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TopNav(title: '创建账号', onBack: () => Navigator.of(context).pushReplacementNamed('/login')),
+            TopNav(
+              title: '创建账号',
+              onBack: () {
+                final nav = Navigator.of(context);
+                if (nav.canPop()) {
+                  nav.pop();
+                } else {
+                  nav.pushReplacementNamed('/login');
+                }
+              },
+            ),
             ClipRRect(
               borderRadius: BorderRadius.circular(24),
               child: Container(
@@ -222,7 +232,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 children: [
                   Text('已经有账号了？', style: uiSans(size: 13, color: c.muted, height: 1.6)),
                   InkWell(
-                    onTap: () => Navigator.of(context).pushReplacementNamed('/login'),
+                    onTap: () {
+                      final nav = Navigator.of(context);
+                      if (nav.canPop()) {
+                        nav.pop();
+                      } else {
+                        nav.pushReplacementNamed('/login');
+                      }
+                    },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
                       child: Text(

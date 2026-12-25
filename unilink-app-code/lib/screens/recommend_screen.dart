@@ -222,7 +222,7 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
                       const SizedBox(height: 4),
                       Text('下拉刷新试试，或者去广场自己逛逛。', textAlign: TextAlign.center, style: uiSans(size: 13, color: c.muted)),
                       const SizedBox(height: 12),
-                      UniButton('去广场看看', kind: UniButtonKind.soft, small: true, onTap: () => Navigator.of(context).pushReplacementNamed('/plaza')),
+                      UniButton('去广场看看', kind: UniButtonKind.soft, small: true, onTap: () => switchMainTab(context, 'plaza')),
                     ],
                   ),
                 )
@@ -255,7 +255,7 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
                         WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
                           child: InkWell(
-                            onTap: () => Navigator.of(context).pushReplacementNamed('/plaza'),
+                            onTap: () => switchMainTab(context, 'plaza'),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 2),
                               child: Text('去广场自己逛逛', style: uiSans(size: 12, weight: FontWeight.w600, color: c.primarySoftInk, height: 1.7)),
