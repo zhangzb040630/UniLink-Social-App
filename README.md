@@ -99,18 +99,18 @@
   <tr>
     <td width="50%" valign="top">
       <div align="center">
-        <img src="docs/assets/readme/screens/app_plaza_profiles.jpg" width="46%" alt="亮色广场" />
+        <img src="docs/assets/readme/framed/app_plaza_profiles.png" width="46%" alt="亮色广场" />
         &nbsp;
-        <img src="docs/assets/readme/screens/dark_plaza_profiles.jpg" width="46%" alt="暗色广场" />
+        <img src="docs/assets/readme/framed/dark_plaza_profiles.png" width="46%" alt="暗色广场" />
       </div>
       <h4>☀️ / 🌙 「日光会客厅」亮暗双主题</h4>
       暖米白纸感 + 和纸胶带便签卡的白天模式，与柔和不刺眼的深海蓝夜色模式完整覆盖全部 36 屏，支持在「我的」页一键切换光线，并自动适配系统主题。
     </td>
     <td width="50%" valign="top">
       <div align="center">
-        <img src="docs/assets/readme/screens/app_recommend.jpg" width="46%" alt="亮色推荐" />
+        <img src="docs/assets/readme/framed/app_recommend.png" width="46%" alt="亮色推荐" />
         &nbsp;
-        <img src="docs/assets/readme/screens/dark_recommend.jpg" width="46%" alt="暗色推荐" />
+        <img src="docs/assets/readme/framed/dark_recommend.png" width="46%" alt="暗色推荐" />
       </div>
       <h4>🧭 可解释的同频推荐引擎</h4>
       拒绝黑盒匹配：基于兴趣标签 Jaccard 相似度 + 同校 / 同城 / 同职业 / 相近维度评分，直接向用户展示“为什么推荐给你”的具体理由，自动过滤已好友与拉黑对象。
@@ -119,18 +119,18 @@
   <tr>
     <td width="50%" valign="top">
       <div align="center">
-        <img src="docs/assets/readme/screens/app_chat.jpg" width="46%" alt="实时私聊" />
+        <img src="docs/assets/readme/framed/app_chat.png" width="46%" alt="实时私聊" />
         &nbsp;
-        <img src="docs/assets/readme/screens/app_group_chat.jpg" width="46%" alt="队伍群聊" />
+        <img src="docs/assets/readme/framed/app_group_chat.png" width="46%" alt="队伍群聊" />
       </div>
       <h4>💬 陌生人破冰额度 &amp; 实时双端聊天</h4>
       陌生人私聊每方最多 <strong>3 条、单条 ≤30 字、禁发图片</strong>，防骚扰更安心；成为好友或加入队伍后解锁无限畅聊与图片消息，WS 断线自动复用同一 <code>clientMsgId</code> 走 HTTP 幂等降级。
     </td>
     <td width="50%" valign="top">
       <div align="center">
-        <img src="docs/assets/readme/screens/app_team_detail.jpg" width="46%" alt="队伍详情" />
+        <img src="docs/assets/readme/framed/app_team_detail.png" width="46%" alt="队伍详情" />
         &nbsp;
-        <img src="docs/assets/readme/screens/app_teams.jpg" width="46%" alt="队伍列表" />
+        <img src="docs/assets/readme/framed/app_teams.png" width="46%" alt="队伍列表" />
       </div>
       <h4>🏕️ 组队全生命周期 &amp; 并发防超员</h4>
       支持自由加入、答题审核、密码入队三种模式；入队即自动同步群聊，队长可发布公告、审批申请与移出成员。底层采用 Redisson Watchdog 分布式锁 + 事务外加锁，杜绝超员竞态。
@@ -139,16 +139,16 @@
   <tr>
     <td width="50%" valign="top">
       <div align="center">
-        <img src="docs/assets/readme/screens/app_post_detail.jpg" width="46%" alt="动态详情" />
+        <img src="docs/assets/readme/framed/app_post_detail.png" width="46%" alt="动态详情" />
         &nbsp;
-        <img src="docs/assets/readme/screens/app_profile.jpg" width="46%" alt="个人主页" />
+        <img src="docs/assets/readme/framed/app_profile.png" width="46%" alt="个人主页" />
       </div>
       <h4>📸 四档可见性动态 &amp; 纯 dart:ui 图片裁剪</h4>
       支持公开 / 仅好友 / 指定好友 / 私密四档可见性与过期时间、最多 9 图与二级评论回复；内置纯 <code>dart:ui</code> 裁剪器（头像 1:1 / 封面 16:9 / 多比例配图），服务端四重魔数校验保障上传安全。
     </td>
     <td width="50%" valign="top">
       <div align="center">
-        <img src="docs/assets/readme/screens/admin_reports.jpg" width="94%" alt="管理后台举报管理" />
+        <img src="docs/assets/readme/framed/admin_reports.png" width="94%" alt="管理后台举报管理" />
       </div>
       <br />
       <h4>🛡️ 独立治理控制台 &amp; 封禁联动</h4>
@@ -180,37 +180,37 @@
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/app_login.jpg" width="100%" alt="登录页" /><br />
+      <img src="docs/assets/readme/framed/app_login.png" width="100%" alt="登录页" /><br />
       <sub><strong>登录页</strong><br />账号 / 昵称解耦</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/app_post_detail.jpg" width="100%" alt="动态详情" /><br />
+      <img src="docs/assets/readme/framed/app_post_detail.png" width="100%" alt="动态详情" /><br />
       <sub><strong>动态详情</strong><br />多图与二级回复</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/app_chat.jpg" width="100%" alt="实时私聊" /><br />
+      <img src="docs/assets/readme/framed/app_chat.png" width="100%" alt="实时私聊" /><br />
       <sub><strong>实时私聊</strong><br />WS 推送与幂等重发</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/app_group_chat.jpg" width="100%" alt="队伍群聊" /><br />
+      <img src="docs/assets/readme/framed/app_group_chat.png" width="100%" alt="队伍群聊" /><br />
       <sub><strong>队伍群聊</strong><br />队长公告与实时同步</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/app_profile.jpg" width="100%" alt="个人主页" /><br />
+      <img src="docs/assets/readme/framed/app_profile.png" width="100%" alt="个人主页" /><br />
       <sub><strong>个人主页</strong><br />自定义封面与状态</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/app_notifications.jpg" width="100%" alt="通知中心" /><br />
+      <img src="docs/assets/readme/framed/app_notifications.png" width="100%" alt="通知中心" /><br />
       <sub><strong>通知中心</strong><br />14 类互动即时触达</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/app_team_detail.jpg" width="100%" alt="队伍详情" /><br />
+      <img src="docs/assets/readme/framed/app_team_detail.png" width="100%" alt="队伍详情" /><br />
       <sub><strong>队伍详情</strong><br />审批 / 公告 / 成员管理</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/readme/screens/dark_me.jpg" width="100%" alt="我的 · 暗色主题" /><br />
+      <img src="docs/assets/readme/framed/dark_me.png" width="100%" alt="我的 · 暗色主题" /><br />
       <sub><strong>我的 · 暗色主题</strong><br />一键切换光线</sub>
     </td>
   </tr>
@@ -221,16 +221,16 @@
 <br />
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/app_plaza_profiles.jpg" width="100%" /><br /><sub>资料卡广场（亮色）</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/dark_plaza_profiles.jpg" width="100%" /><br /><sub>资料卡广场（暗色）</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/app_recommend.jpg" width="100%" /><br /><sub>智能推荐（亮色）</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/dark_recommend.jpg" width="100%" /><br /><sub>智能推荐（暗色）</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/app_plaza_profiles.png" width="100%" /><br /><sub>资料卡广场（亮色）</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/dark_plaza_profiles.png" width="100%" /><br /><sub>资料卡广场（暗色）</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/app_recommend.png" width="100%" /><br /><sub>智能推荐（亮色）</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/dark_recommend.png" width="100%" /><br /><sub>智能推荐（暗色）</sub></td>
   </tr>
   <tr>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/app_plaza_feed.jpg" width="100%" /><br /><sub>动态广场</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/app_teams.jpg" width="100%" /><br /><sub>队伍列表</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/app_messages.jpg" width="100%" /><br /><sub>会话列表</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/readme/screens/app_me.jpg" width="100%" /><br /><sub>我的会客厅</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/app_plaza_feed.png" width="100%" /><br /><sub>动态广场</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/app_teams.png" width="100%" /><br /><sub>队伍列表</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/app_messages.png" width="100%" /><br /><sub>会话列表</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/readme/framed/app_me.png" width="100%" /><br /><sub>我的会客厅</sub></td>
   </tr>
 </table>
 </details>
@@ -297,16 +297,16 @@
 <br />
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/assets/readme/screens/admin_login.jpg" width="100%" /><br /><sub>管理员登录（ROLE_ADMIN 隔离校验）</sub></td>
-    <td align="center" width="50%"><img src="docs/assets/readme/screens/admin_reports.jpg" width="100%" /><br /><sub>举报管理（未处理角标实时同步）</sub></td>
+    <td align="center" width="50%"><img src="docs/assets/readme/framed/admin_login.png" width="100%" /><br /><sub>管理员登录（ROLE_ADMIN 隔离校验）</sub></td>
+    <td align="center" width="50%"><img src="docs/assets/readme/framed/admin_reports.png" width="100%" /><br /><sub>举报管理（未处理角标实时同步）</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/assets/readme/screens/admin_users.jpg" width="100%" /><br /><sub>用户管理（封禁即时踢下线联动）</sub></td>
-    <td align="center" width="50%"><img src="docs/assets/readme/screens/admin_posts.jpg" width="100%" /><br /><sub>动态管理（下架后 App 端立即不可见）</sub></td>
+    <td align="center" width="50%"><img src="docs/assets/readme/framed/admin_users.png" width="100%" /><br /><sub>用户管理（封禁即时踢下线联动）</sub></td>
+    <td align="center" width="50%"><img src="docs/assets/readme/framed/admin_posts.png" width="100%" /><br /><sub>动态管理（下架后 App 端立即不可见）</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/assets/readme/screens/admin_teams.jpg" width="100%" /><br /><sub>队伍管理（解散并通知全部成员）</sub></td>
-    <td align="center" width="50%"><img src="docs/assets/readme/screens/admin_tags.jpg" width="100%" /><br /><sub>标签管理（自定义标签清理级联解绑）</sub></td>
+    <td align="center" width="50%"><img src="docs/assets/readme/framed/admin_teams.png" width="100%" /><br /><sub>队伍管理（解散并通知全部成员）</sub></td>
+    <td align="center" width="50%"><img src="docs/assets/readme/framed/admin_tags.png" width="100%" /><br /><sub>标签管理（自定义标签清理级联解绑）</sub></td>
   </tr>
 </table>
 </details>
