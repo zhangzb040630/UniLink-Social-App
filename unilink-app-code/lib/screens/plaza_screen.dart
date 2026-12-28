@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/navigation/route_args.dart';
 import '../core/network/api_exception.dart';
+import '../core/network/page_result.dart';
 import '../core/utils/format_utils.dart';
 import '../features/auth/models/auth_models.dart';
 import '../features/auth/providers/session_provider.dart';
+import '../features/friend/models/friend_models.dart';
 import '../features/friend/providers/friend_providers.dart';
 import '../features/post/models/post_models.dart';
 import '../features/post/providers/post_providers.dart';
@@ -87,6 +89,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
   bool _peopleLoading = true;
   bool _peopleLoadingMore = false;
   String? _peopleError;
+  final Set<int> _friendIds = {};
   final Set<int> _sentFriendIds = {};
 
   List<PostCardModel> _posts = const [];
@@ -103,6 +106,33 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
   void initState() {
     super.initState();
     _loadPeople(reset: true);
+    _loadFriendStates();
+  }
+
+  Future<void> _loadFriendStates() async {
+    try {
+      final results = await Future.wait([
+        ref.read(friendRepositoryProvider).listFriends(),
+        ref.read(friendRepositoryProvider).listRequests(type: 'sent', page: 1, pageSize: 50),
+      ]);
+      if (!mounted) return;
+      final friends = results[0] as List<UserCardModel>;
+      final sentPage = results[1] as PageResult<FriendRequestModel>;
+      setState(() {
+        _friendIds
+          ..clear()
+          ..addAll(friends.map((u) => u.id));
+        _sentFriendIds
+          ..clear()
+          ..addAll(
+            sentPage.list
+                .where((r) => r.isPending)
+                .map((r) => r.toUserId != 0 ? r.toUserId : r.user.id),
+          );
+      });
+    } catch (_) {
+      // 好友关系加载失败不影响广场卡片主列表显示。
+    }
   }
 
   Future<void> _loadPeople({required bool reset}) async {
@@ -289,7 +319,6 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
         children: [
           UniSheetHeader(
             title: '想添点什么？',
-            subtitle: '发一条动态，或者发起一个小局。',
             onClose: () => Navigator.of(context).pop(),
           ),
           Row(
@@ -297,7 +326,6 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
               Expanded(
                 child: _AddOption(
                   title: '发帖子',
-                  desc: '说说此刻，配张图',
                   icon: 'pencil-outline',
                   iconBg: c.primarySoft,
                   iconFg: c.primarySoftInk,
@@ -315,7 +343,6 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
               Expanded(
                 child: _AddOption(
                   title: '创建队伍',
-                  desc: '约一件想做的事',
                   icon: 'users-outline',
                   iconBg: c.sunSoft,
                   iconFg: c.sunSoftInk,
@@ -346,7 +373,14 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
           }
           return true;
         } on ApiException catch (e) {
-          if (mounted) showUniToast(context, e.message);
+          if (mounted) {
+            if (e.code == 20001) {
+              setState(() => _friendIds.add(user.id));
+            } else if (e.code == 20002) {
+              setState(() => _sentFriendIds.add(user.id));
+            }
+            showUniToast(context, e.message);
+          }
           return false;
         } catch (_) {
           if (mounted) showUniToast(context, '发送失败，请稍后重试。');
@@ -378,7 +412,16 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
           RefreshIndicator(
             color: c.primary,
             backgroundColor: c.surface,
-            onRefresh: () => _tab == 0 ? _loadPeople(reset: true) : _loadPosts(reset: true),
+            onRefresh: () async {
+              if (_tab == 0) {
+                await Future.wait([
+                  _loadPeople(reset: true),
+                  _loadFriendStates(),
+                ]);
+              } else {
+                await _loadPosts(reset: true);
+              }
+            },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 86),
@@ -566,15 +609,23 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
             )
           else
             Center(
-              child: Text('广场慢慢逛，已经到底啦（共 $_peopleTotal 位）。', style: uiSans(size: 12, color: c.muted, height: 1.6)),
+              child: Text('广场慢慢逛，已经到底啦。', style: uiSans(size: 12, color: c.muted, height: 1.6)),
             ),
         ],
       ],
     );
   }
 
+  Future<void> _openProfile(int userId) async {
+    await Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(userId));
+    if (mounted) {
+      _loadFriendStates();
+    }
+  }
+
   Widget _personCard(BuildContext context, UserCardModel p, int i, String sameHint) {
     final c = context.c;
+    final isFriend = _friendIds.contains(p.id);
     final sent = _sentFriendIds.contains(p.id);
     final facts = [p.metaSummary, p.roleSummary].where((e) => e.isNotEmpty).join(' · ');
     final statusText = (p.currentStatus?.trim().isNotEmpty == true)
@@ -591,7 +642,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
-                onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
+                onTap: () => _openProfile(p.id),
                 child: Avatar(
                   avatarInitial(p.nickname),
                   tone: avatarToneForId(p.id),
@@ -603,7 +654,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
+                  onTap: () => _openProfile(p.id),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -625,17 +676,42 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
                   ),
                 ),
               ),
-              Transform.translate(
-                offset: const Offset(4, -3),
-                child: IconCircleButton(
-                  sent ? 'check-outline' : 'user-plus-outline',
-                  size: 44,
-                  color: sent ? c.sageInk : c.primarySoftInk,
-                  background: sent ? c.sageSoft : c.primarySoft,
-                  borderColor: Colors.transparent,
-                  onTap: sent ? null : () => _openFriend(p),
+              if (isFriend || sent)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: c.surface2,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: c.line),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIcon(
+                        isFriend ? 'check-outline' : 'clock-outline',
+                        size: 14,
+                        color: c.muted,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isFriend ? '已添加' : '已申请',
+                        style: uiSans(size: 12, weight: FontWeight.w600, color: c.muted, height: 1.3),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Transform.translate(
+                  offset: const Offset(4, -3),
+                  child: IconCircleButton(
+                    'user-plus-outline',
+                    size: 44,
+                    color: c.primarySoftInk,
+                    background: c.primarySoft,
+                    borderColor: Colors.transparent,
+                    onTap: () => _openFriend(p),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -672,7 +748,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
               ),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
+                onTap: () => _openProfile(p.id),
                 child: SizedBox(
                   height: 44,
                   child: Row(
@@ -703,8 +779,6 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 4),
-        Text('大家刚刚在广场上说了这些。', style: uiSans(size: 13, color: c.muted, height: 1.5)),
         if (_postsLoading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 56),
@@ -896,10 +970,10 @@ class _PlazaHello extends StatelessWidget {
 }
 
 class _AddOption extends StatelessWidget {
-  final String title, desc, icon;
+  final String title, icon;
   final Color iconBg, iconFg;
   final VoidCallback onTap;
-  const _AddOption({required this.title, required this.desc, required this.icon, required this.iconBg, required this.iconFg, required this.onTap});
+  const _AddOption({required this.title, required this.icon, required this.iconBg, required this.iconFg, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -910,7 +984,7 @@ class _AddOption extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Container(
-          height: 142,
+          height: 112,
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
           decoration: BoxDecoration(
             border: Border.all(color: c.line),
@@ -928,10 +1002,8 @@ class _AddOption extends StatelessWidget {
                     decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(14)),
                     child: AppIcon(icon, size: 23, color: iconFg),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Text(title, style: uiSans(size: 16, weight: FontWeight.w700, color: c.ink, height: 1.4)),
-                  const SizedBox(height: 3),
-                  Text(desc, style: uiSans(size: 12, color: c.muted, height: 1.55)),
                 ],
               ),
               Positioned(
@@ -1005,7 +1077,6 @@ class _FilterSheetState extends State<_FilterSheet> {
       children: [
         UniSheetHeader(
           title: '想遇见什么样的人？',
-          subtitle: '选几项就好，也可以都不选。',
           onClose: () => Navigator.of(context).pop(),
         ),
         if (widget.tags.isNotEmpty) ...[

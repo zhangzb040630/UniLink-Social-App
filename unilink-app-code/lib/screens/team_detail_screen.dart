@@ -249,55 +249,19 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
   }
 
   void _openEditAnnouncement(TeamDetailModel team) {
-    final ctrl = TextEditingController(text: team.announcement ?? '');
-    var saving = false;
     showUniSheet(
       context,
-      StatefulBuilder(builder: (ctx, setLocal) {
-        return Column(
-          children: [
-            UniSheetHeader(
-              title: '编辑队伍公告',
-              subtitle: '集合变动或行前提醒都可以写在这里（最多 500 字）。',
-              onClose: () => Navigator.of(ctx).pop(),
-            ),
-            UniTextField(
-              controller: ctrl,
-              hint: '例如：今晚 19:00 断桥见，记得穿亮一点。',
-              maxLines: 5,
-              maxLength: 500,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: UniButton('取消', kind: UniButtonKind.secondary, disabled: saving, onTap: () => Navigator.of(ctx).pop()),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: UniButton(
-                    saving ? '保存中…' : '保存公告',
-                    disabled: saving,
-                    onTap: () async {
-                      setLocal(() => saving = true);
-                      try {
-                        final updated = await ref.read(teamRepositoryProvider).updateAnnouncement(team.id, ctrl.text);
-                        if (mounted) setState(() => _team = updated);
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                        if (mounted) showUniToast(context, '公告已更新。');
-                      } on ApiException catch (e) {
-                        setLocal(() => saving = false);
-                        if (ctx.mounted) showUniToast(ctx, e.message);
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      }),
-    ).whenComplete(ctrl.dispose);
+      _EditAnnouncementSheet(
+        initialText: team.announcement ?? '',
+        onSave: (text) async {
+          final updated = await ref.read(teamRepositoryProvider).updateAnnouncement(team.id, text);
+          if (mounted) {
+            setState(() => _team = updated);
+            showUniToast(context, '公告已更新。');
+          }
+        },
+      ),
+    );
   }
 
   void _confirmRemoveMember(TeamDetailModel team, TeamMemberModel member) {
@@ -1125,6 +1089,90 @@ class _MemberPill extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EditAnnouncementSheet extends StatefulWidget {
+  final String initialText;
+  final Future<void> Function(String text) onSave;
+  const _EditAnnouncementSheet({required this.initialText, required this.onSave});
+
+  @override
+  State<_EditAnnouncementSheet> createState() => _EditAnnouncementSheetState();
+}
+
+class _EditAnnouncementSheetState extends State<_EditAnnouncementSheet> {
+  late final TextEditingController _ctrl;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(_ctrl.text);
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showUniToast(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showUniToast(context, '保存失败，请重试。');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        UniSheetHeader(
+          title: '编辑队伍公告',
+          subtitle: '集合变动或行前提醒都可以写在这里（最多 500 字）。',
+          onClose: () => Navigator.of(context).pop(),
+        ),
+        UniTextField(
+          controller: _ctrl,
+          hint: '例如：今晚 19:00 断桥见，记得穿亮一点。',
+          maxLines: 5,
+          maxLength: 500,
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: UniButton(
+                '取消',
+                kind: UniButtonKind.secondary,
+                disabled: _saving,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: UniButton(
+                _saving ? '保存中…' : '保存公告',
+                disabled: _saving,
+                onTap: _submit,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -234,6 +234,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  bool _isSelfFor(int? currentUserId) {
+    if (_relation == 'SELF') return true;
+    final targetId = _profile?.id ?? _userId;
+    return currentUserId != null && targetId != null && currentUserId == targetId;
+  }
+
   void _openMore(UserCardModel p) {
     final c = context.c;
     showUniSheet(
@@ -242,14 +248,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           UniSheetHeader(
             title: '更多操作',
-            subtitle: '希望每一次交流都让你觉得舒服。',
             onClose: () => Navigator.of(context).pop(),
           ),
           UniListCard(
             children: [
               if (_relation == 'FRIEND')
                 UniListRow(
-                  leading: SizedBox(width: 24, height: 28, child: AppIcon('user-x-outline', size: 20, color: c.muted)),
+                  leading: SizedBox(
+                    width: 24,
+                    height: 28,
+                    child: Center(
+                      child: Icon(Icons.person_remove_outlined, size: 20, color: c.muted),
+                    ),
+                  ),
                   title: '删除好友',
                   subtitle: '移除好友关系，不再保留好友列表记录',
                   onTap: () {
@@ -258,7 +269,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   },
                 ),
               UniListRow(
-                leading: SizedBox(width: 24, height: 28, child: AppIcon('flag-outline', size: 20, color: c.muted)),
+                leading: SizedBox(
+                  width: 24,
+                  height: 28,
+                  child: Center(child: AppIcon('flag-outline', size: 20, color: c.muted)),
+                ),
                 title: '举报',
                 subtitle: '广告、骚扰或其他不合适的内容',
                 onTap: () {
@@ -275,7 +290,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 },
               ),
               UniListRow(
-                leading: SizedBox(width: 24, height: 28, child: AppIcon('shield-check-outline', size: 20, color: c.coralInk)),
+                leading: SizedBox(
+                  width: 24,
+                  height: 28,
+                  child: Center(child: AppIcon('shield-check-outline', size: 20, color: c.coralInk)),
+                ),
                 title: '拉黑',
                 subtitle: '彼此不再出现在广场和推荐里',
                 onTap: () {
@@ -394,8 +413,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Widget _buildActions(UserCardModel p) {
-    if (_relation == 'SELF') {
+  Widget _buildActions(UserCardModel p, {required bool isSelf}) {
+    if (isSelf) {
       return UniButton(
         '编辑资料',
         icon: 'pencil-outline',
@@ -416,14 +435,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           kind: UniButtonKind.soft,
           disabled: true,
         ),
-      'PENDING_SENT' => const UniButton(
+      'PENDING_SENT' || 'PENDING_OUT' => const UniButton(
           '申请中',
           icon: 'check-outline',
           block: true,
           kind: UniButtonKind.soft,
           disabled: true,
         ),
-      'PENDING_RECEIVED' => UniButton(
+      'PENDING_RECEIVED' || 'PENDING_IN' => UniButton(
           '去处理申请',
           icon: 'user-check-outline',
           block: true,
@@ -470,6 +489,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final c = context.c;
     final p = _profile;
+    final currentUserId = ref.watch(sessionProvider).user?.id;
+    final isSelf = _isSelfFor(currentUserId);
     return UniScaffold(
       child: RefreshIndicator(
         color: c.primary,
@@ -482,7 +503,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TopNav(
-                title: _relation == 'SELF' ? '我的主页' : '认识一下',
+                title: isSelf ? '我的主页' : '认识一下',
                 onBack: () => Navigator.of(context).maybePop(),
               ),
               if (_loading)
@@ -518,7 +539,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _cover(context, p),
+                          _cover(context, p, isSelf: isSelf),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(18, 56, 18, 20),
                             child: Column(
@@ -561,7 +582,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                         ],
                                       ),
                                     ),
-                                    if (_relation != 'SELF')
+                                    if (!isSelf)
                                       InkWell(
                                         borderRadius: BorderRadius.circular(50),
                                         onTap: () => _openMore(p),
@@ -619,7 +640,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                 ],
                                 const SizedBox(height: 18),
-                                _buildActions(p),
+                                _buildActions(p, isSelf: isSelf),
                                 if (p.city != null && p.city!.trim().isNotEmpty) ...[
                                   const SizedBox(height: 14),
                                   Text(p.city!.trim(), style: uiSans(size: 12, color: c.muted, height: 1.5)),
@@ -651,7 +672,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ),
                 SectionTitle(
-                  _relation == 'SELF' ? '我的动态' : 'TA 的动态',
+                  isSelf ? '我的动态' : 'TA 的动态',
                   trailing: Text('$_totalPosts 条', style: uiSans(size: 13, color: c.muted, height: 1.6)),
                 ),
                 if (_posts.isEmpty)
@@ -709,10 +730,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _cover(BuildContext context, UserCardModel p) {
+  Widget _cover(BuildContext context, UserCardModel p, {required bool isSelf}) {
     final c = context.c;
     final resolvedCoverUrl = AppConfig.resolveMediaUrl(p.coverUrl);
-    final isSelf = _relation == 'SELF';
     return LayoutBuilder(
       builder: (context, constraints) {
         final coverWidth = constraints.maxWidth.isFinite && constraints.maxWidth > 0

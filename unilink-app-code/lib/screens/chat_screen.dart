@@ -141,7 +141,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         peerOnline = home.profile.online;
         if (home.relation == 'FRIEND') {
           isFriend = true;
-        } else if (home.relation == 'PENDING_SENT') {
+        } else if (home.relation == 'PENDING_SENT' || home.relation == 'PENDING_OUT') {
           requested = true;
         }
       }

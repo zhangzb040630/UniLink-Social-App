@@ -338,13 +338,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            Row(
-              children: [
-                const FieldLabel('谁可以看'),
-                const Spacer(),
-                Text('随时可以改', style: uiSans(size: 12, color: c.muted, height: 1.5)),
-              ],
-            ),
+            const FieldLabel('谁可以看'),
             const SizedBox(height: 9),
             Wrap(
               spacing: 8,
@@ -390,14 +384,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('设置过期时间', style: uiSans(size: 16, weight: FontWeight.w600, color: c.ink, height: 1.45)),
-                        const SizedBox(height: 2),
-                        Text('到期后只对你自己可见，关系不必一直挂着。', style: uiSans(size: 12, color: c.muted, height: 1.5)),
-                      ],
-                    ),
+                    child: Text('设置过期时间', style: uiSans(size: 16, weight: FontWeight.w600, color: c.ink, height: 1.45)),
                   ),
                   const SizedBox(width: 14),
                   GestureDetector(

@@ -444,8 +444,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       case 'FRIEND':
         actionBtn = const UniButton('已是好友', small: true, kind: UniButtonKind.soft, disabled: true, padding: EdgeInsets.symmetric(horizontal: 11, vertical: 8));
       case 'PENDING_SENT':
+      case 'PENDING_OUT':
         actionBtn = const UniButton('申请中', small: true, kind: UniButtonKind.soft, disabled: true, padding: EdgeInsets.symmetric(horizontal: 11, vertical: 8));
       case 'PENDING_RECEIVED':
+      case 'PENDING_IN':
         actionBtn = UniButton(
           '待处理',
           small: true,

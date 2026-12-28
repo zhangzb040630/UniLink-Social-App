@@ -89,11 +89,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TopNav(title: '修改密码', onBack: () => Navigator.of(context).maybePop()),
-            Text(
-              '换一个新密码，给自己加一层安心。\n改完以后，下一次登录请使用新密码。',
-              style: uiSans(size: 14, color: c.ink2, height: 1.7),
-            ),
-            const SizedBox(height: 14),
             _passwordField(context, '当前密码', _old, 0, hint: '输入现在的密码'),
             const SizedBox(height: 14),
             _passwordField(context, '新密码', _new, 1, hint: '设置 8–20 位新密码'),
@@ -101,28 +96,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             Text('8–20 位，建议同时包含字母和数字。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
             const SizedBox(height: 14),
             _passwordField(context, '再输入一次新密码', _confirm, 2, hint: '和新密码保持一致'),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(16)),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: AppIcon('shield-check-outline', size: 17, color: c.primarySoftInk),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '不要和其他网站用同一个密码。请妥善保管你的新密码。',
-                      style: uiSans(size: 12, color: c.muted, height: 1.65),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             SizedBox(
               height: 50,
               child: UniButton(

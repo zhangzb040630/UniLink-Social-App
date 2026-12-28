@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app_state.dart';
@@ -137,43 +136,9 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                     _pendingReqCount > 0 ? '$_friendCount 位好友 · $_pendingReqCount 条新申请' : '$_friendCount 位好友',
                     '/friends',
                   ),
-                  _row(context, 'shield-check-outline', '黑名单', '保护你的会客厅边界', '/blacklist'),
+                  _row(context, 'shield-check-outline', '黑名单', null, '/blacklist'),
                   _row(context, 'settings-outline', '设置', '账号、安全与退出登录', '/settings'),
                 ],
-              ),
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Transform.rotate(
-                  angle: -1.1 * math.pi / 180,
-                  child: PaperCard(
-                    tape: true,
-                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 15),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '不用把每个人都请进会客厅。\n聊得来，再慢慢认识。',
-                            style: uiSerif(
-                              size: 16,
-                              weight: FontWeight.w700,
-                              color: c.ink,
-                              height: 1.65,
-                              letterSpacing: -0.16,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '—— 日光会客厅的小提醒',
-                            style: uiSans(size: 12, weight: FontWeight.w500, color: c.muted, height: 1.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -182,7 +147,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     );
   }
 
-  Widget _row(BuildContext context, String icon, String title, String sub, String route) {
+  Widget _row(BuildContext context, String icon, String title, String? sub, String route) {
     final c = context.c;
     return UniListRow(
       leading: SizedBox(width: 24, height: 28, child: AppIcon(icon, size: 20, color: c.muted)),
@@ -402,14 +367,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
           InfoTile('sun-outline', color: c.sunSoft),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('会客厅的光线', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.45)),
-                const SizedBox(height: 1),
-                Text('点右边，日光 / 夜色随时换。', style: uiSans(size: 12, color: c.muted, height: 1.5)),
-              ],
-            ),
+            child: Text('会客厅的光线', style: uiSans(size: 14, weight: FontWeight.w700, color: c.ink, height: 1.45)),
           ),
           ValueListenableBuilder<ThemeMode>(
             valueListenable: appThemeMode,

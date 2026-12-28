@@ -11,62 +11,17 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   Future<void> _openEmailSheet(BuildContext context, WidgetRef ref, String? currentEmail) async {
-    final ctrl = TextEditingController(text: currentEmail ?? '');
-    var saving = false;
     await showUniSheet(
       context,
-      StatefulBuilder(builder: (ctx, setLocal) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            UniSheetHeader(
-              title: '绑定 / 修改邮箱',
-              subtitle: '用于接收重要账号通知。',
-              onClose: () => Navigator.of(ctx).pop(),
-            ),
-            UniTextField(
-              controller: ctrl,
-              hint: 'name@example.com',
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: UniButton('取消', kind: UniButtonKind.secondary, onTap: () => Navigator.of(ctx).pop()),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: UniButton(
-                    saving ? '正在保存…' : '保存邮箱',
-                    disabled: saving,
-                    onTap: () async {
-                      final mail = ctrl.text.trim();
-                      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(mail)) {
-                        showUniToast(ctx, '请输入正确的邮箱格式。');
-                        return;
-                      }
-                      setLocal(() => saving = true);
-                      try {
-                        final updated = await ref.read(userRepositoryProvider).updateEmail(mail);
-                        ref.read(sessionProvider.notifier).setUser(updated);
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                        if (context.mounted) showUniToast(context, '邮箱已更新。');
-                      } on ApiException catch (e) {
-                        setLocal(() => saving = false);
-                        if (ctx.mounted) showUniToast(ctx, e.message);
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      }),
+      _EmailEditSheet(
+        initialEmail: currentEmail ?? '',
+        onSave: (mail) async {
+          final updated = await ref.read(userRepositoryProvider).updateEmail(mail);
+          ref.read(sessionProvider.notifier).setUser(updated);
+          if (context.mounted) showUniToast(context, '邮箱已更新。');
+        },
+      ),
     );
-    ctrl.dispose();
   }
 
   void _openLogout(BuildContext context, WidgetRef ref) {
@@ -76,7 +31,6 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           UniSheetHeader(
             title: '要离开会客厅吗？',
-            subtitle: '退出后，下次回来再登录就好。',
             onClose: () => Navigator.of(context).pop(),
           ),
           Row(
@@ -132,23 +86,20 @@ class SettingsScreen extends ConsumerWidget {
                 UniListRow(
                   leading: SizedBox(width: 24, height: 28, child: AppIcon('lock-outline', size: 20, color: c.muted)),
                   title: '修改密码',
-                  subtitle: '定期换一个更安心的密码',
-                  minHeight: 68,
+                  minHeight: 60,
                   onTap: () => Navigator.of(context).pushNamed('/change-password'),
                 ),
                 UniListRow(
                   leading: SizedBox(width: 24, height: 28, child: AppIcon('shield-check-outline', size: 20, color: c.muted)),
                   title: '黑名单',
-                  subtitle: '看看被你挡在门外的人',
-                  minHeight: 68,
+                  minHeight: 60,
                   onTap: () => Navigator.of(context).pushNamed('/blacklist'),
                 ),
                 UniListRow(
                   leading: SizedBox(width: 24, height: 28, child: AppIcon('logout-outline', size: 20, color: c.danger)),
                   title: '退出登录',
-                  subtitle: '下次回来，再慢慢认识',
                   titleColor: c.danger,
-                  minHeight: 68,
+                  minHeight: 60,
                   onTap: () => _openLogout(context, ref),
                 ),
               ],
@@ -164,6 +115,96 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EmailEditSheet extends StatefulWidget {
+  final String initialEmail;
+  final Future<void> Function(String email) onSave;
+  const _EmailEditSheet({required this.initialEmail, required this.onSave});
+
+  @override
+  State<_EmailEditSheet> createState() => _EmailEditSheetState();
+}
+
+class _EmailEditSheetState extends State<_EmailEditSheet> {
+  late final TextEditingController _ctrl;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final mail = _ctrl.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(mail)) {
+      showUniToast(context, '请输入正确的邮箱格式。');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(mail);
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showUniToast(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showUniToast(context, '保存失败，请重试。');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        UniSheetHeader(
+          title: '绑定 / 修改邮箱',
+          subtitle: '用于接收重要账号通知。',
+          onClose: () => Navigator.of(context).pop(),
+        ),
+        UniTextField(
+          controller: _ctrl,
+          hint: 'name@example.com',
+          keyboardType: TextInputType.emailAddress,
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: UniButton(
+                '取消',
+                kind: UniButtonKind.secondary,
+                disabled: _saving,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: UniButton(
+                _saving ? '正在保存…' : '保存邮箱',
+                disabled: _saving,
+                onTap: _submit,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

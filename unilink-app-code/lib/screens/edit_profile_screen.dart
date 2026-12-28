@@ -163,136 +163,24 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
     if (!mounted) return;
 
-    final selectedIds = _tags.map((t) => t.id).toSet();
-    final customTags = <String>[];
-    final customCtrl = TextEditingController();
-    var saving = false;
-
     await showUniSheet(
       context,
-      StatefulBuilder(builder: (ctx, setLocal) {
-        final totalSelected = selectedIds.length + customTags.length;
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.72),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                UniSheetHeader(
-                  title: '调整兴趣标签',
-                  subtitle: '选择 3–15 个标签（当前 $totalSelected / 15）',
-                  onClose: () => Navigator.of(ctx).pop(),
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final tag in allTags)
-                      FilterPill(
-                        tag.name,
-                        selectable: true,
-                        active: selectedIds.contains(tag.id),
-                        onTap: () => setLocal(() {
-                          if (selectedIds.contains(tag.id)) {
-                            selectedIds.remove(tag.id);
-                          } else if (totalSelected < 15) {
-                            selectedIds.add(tag.id);
-                          } else {
-                            showUniToast(ctx, '最多选择 15 个标签。');
-                          }
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: UniTextField(
-                        controller: customCtrl,
-                        hint: '新增自定义标签（2–10 字）',
-                        maxLength: 10,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    UniButton(
-                      '添加',
-                      kind: UniButtonKind.secondary,
-                      onTap: () {
-                        final name = customCtrl.text.trim();
-                        if (name.length < 2 || name.length > 10) {
-                          showUniToast(ctx, '自定义标签需为 2–10 个字。');
-                          return;
-                        }
-                        if (totalSelected >= 15) {
-                          showUniToast(ctx, '最多选择 15 个标签。');
-                          return;
-                        }
-                        final exists = allTags.where((t) => t.name == name).firstOrNull;
-                        setLocal(() {
-                          if (exists != null) {
-                            selectedIds.add(exists.id);
-                          } else if (!customTags.contains(name)) {
-                            customTags.add(name);
-                          }
-                          customCtrl.clear();
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                if (customTags.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final name in customTags)
-                        FilterPill(
-                          '$name ×',
-                          selectable: true,
-                          active: true,
-                          onTap: () => setLocal(() => customTags.remove(name)),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                UniButton(
-                  saving ? '正在保存…' : '保存标签',
-                  block: true,
-                  disabled: saving,
-                  onTap: () async {
-                    if (totalSelected < 3 || totalSelected > 15) {
-                      showUniToast(ctx, '请保留 3–15 个标签。');
-                      return;
-                    }
-                    setLocal(() => saving = true);
-                    try {
-                      final updated = await ref.read(userRepositoryProvider).updateTags(
-                            tagIds: selectedIds.toList(),
-                            customTags: customTags,
-                          );
-                      ref.read(sessionProvider.notifier).setUser(updated);
-                      if (mounted) {
-                        setState(() => _tags = List.of(updated.profile.tags));
-                      }
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                      if (mounted) showUniToast(context, '标签已更新。');
-                    } on ApiException catch (e) {
-                      setLocal(() => saving = false);
-                      if (ctx.mounted) showUniToast(ctx, e.message);
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      }),
+      _TagEditSheet(
+        allTags: allTags,
+        initialSelectedIds: _tags.map((t) => t.id).toSet(),
+        onSave: (tagIds, customTags) async {
+          final updated = await ref.read(userRepositoryProvider).updateTags(
+                tagIds: tagIds,
+                customTags: customTags,
+              );
+          ref.read(sessionProvider.notifier).setUser(updated);
+          if (mounted) {
+            setState(() => _tags = List.of(updated.profile.tags));
+            showUniToast(context, '标签已更新。');
+          }
+        },
+      ),
     );
-    customCtrl.dispose();
   }
 
   Future<void> _save() async {
@@ -417,14 +305,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
                 const SizedBox(width: 15),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(displayName, style: uiSans(size: 18, weight: FontWeight.w700, color: c.ink, height: 1.4)),
-                      const SizedBox(height: 3),
-                      Text('换一张你喜欢的头像，不用露脸。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
-                    ],
-                  ),
+                  child: Text(displayName, style: uiSans(size: 18, weight: FontWeight.w700, color: c.ink, height: 1.4)),
                 ),
               ],
             ),
@@ -508,8 +389,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 const FieldLabel('当前状态'),
                 const SizedBox(height: 7),
                 UniTextField(controller: _status, hint: '今晚想沿西湖跑 5 公里，有人一起吗？', maxLength: 50),
-                const SizedBox(height: 7),
-                Text('最多 50 字，一句话就够。', style: uiSans(size: 12, color: c.muted, height: 1.55)),
               ],
             ),
           ],
@@ -526,6 +405,165 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         const SizedBox(height: 7),
         field,
       ],
+    );
+  }
+}
+
+class _TagEditSheet extends StatefulWidget {
+  final List<TagModel> allTags;
+  final Set<int> initialSelectedIds;
+  final Future<void> Function(List<int> tagIds, List<String> customTags) onSave;
+
+  const _TagEditSheet({
+    required this.allTags,
+    required this.initialSelectedIds,
+    required this.onSave,
+  });
+
+  @override
+  State<_TagEditSheet> createState() => _TagEditSheetState();
+}
+
+class _TagEditSheetState extends State<_TagEditSheet> {
+  late final Set<int> _selectedIds;
+  final List<String> _customTags = [];
+  late final TextEditingController _customCtrl;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIds = Set.of(widget.initialSelectedIds);
+    _customCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _customCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final totalSelected = _selectedIds.length + _customTags.length;
+    if (totalSelected < 3 || totalSelected > 15) {
+      showUniToast(context, '请保留 3–15 个标签。');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(_selectedIds.toList(), _customTags);
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showUniToast(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showUniToast(context, '保存失败，请重试。');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final totalSelected = _selectedIds.length + _customTags.length;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.72),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            UniSheetHeader(
+              title: '调整兴趣标签',
+              subtitle: '选择 3–15 个标签（当前 $totalSelected / 15）',
+              onClose: () => Navigator.of(context).pop(),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final tag in widget.allTags)
+                  FilterPill(
+                    tag.name,
+                    selectable: true,
+                    active: _selectedIds.contains(tag.id),
+                    onTap: () => setState(() {
+                      if (_selectedIds.contains(tag.id)) {
+                        _selectedIds.remove(tag.id);
+                      } else if (totalSelected < 15) {
+                        _selectedIds.add(tag.id);
+                      } else {
+                        showUniToast(context, '最多选择 15 个标签。');
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: UniTextField(
+                    controller: _customCtrl,
+                    hint: '新增自定义标签（2–10 字）',
+                    maxLength: 10,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                UniButton(
+                  '添加',
+                  kind: UniButtonKind.secondary,
+                  onTap: () {
+                    final name = _customCtrl.text.trim();
+                    if (name.length < 2 || name.length > 10) {
+                      showUniToast(context, '自定义标签需为 2–10 个字。');
+                      return;
+                    }
+                    if (totalSelected >= 15) {
+                      showUniToast(context, '最多选择 15 个标签。');
+                      return;
+                    }
+                    final exists = widget.allTags.where((t) => t.name == name).firstOrNull;
+                    setState(() {
+                      if (exists != null) {
+                        _selectedIds.add(exists.id);
+                      } else if (!_customTags.contains(name)) {
+                        _customTags.add(name);
+                      }
+                      _customCtrl.clear();
+                    });
+                  },
+                ),
+              ],
+            ),
+            if (_customTags.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final name in _customTags)
+                    FilterPill(
+                      '$name ×',
+                      selectable: true,
+                      active: true,
+                      onTap: () => setState(() => _customTags.remove(name)),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            UniButton(
+              _saving ? '正在保存…' : '保存标签',
+              block: true,
+              disabled: _saving,
+              onTap: _submit,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

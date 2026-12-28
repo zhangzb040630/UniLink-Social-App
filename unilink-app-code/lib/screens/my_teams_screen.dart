@@ -121,10 +121,6 @@ class _MyTeamsScreenState extends ConsumerState<MyTeamsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TopNav(title: '我的队伍', onBack: () => Navigator.of(context).maybePop()),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Text('你发起和加入的小局，都在这里慢慢攒着。', style: uiSans(size: 13, color: c.muted, height: 1.65)),
-              ),
               SegmentedTabs(
                 labels: const ['我创建的', '我加入的'],
                 counts: [_createdTotal, _joinedTotal],

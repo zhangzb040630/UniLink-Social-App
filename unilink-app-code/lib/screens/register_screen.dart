@@ -139,11 +139,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 7),
-                          Text(
-                            '用户名、密码和手机号就可以开始；邮箱可以以后再补。',
-                            style: uiSans(size: 13, color: c.ink2, height: 1.7),
-                          ),
                         ],
                       ),
                     ),

@@ -152,7 +152,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageHeader(kicker: '日光会客厅 · 消息', title: '有人找你。', lead: '慢慢回，不着急。'),
+              const PageHeader(kicker: '日光会客厅 · 消息', title: '有人找你。'),
               SegmentedTabs(
                 labels: const ['聊天', '通知'],
                 selected: _tab,
@@ -280,15 +280,10 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 2, 2, 8),
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  '最近的回应，都在这里。',
-                  style: uiSans(size: 13, color: c.muted, height: 1.5),
-                ),
-              ),
+              const Spacer(),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: hasUnread
@@ -350,13 +345,6 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              '点一条通知，会带你去到它说的地方。',
-              style: uiSans(size: 12, color: c.muted, height: 1.6),
-            ),
-          ),
         ],
       ],
     );

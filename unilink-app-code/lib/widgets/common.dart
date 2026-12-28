@@ -1558,62 +1558,105 @@ void showFriendRequestSheet(
   VoidCallback? onSent,
   required Future<bool> Function(String message) onSubmit,
 }) {
-  final ctrl = TextEditingController();
-  var submitting = false;
   showUniSheet(
     context,
-    StatefulBuilder(builder: (ctx, setLocal) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          UniSheetHeader(
-            title: '和 $name 打个招呼',
-            subtitle: '写一句想认识的理由，不写也可以。',
-            onClose: () => Navigator.of(ctx).pop(),
-          ),
-          const FieldLabel('验证语', hint: '· 选填，最多 100 字'),
-          const SizedBox(height: 7),
-          UniTextField(
-            controller: ctrl,
-            hint: hint ?? '比如：我也在学摄影，周日想一起去运河边走走。',
-            maxLines: 4,
-            maxLength: 100,
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: UniButton(
-                  '再想想',
-                  kind: UniButtonKind.secondary,
-                  disabled: submitting,
-                  onTap: () => Navigator.of(ctx).pop(),
-                ),
+    _FriendRequestSheet(
+      name: name,
+      hint: hint,
+      onSent: onSent,
+      onSubmit: onSubmit,
+    ),
+  );
+}
+
+class _FriendRequestSheet extends StatefulWidget {
+  final String name;
+  final String? hint;
+  final VoidCallback? onSent;
+  final Future<bool> Function(String message) onSubmit;
+
+  const _FriendRequestSheet({
+    required this.name,
+    this.hint,
+    this.onSent,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_FriendRequestSheet> createState() => _FriendRequestSheetState();
+}
+
+class _FriendRequestSheetState extends State<_FriendRequestSheet> {
+  late final TextEditingController _ctrl;
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSubmit() async {
+    if (_submitting) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _submitting = true);
+    final ok = await widget.onSubmit(_ctrl.text.trim());
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop();
+      widget.onSent?.call();
+    } else {
+      setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        UniSheetHeader(
+          title: '和 ${widget.name} 打个招呼',
+          onClose: () => Navigator.of(context).pop(),
+        ),
+        const FieldLabel('验证语'),
+        const SizedBox(height: 7),
+        UniTextField(
+          controller: _ctrl,
+          hint: widget.hint ?? '比如：我也在学摄影，周日想一起去运河边走走。',
+          maxLines: 4,
+          maxLength: 100,
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: UniButton(
+                '再想想',
+                kind: UniButtonKind.secondary,
+                disabled: _submitting,
+                onTap: () => Navigator.of(context).pop(),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: UniButton(
-                  submitting ? '发送中…' : '发送申请',
-                  disabled: submitting,
-                  onTap: () async {
-                    setLocal(() => submitting = true);
-                    final ok = await onSubmit(ctrl.text.trim());
-                    if (!ctx.mounted) return;
-                    if (ok) {
-                      Navigator.of(ctx).pop();
-                      onSent?.call();
-                    } else {
-                      setLocal(() => submitting = false);
-                    }
-                  },
-                ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: UniButton(
+                _submitting ? '发送中…' : '发送申请',
+                disabled: _submitting,
+                onTap: _handleSubmit,
               ),
-            ],
-          ),
-        ],
-      );
-    }),
-  ).whenComplete(ctrl.dispose);
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class UniLogo extends StatelessWidget {

@@ -98,11 +98,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
               ),
             ),
-            SizedBox(
-              height: 238,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 238),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(28),
                 child: Container(
+                  width: double.infinity,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
