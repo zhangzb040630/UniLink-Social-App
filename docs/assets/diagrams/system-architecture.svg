@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 790" width="1280" height="790" role="img" aria-label="UniLink 分层系统架构图">
+  <defs>
+    <linearGradient id="bgPaper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCF8EF"/>
+      <stop offset="100%" stop-color="#F2EADF"/>
+    </linearGradient>
+    <filter id="shCard" x="-8%" y="-8%" width="116%" height="126%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#30230F" flood-opacity="0.07"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#30230F" flood-opacity="0.04"/>
+    </filter>
+    <filter id="shSoft" x="-10%" y="-10%" width="120%" height="128%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#17223B" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2348D8"/>
+    </marker>
+    <marker id="arrNavy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#17223B"/>
+    </marker>
+    <marker id="arrSage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2C755B"/>
+    </marker>
+    <marker id="arrCoral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C44D2D"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#B33828"/>
+    </marker>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#B87A14"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#596276"/>
+    </marker>
+    <pattern id="gridDots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#17223B" fill-opacity="0.055"/>
+    </pattern>
+</defs>
+  <style>
+    .sans { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .serif { font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif; }
+    .mono { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; }
+</style>
+  
+  <rect width="1280" height="790" rx="22" fill="url(#bgPaper)"/>
+  <rect width="1280" height="790" rx="22" fill="url(#gridDots)"/>
+  <rect x="0" y="0" width="1280" height="790" rx="22" fill="none" stroke="#17223B" stroke-opacity="0.08" stroke-width="1"/>
+  <rect x="48" y="32" width="8" height="8" rx="4" fill="#FF6A3D"/>
+  <text class="sans" x="66" y="40.5" fill="#2348D8" font-size="12.5" font-weight="700" letter-spacing="1.2">SYSTEM ARCHITECTURE · 分层系统架构</text>
+  <text class="serif" x="48" y="76" fill="#17223B" font-size="27" font-weight="900">UniLink 分层系统架构</text>
+  <text class="sans" x="48" y="101" fill="#596276" font-size="13.5" font-weight="500">强边界模块化单体（12 个业务模块）· 跨模块仅允许调用目标 Service 接口 · 全链路 UTC 时间基准</text>
+  <line x1="48" y1="118" x2="1232" y2="118" stroke="#17223B" stroke-opacity="0.09" stroke-width="1"/>
+
+
+  <!-- Layer 1: Clients -->
+  <rect x="48" y="138" width="1184" height="114" rx="18" fill="#FFFCF5" stroke="#17223B" stroke-opacity="0.09"/>
+  <rect x="66" y="154" width="84" height="26" rx="13" fill="#E1E7FB"/>
+  <text class="sans" x="108" y="171.5" text-anchor="middle" fill="#1C3CC0" font-size="12" font-weight="700">客户端层</text>
+
+  <!-- Flutter App card (center x=420) -->
+  <g filter="url(#shCard)">
+    <rect x="176" y="154" width="492" height="82" rx="16" fill="#FFFFFF" stroke="#2348D8" stroke-opacity="0.34" stroke-width="1.5"/>
+    <rect x="196" y="172" width="46" height="46" rx="12" fill="#2348D8"/>
+    <!-- Clean vector phone icon -->
+    <rect x="210.5" y="182" width="17" height="26" rx="3.2" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="216.5" y1="203.5" x2="221.5" y2="203.5" stroke="#FFD34E" stroke-width="2" stroke-linecap="round"/>
+    <text class="sans" x="258" y="191" fill="#17223B" font-size="15.5" font-weight="700">Flutter App（Android / iOS / Web）</text>
+    <text class="sans" x="258" y="216" fill="#596276" font-size="12.5">36 屏完整 UI · 亮 / 暗双主题 · Riverpod · Dio · 原生 WS</text>
+  </g>
+
+  <!-- Web Admin card (center x=950) -->
+  <g filter="url(#shCard)">
+    <rect x="702" y="154" width="510" height="82" rx="16" fill="#FFFFFF" stroke="#17223B" stroke-opacity="0.28" stroke-width="1.5"/>
+    <rect x="722" y="172" width="46" height="46" rx="12" fill="#17223B"/>
+    <!-- Clean vector desktop icon -->
+    <rect x="733" y="184" width="24" height="16" rx="2.5" fill="none" stroke="#FFD34E" stroke-width="2"/>
+    <line x1="745" y1="200" x2="745" y2="206" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="739" y1="206" x2="751" y2="206" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <text class="sans" x="784" y="191" fill="#17223B" font-size="15.5" font-weight="700">Flutter Web 管理后台（独立控制台）</text>
+    <text class="sans" x="784" y="216" fill="#596276" font-size="12.5">7 屏常驻侧栏壳层 · ROLE_ADMIN 隔离鉴权 · 治理闭环</text>
+  </g>
+
+  <!-- ORTHOGONAL BUS ROUTING: Layer 1 -> Layer 2 (y=236 -> y=322) -->
+  <!-- Bus 1: Flutter App -> REST API (straight vertical at x=290) -->
+  <line x1="290" y1="236" x2="290" y2="320" stroke="#2348D8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <rect x="238.0" y="268.0" width="104.0" height="22.0" rx="11.0" fill="#FCF8EF" stroke="#2348D8" stroke-opacity="0.32" stroke-width="1"/><text class="mono" x="290.0" y="283.0" text-anchor="middle" fill="#1C3CC0" font-size="11.2" font-weight="700">HTTPS / JWT</text>
+
+  <!-- Bus 2: Flutter App <-> WebSocket (orthogonal elbow via y=274) -->
+  <path d="M 520 236 L 520 264 Q 520 272 528 272 L 686 272 Q 694 272 694 280 L 694 320" fill="none" stroke="#2C755B" stroke-width="2" marker-start="url(#arrSage)" marker-end="url(#arrSage)"/>
+  <rect x="553.0" y="261.0" width="108.0" height="22.0" rx="11.0" fill="#FCF8EF" stroke="#2C755B" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="607.0" y="276.0" text-anchor="middle" fill="#1F5A44" font-size="11.2" font-weight="700">WSS 双向实时</text>
+
+  <!-- Bus 3: Flutter App -> Static Uploads (upper dashed elbow via y=254) -->
+  <path d="M 608 236 L 608 244 Q 608 250 616 250 L 1068 250 Q 1076 250 1076 258 L 1076 320" fill="none" stroke="#596276" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrSlate)"/>
+  <rect x="1025.0" y="275.0" width="102.0" height="22.0" rx="11.0" fill="#FCF8EF" stroke="#596276" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="1076.0" y="290.0" text-anchor="middle" fill="#3D4860" font-size="11.2" font-weight="700">GET 静态图片</text>
+
+  <!-- Bus 4: Web Admin -> REST API (clean lower horizontal bus via y=296) -->
+  <path d="M 880 236 L 880 288 Q 880 296 872 296 L 420 296 Q 412 296 412 304 L 412 320" fill="none" stroke="#17223B" stroke-width="1.9" marker-end="url(#arrNavy)"/>
+  <rect x="743.0" y="285.0" width="122.0" height="22.0" rx="11.0" fill="#FCF8EF" stroke="#17223B" stroke-opacity="0.32" stroke-width="1"/><text class="mono" x="804.0" y="300.0" text-anchor="middle" fill="#17223B" font-size="11.2" font-weight="700">ADMIN REST API</text>
+
+  <!-- Layer 2: Edge & Security Gateway -->
+  <rect x="48" y="322" width="1184" height="98" rx="18" fill="#FFFCF5" stroke="#17223B" stroke-opacity="0.09"/>
+  <rect x="66" y="338" width="84" height="26" rx="13" fill="#FFF0BD"/>
+  <text class="sans" x="108" y="355.5" text-anchor="middle" fill="#17223B" font-size="12" font-weight="700">接入网关</text>
+
+  <g filter="url(#shSoft)">
+    <rect x="176" y="336" width="330" height="70" rx="14" fill="#FFF8E3" stroke="#D99B26" stroke-opacity="0.55" stroke-width="1.3"/>
+    <text class="sans" x="196" y="363" fill="#17223B" font-size="14.5" font-weight="700">REST API (/api/**)</text>
+    <text class="sans" x="196" y="387" fill="#596276" font-size="12">Spring Security JWT · 精确白名单网关</text>
+  </g>
+
+  <g filter="url(#shSoft)">
+    <rect x="526" y="336" width="338" height="70" rx="14" fill="#E6F4EC" stroke="#2C755B" stroke-opacity="0.45" stroke-width="1.3"/>
+    <text class="sans" x="546" y="363" fill="#1F5A44" font-size="14.5" font-weight="700">Native WebSocket (/ws)</text>
+    <text class="sans" x="546" y="387" fill="#3D5A4E" font-size="12">JWT · 会话 · ACTIVE · 引导 四重握手校验</text>
+  </g>
+
+  <g filter="url(#shSoft)">
+    <rect x="884" y="336" width="328" height="70" rx="14" fill="#FFEEE7" stroke="#E05A34" stroke-opacity="0.45" stroke-width="1.3"/>
+    <text class="sans" x="904" y="363" fill="#943519" font-size="14.5" font-weight="700">静态资源 (/uploads/**)</text>
+    <text class="sans" x="904" y="387" fill="#6E4438" font-size="12">场景白名单 · ≤10MB · 魔数校验 · UUID</text>
+  </g>
+
+  <!-- Vertical connectors Layer 2 -> Layer 3 -->
+  <line x1="341" y1="406" x2="341" y2="444" stroke="#2348D8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <line x1="695" y1="406" x2="695" y2="444" stroke="#2C755B" stroke-width="2" marker-end="url(#arrSage)"/>
+  <line x1="1048" y1="406" x2="1048" y2="444" stroke="#C44D2D" stroke-width="2" marker-end="url(#arrCoral)"/>
+
+  <!-- Layer 3: Spring Boot Core -->
+  <rect x="48" y="446" width="1184" height="162" rx="18" fill="#17223B"/>
+  <rect x="68" y="464" width="326" height="28" rx="14" fill="#2348D8"/>
+  <text class="sans" x="231" y="483" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="700">Spring Boot 3.3.5 模块化单体（Java 17）</text>
+  <text class="sans" x="414" y="483" fill="#CBD3E2" font-size="12.5">模块内部固定：controller / service / dto / entity / mapper · 跨模块仅调 Service</text>
+
+  <g>
+    <rect x="68" y="506" width="274" height="48" rx="12" fill="#223052" stroke="#96AEFF" stroke-opacity="0.4"/>
+    <text class="mono" x="205" y="535" text-anchor="middle" fill="#E8EEFF" font-size="13.5" font-weight="700">auth · user · friend</text>
+  </g>
+  <g>
+    <rect x="358" y="506" width="274" height="48" rx="12" fill="#223052" stroke="#FFD34E" stroke-opacity="0.5"/>
+    <text class="mono" x="495" y="535" text-anchor="middle" fill="#FFF1BD" font-size="13.5" font-weight="700">post · team · chat</text>
+  </g>
+  <g>
+    <rect x="648" y="506" width="274" height="48" rx="12" fill="#223052" stroke="#82C9AA" stroke-opacity="0.5"/>
+    <text class="mono" x="785" y="535" text-anchor="middle" fill="#C9F0DD" font-size="13.5" font-weight="700">notification · recommend</text>
+  </g>
+  <g>
+    <rect x="938" y="506" width="274" height="48" rx="12" fill="#223052" stroke="#FF8A63" stroke-opacity="0.5"/>
+    <text class="mono" x="1075" y="535" text-anchor="middle" fill="#FFD6C7" font-size="13.5" font-weight="700">moderation · admin · file · ws</text>
+  </g>
+
+  <rect x="68" y="564" width="1144" height="32" rx="10" fill="#0E172B" stroke="#F7F1E4" stroke-opacity="0.12"/>
+  <text class="sans" x="640" y="585" text-anchor="middle" fill="#FFD56E" font-size="12.5" font-weight="600">横切基础设施：统一响应与错误码分段  ·  Redis 日桶 / 窗口限流  ·  敏感词过滤  ·  Redisson Watchdog 锁  ·  全链路 UTC 基准</text>
+
+  <!-- Vertical connectors Layer 3 -> Layer 4 -->
+  <line x1="341" y1="608" x2="341" y2="646" stroke="#2348D8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <line x1="695" y1="608" x2="695" y2="646" stroke="#C44D2D" stroke-width="2" marker-end="url(#arrCoral)"/>
+  <line x1="1048" y1="608" x2="1048" y2="646" stroke="#2C755B" stroke-width="2" marker-end="url(#arrSage)"/>
+
+  <!-- Layer 4: Storage -->
+  <rect x="48" y="648" width="1184" height="106" rx="18" fill="#FFFCF5" stroke="#17223B" stroke-opacity="0.09"/>
+  <rect x="66" y="666" width="84" height="26" rx="13" fill="#DCEFE5"/>
+  <text class="sans" x="108" y="683.5" text-anchor="middle" fill="#1F5A44" font-size="12" font-weight="700">存储层</text>
+
+  <!-- MySQL -->
+  <g filter="url(#shSoft)">
+    <rect x="176" y="664" width="330" height="74" rx="14" fill="#FFFFFF" stroke="#2348D8" stroke-opacity="0.3"/>
+    <rect x="194" y="682" width="38" height="38" rx="10" fill="#E1E7FB"/>
+    <ellipse cx="213" cy="694" rx="10" ry="3.5" fill="none" stroke="#2348D8" stroke-width="1.8"/>
+    <path d="M 203 694 L 203 707 Q 213 712 223 707 L 223 694" fill="none" stroke="#2348D8" stroke-width="1.8"/>
+    <path d="M 203 700.5 Q 213 705.5 223 700.5" fill="none" stroke="#2348D8" stroke-width="1.6"/>
+    <text class="sans" x="246" y="695" fill="#17223B" font-size="14.5" font-weight="700">MySQL 8.0（utf8mb4）</text>
+    <text class="sans" x="246" y="718" fill="#596276" font-size="12">23 张业务表 · Flyway V1–V3 迁移</text>
+  </g>
+
+  <!-- Redis -->
+  <g filter="url(#shSoft)">
+    <rect x="526" y="664" width="338" height="74" rx="14" fill="#FFFFFF" stroke="#C44D2D" stroke-opacity="0.3"/>
+    <rect x="544" y="682" width="38" height="38" rx="10" fill="#FFEEE7"/>
+    <polygon points="566,690 555,702 562,702 560,713 571,700 564,700" fill="#C44D2D"/>
+    <text class="sans" x="596" y="695" fill="#17223B" font-size="14.5" font-weight="700">Redis 7 + Redisson 3.37</text>
+    <text class="sans" x="596" y="718" fill="#596276" font-size="12">会话 / 在线态 / 缓存 / 锁 / 限流</text>
+  </g>
+
+  <!-- FileStorage -->
+  <g filter="url(#shSoft)">
+    <rect x="884" y="664" width="328" height="74" rx="14" fill="#FFFFFF" stroke="#2C755B" stroke-opacity="0.3"/>
+    <rect x="902" y="682" width="38" height="38" rx="10" fill="#DCEFE5"/>
+    <path d="M 911 694 L 918 694 L 921 697 L 931 697 L 931 710 L 911 710 Z" fill="none" stroke="#2C755B" stroke-width="1.8" stroke-linejoin="round"/>
+    <text class="sans" x="954" y="695" fill="#17223B" font-size="14.5" font-weight="700">FileStorageService</text>
+    <text class="sans" x="954" y="718" fill="#596276" font-size="12">本地存储抽象 · 可平滑切 OSS</text>
+  </g>
+</svg>

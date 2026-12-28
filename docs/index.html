@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniLink · 日光会客厅 60fps 交互演示</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #F4EEE2;
+      color: #17223B;
+      overflow: hidden;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .bar {
+      position: fixed;
+      left: 18px;
+      top: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+    .btn {
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 252, 245, 0.9);
+      border: 1px solid rgba(23, 34, 59, 0.14);
+      color: #17223B;
+      font-size: 13px;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(23, 34, 59, 0.08);
+    }
+    .btn:hover { background: #2348D8; color: #FFFFFF; border-color: #2348D8; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a class="btn" href="assets/unilink-ui-product-animation.html">全屏打开动画</a>
+    <a class="btn" href="assets/unilink-ui-product-animation.svg">亮色 SVG</a>
+    <a class="btn" href="assets/unilink-ui-product-animation-dark.svg">暗色 SVG</a>
+    <a class="btn" href="https://github.com/zhangzb040630/UniLink-Social-App">返回 GitHub</a>
+  </div>
+  <iframe src="assets/unilink-ui-product-animation.html" title="UniLink · 日光会客厅 60fps 产品演示"></iframe>
+</body>
+</html>

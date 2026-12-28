@@ -27,7 +27,8 @@
 </p>
 
 <p>
-  <a href="#-产品演示">产品演示</a> ·
+  <a href="#-特色功能">特色功能</a> ·
+  <a href="#-产品全景">产品全景</a> ·
   <a href="#-界面预览">界面预览</a> ·
   <a href="#-核心功能">核心功能</a> ·
   <a href="#-web-管理后台">管理后台</a> ·
@@ -39,8 +40,21 @@
 
 <br />
 
-<img src="docs/assets/unilink-ui-product-showcase.png" alt="UniLink · 日光会客厅 UI 产品全景图" width="100%" />
-<sub><strong>UI 产品全景图（1920×1080）</strong> · 基于真实 Flutter App 与 Web 管理后台运行截图排版合成</sub>
+<a href="https://zhangzb040630.github.io/UniLink-Social-App/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unilink-ui-product-animation-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/unilink-ui-product-animation.svg" />
+    <img src="docs/assets/unilink-ui-product-animation.svg" alt="UniLink · 日光会客厅 60fps 矢量产品演示动画" width="100%" />
+  </picture>
+</a>
+<br />
+<sub>
+  <strong>60fps 矢量动画（SVG · 自动适配亮/暗模式 · 支持 <code>prefers-reduced-motion</code>）</strong><br />
+  <a href="https://zhangzb040630.github.io/UniLink-Social-App/">在线交互版（GitHub Pages）</a> ·
+  <a href="docs/assets/unilink-ui-product-animation.html">本地 HTML 原画</a> ·
+  <a href="docs/assets/unilink-ui-product-animation.svg">亮色 SVG</a> ·
+  <a href="docs/assets/unilink-ui-product-animation-dark.svg">暗色 SVG</a>
+</sub>
 
 </div>
 
@@ -63,18 +77,85 @@
 
 ---
 
-## 🎬 产品演示
+## 🖼️ 产品全景
+
+> 自动适配 GitHub **亮色 / 暗色** 外观模式——切换主题即可在「日光会客厅」与「夜间会客厅」之间一键切换。
 
 <div align="center">
-  <a href="docs/assets/unilink-ui-product-animation.html">
-    <img src="docs/assets/unilink-ui-product-animation.svg" alt="UniLink · 日光会客厅 60fps 矢量产品演示动画" width="100%" />
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/unilink-ui-product-showcase-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/unilink-ui-product-showcase.png" />
+    <img src="docs/assets/unilink-ui-product-showcase.png" alt="UniLink · 日光会客厅 UI 产品全景图" width="100%" />
+  </picture>
   <br />
-  <sub>
-    <strong>60fps 矢量动画（SVG · 0.59 MB · 无缝循环）</strong> · 内嵌真实截图，支持任意分辨率高清播放<br />
-    点击图片或打开 <a href="docs/assets/unilink-ui-product-animation.html">交互版 HTML</a> 体验完整动画控制
-  </sub>
+  <sub><strong>UI 产品全景图（1920×1080 亮/暗双版）</strong> · 基于真实 Flutter App 与 Web 管理后台运行截图排版合成</sub>
 </div>
+
+---
+
+## 🌟 特色功能
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <img src="docs/assets/readme/screens/app_plaza_profiles.jpg" width="46%" alt="亮色广场" />
+        &nbsp;
+        <img src="docs/assets/readme/screens/dark_plaza_profiles.jpg" width="46%" alt="暗色广场" />
+      </div>
+      <h4>☀️ / 🌙 「日光会客厅」亮暗双主题</h4>
+      暖米白纸感 + 和纸胶带便签卡的白天模式，与柔和不刺眼的深海蓝夜色模式完整覆盖全部 36 屏，支持在「我的」页一键切换光线，并自动适配系统主题。
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <img src="docs/assets/readme/screens/app_recommend.jpg" width="46%" alt="亮色推荐" />
+        &nbsp;
+        <img src="docs/assets/readme/screens/dark_recommend.jpg" width="46%" alt="暗色推荐" />
+      </div>
+      <h4>🧭 可解释的同频推荐引擎</h4>
+      拒绝黑盒匹配：基于兴趣标签 Jaccard 相似度 + 同校 / 同城 / 同职业 / 相近维度评分，直接向用户展示“为什么推荐给你”的具体理由，自动过滤已好友与拉黑对象。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <img src="docs/assets/readme/screens/app_chat.jpg" width="46%" alt="实时私聊" />
+        &nbsp;
+        <img src="docs/assets/readme/screens/app_group_chat.jpg" width="46%" alt="队伍群聊" />
+      </div>
+      <h4>💬 陌生人破冰额度 &amp; 实时双端聊天</h4>
+      陌生人私聊每方最多 <strong>3 条、单条 ≤30 字、禁发图片</strong>，防骚扰更安心；成为好友或加入队伍后解锁无限畅聊与图片消息，WS 断线自动复用同一 <code>clientMsgId</code> 走 HTTP 幂等降级。
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <img src="docs/assets/readme/screens/app_team_detail.jpg" width="46%" alt="队伍详情" />
+        &nbsp;
+        <img src="docs/assets/readme/screens/app_teams.jpg" width="46%" alt="队伍列表" />
+      </div>
+      <h4>🏕️ 组队全生命周期 &amp; 并发防超员</h4>
+      支持自由加入、答题审核、密码入队三种模式；入队即自动同步群聊，队长可发布公告、审批申请与移出成员。底层采用 Redisson Watchdog 分布式锁 + 事务外加锁，杜绝超员竞态。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <img src="docs/assets/readme/screens/app_post_detail.jpg" width="46%" alt="动态详情" />
+        &nbsp;
+        <img src="docs/assets/readme/screens/app_profile.jpg" width="46%" alt="个人主页" />
+      </div>
+      <h4>📸 四档可见性动态 &amp; 纯 dart:ui 图片裁剪</h4>
+      支持公开 / 仅好友 / 指定好友 / 私密四档可见性与过期时间、最多 9 图与二级评论回复；内置纯 <code>dart:ui</code> 裁剪器（头像 1:1 / 封面 16:9 / 多比例配图），服务端四重魔数校验保障上传安全。
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <img src="docs/assets/readme/screens/admin_reports.jpg" width="94%" alt="管理后台举报管理" />
+      </div>
+      <br />
+      <h4>🛡️ 独立治理控制台 &amp; 封禁联动</h4>
+      与 App 主站隔离鉴权的 Flutter Web 管理后台（<code>ROLE_ADMIN</code>），实时处理举报闭环，支持封禁用户即时踢下线、下架违规动态、解散违规队伍与清理自定义标签。
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -236,47 +317,9 @@
 
 后端采用**强边界模块化单体架构**：12 个业务模块按领域拆包，模块内固定 `controller / service / dto / entity / mapper`，**跨模块仅允许调用目标模块的 `service` 接口**，兼顾早期开发效率与未来服务拆分弹性。
 
-```mermaid
-flowchart TB
-    subgraph Clients["客户端层"]
-        APP["Flutter App (Android / iOS / Web)<br/>36 屏 · Riverpod · Dio · WebSocket"]
-        ADM["Flutter Web 管理后台<br/>7 屏 · ROLE_ADMIN 隔离"]
-    end
-
-    subgraph Edge["接入与安全网关"]
-        REST["REST API (/api/**)<br/>JWT Auth + OnboardingGateFilter"]
-        WSG["Native WebSocket (/ws)<br/>四重握手校验 + PING/PONG"]
-        STATIC["静态资源 (/uploads/**)<br/>UUID 落盘 · 魔数校验"]
-    end
-
-    subgraph Core["Spring Boot 3.3.5 模块化单体 (Java 17)"]
-        direction LR
-        M1["auth · user · friend"]
-        M2["post · team · chat"]
-        M3["notification · recommend"]
-        M4["moderation · admin · file · ws"]
-        INFRA["横切基础设施: 统一响应/错误码 · Redis 限流 · 敏感词过滤 · Redisson 分布式锁 · 全链路 UTC"]
-    end
-
-    subgraph Data["存储与中间件"]
-        MYSQL[("MySQL 8.0<br/>23 张业务表 · Flyway 迁移")]
-        REDIS[("Redis 7 + Redisson 3.37<br/>会话 / 在线状态 / 缓存 / 锁 / 限流")]
-        FS[("FileStorageService<br/>本地存储（可平滑切 OSS）")]
-    end
-
-    APP --> REST
-    APP <--> WSG
-    APP --> STATIC
-    ADM --> REST
-
-    REST --> Core
-    WSG --> Core
-    STATIC --> FS
-
-    Core --> MYSQL
-    Core --> REDIS
-    Core --> FS
-```
+<div align="center">
+  <img src="docs/assets/diagrams/system-architecture.svg" alt="UniLink 分层系统架构图" width="100%" />
+</div>
 
 > 📐 原始可编辑矢量架构图、功能结构图、完整 ER 图与业务流程图见 `docs/diagrams/*.drawio`。
 
@@ -286,88 +329,21 @@ flowchart TB
 
 分布式锁在 **数据库事务之外** 获取，业务写入放在 `TransactionTemplate` 内，**确保事务完全提交后再释放锁**；锁异常直接拒绝请求，杜绝“放行即超员”。
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as 申请人
-    participant T as TeamService
-    participant R as Redis / Redisson
-    participant DB as MySQL 8 (Tx)
-    participant N as NotificationService / WS
-
-    U->>T: 申请加入 / 队长审批通过
-    T->>R: tryLock("lock:team:{teamId}")<br/>(Watchdog 30s 自动续期)
-    alt 获取锁失败或 Redis 异常
-        R-->>T: 拒绝放行
-        T-->>U: 返回冲突/错误（fail-closed）
-    else 获取锁成功
-        T->>DB: 开启 TransactionTemplate 事务
-        DB-->>T: 校验队伍状态 / 私密权限 / 人数上限
-        T->>DB: 写入 team_members & 同步群聊成员
-        T->>DB: COMMIT 提交事务
-        T->>R: unlock() 释放锁
-        T->>N: 发送 TEAM_APPROVED / 推送通知
-        T-->>U: 200 OK 加入成功
-    end
-```
+<div align="center">
+  <img src="docs/assets/diagrams/team-concurrency-seq.svg" alt="并发入队与分布式锁时序图" width="100%" />
+</div>
 
 #### 2. 实时消息与断线幂等降级
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Flutter App
-    participant W as /ws (AuthHandshakeInterceptor)
-    participant MS as MessageService
-    participant DB as MySQL 8
-    participant P as WsPusher
-
-    C->>W: 建立连接 /ws?token=JWT
-    W-->>C: 校验 JWT + Redis 会话 + ACTIVE + onboardingDone=1
-    alt WebSocket 在线
-        C->>W: CHAT_SEND { clientMsgId, conversationId, content }
-        W->>MS: 限流 / 陌生人额度 / 敏感词校验
-        MS->>DB: INSERT（依赖 UQ(sender_id, client_msg_id) 幂等）
-        MS-->>P: 广播 CHAT_MSG 给会话成员
-        P-->>C: 实时回推与 ACK
-    else WS 断连降级
-        C->>MS: HTTP POST /api/chat/conversations/{id}/messages (同 clientMsgId)
-        MS->>DB: 幂等落库（重发不产生重复消息）
-        MS-->>C: 返回消息实体并更新本地会话预览
-    end
-```
+<div align="center">
+  <img src="docs/assets/diagrams/realtime-chat-fallback-seq.svg" alt="实时消息与断线幂等降级时序图" width="100%" />
+</div>
 
 ### 核心数据模型（23 张表按域概览）
 
-```mermaid
-erDiagram
-    users ||--|| user_profiles : "1:1 资料与背景"
-    users ||--o{ user_tags : "拥有"
-    tags ||--o{ user_tags : "关联"
-    users ||--o{ friend_requests : "发起/接收"
-    users ||--o{ friendships : "好友关系"
-    users ||--o{ blocks : "双向拉黑"
-
-    users ||--o{ posts : "发布动态"
-    posts ||--o{ post_images : "最多9图"
-    posts ||--o{ post_visible_users : "指定可见"
-    posts ||--o{ post_comments : "一级/二级评论"
-    posts ||--o{ post_likes : "点赞"
-    posts ||--o{ post_favorites : "收藏"
-
-    users ||--o{ teams : "创建队长"
-    teams ||--o{ team_members : "成员"
-    teams ||--o{ team_join_requests : "入队审批"
-    teams ||--o{ team_likes : "点赞"
-    teams ||--o{ team_favorites : "收藏"
-
-    teams ||--o| conversations : "1:1 群聊"
-    conversations ||--o{ conversation_members : "已读/历史起点/额度"
-    conversations ||--o{ messages : "clientMsgId 幂等"
-
-    users ||--o{ notifications : "14类通知"
-    users ||--o{ reports : "举报记录"
-```
+<div align="center">
+  <img src="docs/assets/diagrams/er-domain-overview.svg" alt="核心数据模型 23 张表按业务域概览" width="100%" />
+</div>
 
 ---
 

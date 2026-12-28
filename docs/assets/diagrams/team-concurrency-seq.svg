@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 740" width="1280" height="740" role="img" aria-label="并发入队与分布式锁时序图">
+  <defs>
+    <linearGradient id="bgPaper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCF8EF"/>
+      <stop offset="100%" stop-color="#F2EADF"/>
+    </linearGradient>
+    <filter id="shCard" x="-8%" y="-8%" width="116%" height="126%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#30230F" flood-opacity="0.07"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#30230F" flood-opacity="0.04"/>
+    </filter>
+    <filter id="shSoft" x="-10%" y="-10%" width="120%" height="128%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#17223B" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2348D8"/>
+    </marker>
+    <marker id="arrNavy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#17223B"/>
+    </marker>
+    <marker id="arrSage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2C755B"/>
+    </marker>
+    <marker id="arrCoral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C44D2D"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#B33828"/>
+    </marker>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#B87A14"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#596276"/>
+    </marker>
+    <pattern id="gridDots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#17223B" fill-opacity="0.055"/>
+    </pattern>
+</defs>
+  <style>
+    .sans { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .serif { font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif; }
+    .mono { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; }
+</style>
+  
+  <rect width="1280" height="740" rx="22" fill="url(#bgPaper)"/>
+  <rect width="1280" height="740" rx="22" fill="url(#gridDots)"/>
+  <rect x="0" y="0" width="1280" height="740" rx="22" fill="none" stroke="#17223B" stroke-opacity="0.08" stroke-width="1"/>
+  <rect x="48" y="32" width="8" height="8" rx="4" fill="#FF6A3D"/>
+  <text class="sans" x="66" y="40.5" fill="#2C755B" font-size="12.5" font-weight="700" letter-spacing="1.2">SEQUENCE DIAGRAM · CONCURRENCY SAFETY</text>
+  <text class="serif" x="48" y="76" fill="#17223B" font-size="27" font-weight="900">关键链路 · 并发入队与分布式锁</text>
+  <text class="sans" x="48" y="101" fill="#596276" font-size="13.5" font-weight="500">严格遵守「事务外加锁 → 事务内校验写入 → COMMIT 提交后再解锁」，锁异常 fail-closed 杜绝超员</text>
+  <line x1="48" y1="118" x2="1232" y2="118" stroke="#17223B" stroke-opacity="0.09" stroke-width="1"/>
+
+
+  <!-- Actors -->
+  <g filter="url(#shSoft)">
+    <rect x="72" y="138" width="152" height="44" rx="12" fill="#E1E7FB" stroke="#2348D8" stroke-opacity="0.4"/>
+    <text class="sans" x="148" y="165" text-anchor="middle" fill="#1C3CC0" font-size="13.5" font-weight="700">申请人 / 队长</text>
+
+    <rect x="328" y="138" width="152" height="44" rx="12" fill="#17223B"/>
+    <text class="sans" x="404" y="165" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">TeamService</text>
+
+    <rect x="584" y="138" width="168" height="44" rx="12" fill="#FFEEE7" stroke="#C44D2D" stroke-opacity="0.45"/>
+    <text class="sans" x="668" y="165" text-anchor="middle" fill="#943519" font-size="13.5" font-weight="700">Redis / Redisson</text>
+
+    <rect x="840" y="138" width="152" height="44" rx="12" fill="#DCEFE5" stroke="#2C755B" stroke-opacity="0.45"/>
+    <text class="sans" x="916" y="165" text-anchor="middle" fill="#1F5A44" font-size="13.5" font-weight="700">MySQL 8 (Tx)</text>
+
+    <rect x="1062" y="138" width="164" height="44" rx="12" fill="#FFF0BD" stroke="#B87A14" stroke-opacity="0.5"/>
+    <text class="sans" x="1144" y="165" text-anchor="middle" fill="#17223B" font-size="13.5" font-weight="700">Notification / WS</text>
+  </g>
+
+  <!-- Lifelines -->
+  <line x1="148" y1="182" x2="148" y2="682" stroke="#2348D8" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="404" y1="182" x2="404" y2="682" stroke="#17223B" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="668" y1="182" x2="668" y2="682" stroke="#C44D2D" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="916" y1="182" x2="916" y2="682" stroke="#2C755B" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="1144" y1="182" x2="1144" y2="682" stroke="#B87A14" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <!-- ALT Frame A: Fail-closed -->
+  <rect x="64" y="294" width="1152" height="104" rx="14" fill="#FBE3DC" fill-opacity="0.45" stroke="#B33828" stroke-opacity="0.42" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="78" y="302" width="196" height="22" rx="11" fill="#B33828"/>
+  <text class="sans" x="176" y="317" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">异常分支 · fail-closed 拒绝</text>
+
+  <!-- ALT Frame B: Happy Path Lock Boundary -->
+  <rect x="64" y="410" width="1152" height="260" rx="14" fill="#E8F5EE" fill-opacity="0.48" stroke="#2C755B" stroke-opacity="0.48" stroke-width="1.4"/>
+  <rect x="78" y="418" width="206" height="22" rx="11" fill="#2C755B"/>
+  <text class="sans" x="181" y="433" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">成功分支 · 分布式锁保护区</text>
+
+  <!-- TransactionTemplate inner boundary -->
+  <rect x="372" y="448" width="576" height="134" rx="12" fill="#FFFFFF" fill-opacity="0.88" stroke="#2C755B" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <text class="mono" x="386" y="466" fill="#1F5A44" font-size="11" font-weight="700">TransactionTemplate 事务边界（锁内提交）</text>
+
+  <!-- UML Activation bars (crisp 10px wide) -->
+  <rect x="399" y="220" width="10" height="436" rx="3" fill="#17223B" fill-opacity="0.16" stroke="#17223B" stroke-opacity="0.45"/>
+  <rect x="663" y="262" width="10" height="330" rx="3" fill="#C44D2D" fill-opacity="0.16" stroke="#C44D2D" stroke-opacity="0.45"/>
+  <rect x="911" y="476" width="10" height="92" rx="3" fill="#2C755B" fill-opacity="0.2" stroke="#2C755B" stroke-opacity="0.55"/>
+  <rect x="1139" y="616" width="10" height="26" rx="3" fill="#B87A14" fill-opacity="0.24" stroke="#B87A14" stroke-opacity="0.55"/>
+
+  <!-- Sequence Messages (ALL strictly horizontal, matching arrowheads, opaque pills) -->
+  <line x1="153.0" y1="226.0" x2="397.0" y2="226.0" stroke="#2348D8" stroke-width="1.9"  marker-end="url(#arrBlue)"/><rect x="195.0" y="199.5" width="162.0" height="21.0" rx="10.5" fill="#FCF8EF" stroke="#2348D8" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="276.0" y="214.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">申请入队 / 队长审批通过</text><circle cx="181.0" cy="210.0" r="9.5" fill="#2348D8"/><text class="sans" x="181.0" y="214.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">1</text>
+  <line x1="409.0" y1="272.0" x2="661.0" y2="272.0" stroke="#C44D2D" stroke-width="1.9"  marker-end="url(#arrCoral)"/><rect x="437.0" y="245.5" width="198.0" height="21.0" rx="10.5" fill="#FCF8EF" stroke="#C44D2D" stroke-opacity="0.32" stroke-width="1"/><text class="mono" x="536.0" y="260.0" text-anchor="middle" fill="#C44D2D" font-size="11.3" font-weight="700">tryLock("lock:team:{teamId}")</text><circle cx="423.0" cy="256.0" r="9.5" fill="#C44D2D"/><text class="sans" x="423.0" y="260.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">2</text><text class="sans" x="536.0" y="287.0" text-anchor="middle" fill="#596276" font-size="10.5">Watchdog 30s 自动续期</text>
+
+  <!-- Fail-closed arrows -->
+  <line x1="663.0" y1="346.0" x2="411.0" y2="346.0" stroke="#B33828" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrRed)"/><rect x="429.0" y="319.5" width="214.0" height="21.0" rx="10.5" fill="#FFF7F5" stroke="#B33828" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="536.0" y="334.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">获取锁失败 / Redis 异常 → 拒绝放行</text>
+  <line x1="399.0" y1="382.0" x2="155.0" y2="382.0" stroke="#B33828" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrRed)"/><rect x="174.0" y="355.5" width="204.0" height="21.0" rx="10.5" fill="#FFF7F5" stroke="#B33828" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="276.0" y="370.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">返回冲突 / 繁忙提示（绝不超员）</text>
+
+  <!-- Happy path inside TransactionTemplate -->
+  <line x1="409.0" y1="494.0" x2="909.0" y2="494.0" stroke="#2C755B" stroke-width="1.9"  marker-end="url(#arrSage)"/><rect x="548.0" y="467.5" width="224.0" height="21.0" rx="10.5" fill="#FFFFFF" stroke="#2C755B" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="660.0" y="482.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">校验队伍状态 / 私密权限 / 人数上限</text><circle cx="534.0" cy="478.0" r="9.5" fill="#2C755B"/><text class="sans" x="534.0" y="482.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">3</text>
+  <line x1="409.0" y1="530.0" x2="909.0" y2="530.0" stroke="#2C755B" stroke-width="1.9"  marker-end="url(#arrSage)"/><rect x="549.0" y="503.5" width="222.0" height="21.0" rx="10.5" fill="#FFFFFF" stroke="#2C755B" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="660.0" y="518.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">写入 team_members &amp; 同步群聊成员</text><circle cx="535.0" cy="514.0" r="9.5" fill="#2C755B"/><text class="sans" x="535.0" y="518.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">4</text>
+  <line x1="911.0" y1="566.0" x2="411.0" y2="566.0" stroke="#2C755B" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrSage)"/><rect x="582.0" y="539.5" width="156.0" height="21.0" rx="10.5" fill="#FFFFFF" stroke="#2C755B" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="660.0" y="554.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">COMMIT 提交事务完成</text><circle cx="568.0" cy="550.0" r="9.5" fill="#2C755B"/><text class="sans" x="568.0" y="554.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">5</text>
+
+  <!-- Unlock AFTER commit -->
+  <line x1="409.0" y1="600.0" x2="661.0" y2="600.0" stroke="#C44D2D" stroke-width="1.9"  marker-end="url(#arrCoral)"/><rect x="449.0" y="573.5" width="174.0" height="21.0" rx="10.5" fill="#F2FAF5" stroke="#C44D2D" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="536.0" y="588.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">unlock() 提交后才释放锁</text><circle cx="435.0" cy="584.0" r="9.5" fill="#C44D2D"/><text class="sans" x="435.0" y="588.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">6</text>
+
+  <!-- Notify & Response -->
+  <line x1="409.0" y1="630.0" x2="1137.0" y2="630.0" stroke="#B87A14" stroke-width="1.9"  marker-end="url(#arrGold)"/><rect x="670.0" y="603.5" width="208.0" height="21.0" rx="10.5" fill="#F2FAF5" stroke="#B87A14" stroke-opacity="0.32" stroke-width="1"/><text class="sans" x="774.0" y="618.0" text-anchor="middle" fill="#17223B" font-size="11.3" font-weight="700">落库并推送 TEAM_APPROVED 通知</text><circle cx="656.0" cy="614.0" r="9.5" fill="#B87A14"/><text class="sans" x="656.0" y="618.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">7</text>
+  <line x1="399.0" y1="656.0" x2="155.0" y2="656.0" stroke="#2348D8" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrBlue)"/><rect x="215.0" y="629.5" width="122.0" height="21.0" rx="10.5" fill="#F2FAF5" stroke="#2348D8" stroke-opacity="0.32" stroke-width="1"/><text class="mono" x="276.0" y="644.0" text-anchor="middle" fill="#2348D8" font-size="11.3" font-weight="700">200 OK 加入成功</text><circle cx="201.0" cy="640.0" r="9.5" fill="#2348D8"/><text class="sans" x="201.0" y="644.0" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">8</text>
+
+  <!-- Footer takeaway -->
+  <text class="sans" x="640" y="712" text-anchor="middle" fill="#596276" font-size="12">关键保证：若在事务内加锁，COMMIT 前锁已释放会导致并发线程读到旧人数；事务外加锁彻底消除该竞态。</text>
+</svg>

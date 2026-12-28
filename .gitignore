@@ -7,9 +7,11 @@ Thumbs.db
 *.iml
 .idea/
 
-# Draw.io backup files
+# Draw.io backup & temp files
 .$*.drawio.bkp
 *.drawio.bkp
+.$*.drawio.dtmp
+*.dtmp
 
 # Android local SDK config
 **/android/local.properties

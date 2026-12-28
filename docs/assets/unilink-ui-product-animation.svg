@@ -363,6 +363,30 @@
       0%, 72%, 87%, 100% { fill: #17223B; }
       75%, 84% { fill: #F7F1E4; }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        animation-play-state: paused !important;
+      }
+      .scene { opacity: 1 !important; transform: scale(1) !important; }
+      .bgSun { opacity: 0.25 !important; transform: scale(1) !important; }
+      .inEyebrow, .inLogo, .inTitle, .inLine, .inSub, .inTag, .inChips {
+        opacity: 1 !important; transform: none !important;
+      }
+      .inNote { opacity: 1 !important; transform: rotate(-1.35deg) !important; }
+      .animAdmin { opacity: 0.97 !important; transform: rotate(2deg) !important; }
+      .animFpAdm { opacity: 1 !important; transform: rotate(1.5deg) !important; }
+      .animFpTop { opacity: 1 !important; transform: rotate(-3.5deg) !important; }
+      .pCenter { opacity: 1 !important; transform: rotate(-0.6deg) !important; }
+      .pLeft { opacity: 1 !important; transform: rotate(-6.8deg) !important; }
+      .pRight { opacity: 1 !important; transform: rotate(5.8deg) !important; }
+      .pFar { opacity: 1 !important; transform: rotate(10.2deg) !important; }
+      .glint { opacity: 0 !important; }
+      .capBg1 { fill: #17223B !important; }
+      .capTx1 { fill: #F7F1E4 !important; }
+    }
   ]]></style>
 
   <!-- Static warm daylight base -->
