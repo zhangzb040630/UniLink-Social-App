@@ -218,7 +218,7 @@ public class PostService {
             String cached = redis.opsForValue().get(cacheKey);
             if (cached != null) {
                 try {
-                    return objectMapper.readValue(cached, POST_CARD_PAGE_TYPE);
+                    return applyCachedStats(objectMapper.readValue(cached, POST_CARD_PAGE_TYPE));
                 } catch (Exception e) {
                     log.warn("读取动态流首页缓存失败，降级查库: {}", e.getMessage());
                 }
@@ -252,10 +252,14 @@ public class PostService {
             String actor = userService.getNickname(viewerId);
             notificationService.create(post.getAuthorId(), NotificationType.POST_LIKE, viewerId,
                     TargetType.POST, postId, actor + " 赞了你的动态");
-            feedCacheEvictor.evictAll();
         }
         Post latest = postMapper.selectById(postId);
-        return new LikeStatusResponse(true, safeInt(latest == null ? 0 : latest.getLikeCount()));
+        int latestCount = safeInt(latest == null ? 0 : latest.getLikeCount());
+        if (inserted == 1) {
+            feedCacheEvictor.updatePostLikeCount(postId, latestCount);
+            feedCacheEvictor.evict(viewerId);
+        }
+        return new LikeStatusResponse(true, latestCount);
     }
 
     @Transactional
@@ -264,10 +268,14 @@ public class PostService {
         int deleted = postLikeMapper.deleteByPostAndUser(postId, viewerId);
         if (deleted == 1) {
             postMapper.decrementLikeCount(postId);
-            feedCacheEvictor.evictAll();
         }
         Post latest = postMapper.selectById(postId);
-        return new LikeStatusResponse(false, safeInt(latest == null ? 0 : latest.getLikeCount()));
+        int latestCount = safeInt(latest == null ? 0 : latest.getLikeCount());
+        if (deleted == 1) {
+            feedCacheEvictor.updatePostLikeCount(postId, latestCount);
+            feedCacheEvictor.evict(viewerId);
+        }
+        return new LikeStatusResponse(false, latestCount);
     }
 
     @Transactional
@@ -279,10 +287,14 @@ public class PostService {
             String actor = userService.getNickname(viewerId);
             notificationService.create(post.getAuthorId(), NotificationType.POST_FAVORITE, viewerId,
                     TargetType.POST, postId, actor + " 收藏了你的动态");
-            feedCacheEvictor.evictAll();
         }
         Post latest = postMapper.selectById(postId);
-        return new FavoriteStatusResponse(true, safeInt(latest == null ? 0 : latest.getFavoriteCount()));
+        int latestCount = safeInt(latest == null ? 0 : latest.getFavoriteCount());
+        if (inserted == 1) {
+            feedCacheEvictor.updatePostFavoriteCount(postId, latestCount);
+            feedCacheEvictor.evict(viewerId);
+        }
+        return new FavoriteStatusResponse(true, latestCount);
     }
 
     @Transactional
@@ -291,10 +303,53 @@ public class PostService {
         int deleted = postFavoriteMapper.deleteByPostAndUser(postId, viewerId);
         if (deleted == 1) {
             postMapper.decrementFavoriteCount(postId);
-            feedCacheEvictor.evictAll();
         }
         Post latest = postMapper.selectById(postId);
-        return new FavoriteStatusResponse(false, safeInt(latest == null ? 0 : latest.getFavoriteCount()));
+        int latestCount = safeInt(latest == null ? 0 : latest.getFavoriteCount());
+        if (deleted == 1) {
+            feedCacheEvictor.updatePostFavoriteCount(postId, latestCount);
+            feedCacheEvictor.evict(viewerId);
+        }
+        return new FavoriteStatusResponse(false, latestCount);
+    }
+
+    private PageResult<PostCard> applyCachedStats(PageResult<PostCard> pageResult) {
+        List<PostCard> items = pageResult.list();
+        if (items == null || items.isEmpty()) {
+            return pageResult;
+        }
+        List<Long> postIds = items.stream().map(PostCard::id).toList();
+        Map<Long, FeedCacheEvictor.PostStatsOverlay> statsMap = feedCacheEvictor.loadPostStats(postIds);
+        if (statsMap.isEmpty()) {
+            return pageResult;
+        }
+        List<PostCard> updated = new ArrayList<>(items.size());
+        for (PostCard card : items) {
+            FeedCacheEvictor.PostStatsOverlay overlay = statsMap.get(card.id());
+            if (overlay == null) {
+                updated.add(card);
+            } else {
+                updated.add(new PostCard(
+                        card.id(),
+                        card.author(),
+                        card.content(),
+                        card.images(),
+                        card.visibility(),
+                        card.expiresAt(),
+                        card.createdAt(),
+                        overlay.likeCount() != null ? overlay.likeCount() : card.likeCount(),
+                        overlay.favoriteCount() != null ? overlay.favoriteCount() : card.favoriteCount(),
+                        overlay.commentCount() != null ? overlay.commentCount() : card.commentCount(),
+                        card.liked(),
+                        card.favorited(),
+                        card.isAuthor(),
+                        card.expired(),
+                        card.likedAt(),
+                        card.favoritedAt()
+                ));
+            }
+        }
+        return new PageResult<>(updated, pageResult.total(), pageResult.page(), pageResult.pageSize());
     }
 
     public PageResult<PostCard> listMyPosts(Long userId, Integer page, Integer pageSize) {

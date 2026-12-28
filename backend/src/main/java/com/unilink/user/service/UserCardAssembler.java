@@ -11,9 +11,11 @@ import com.unilink.user.mapper.TagMapper;
 import com.unilink.user.mapper.UserMapper;
 import com.unilink.user.mapper.UserProfileMapper;
 import com.unilink.user.mapper.UserTagMapper;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneOffset;
@@ -81,12 +83,27 @@ public class UserCardAssembler {
         if (userIds == null || userIds.isEmpty()) {
             return result;
         }
+        List<Long> uniqueIds = new ArrayList<>();
         for (Long id : new LinkedHashSet<>(userIds)) {
-            if (id == null) {
-                continue;
+            if (id != null) {
+                uniqueIds.add(id);
             }
-            Boolean online = redis.hasKey(ONLINE_KEY_PREFIX + id);
-            result.put(id, Boolean.TRUE.equals(online));
+        }
+        if (uniqueIds.isEmpty()) {
+            return result;
+        }
+        // 使用 Pipeline 批量 EXISTS，将 N 次 Redis 往返合并为 1 次
+        List<Object> responses = redis.executePipelined((RedisCallback<Object>) connection -> {
+            for (Long id : uniqueIds) {
+                byte[] key = (ONLINE_KEY_PREFIX + id).getBytes(StandardCharsets.UTF_8);
+                connection.keyCommands().exists(key);
+            }
+            return null;
+        });
+        for (int i = 0; i < uniqueIds.size(); i++) {
+            Object raw = (responses != null && i < responses.size()) ? responses.get(i) : null;
+            boolean online = Boolean.TRUE.equals(raw) || (raw instanceof Number n && n.longValue() > 0);
+            result.put(uniqueIds.get(i), online);
         }
         return result;
     }

@@ -230,7 +230,7 @@ public class PostCommentService {
             notificationService.create(replyToUserId, NotificationType.POST_REPLY, viewerId,
                     TargetType.POST, postId, actorNickname + " 回复了你的评论");
         }
-        feedCacheEvictor.evictAll();
+        refreshCachedCommentCount(postId);
 
         UserCard author = userCardAssembler.assembleCard(viewerId);
         String replyToNickname = replyToUserId == null ? null : userService.getNickname(replyToUserId);
@@ -274,7 +274,7 @@ public class PostCommentService {
         }
         if (affected > 0) {
             postMapper.decrementCommentCount(postId, affected);
-            feedCacheEvictor.evictAll();
+            refreshCachedCommentCount(postId);
         }
     }
 
@@ -355,10 +355,18 @@ public class PostCommentService {
             }
             if (affected > 0) {
                 postMapper.decrementCommentCount(comment.getPostId(), affected);
-                feedCacheEvictor.evictAll();
+                refreshCachedCommentCount(comment.getPostId());
             }
         }
         return comment.getAuthorId();
+    }
+
+    private void refreshCachedCommentCount(Long postId) {
+        Post latest = postMapper.selectById(postId);
+        if (latest != null) {
+            int count = latest.getCommentCount() == null ? 0 : latest.getCommentCount();
+            feedCacheEvictor.updatePostCommentCount(postId, count);
+        }
     }
 
     private ReplyDto toReplyDto(PostComment r, Map<Long, UserCard> cardMap, Long viewerId, boolean isPostAuthor) {
