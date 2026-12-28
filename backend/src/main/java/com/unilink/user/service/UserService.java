@@ -144,7 +144,7 @@ public class UserService {
         userMapper.insert(user);
         UserProfile profile = new UserProfile();
         profile.setUserId(user.getId());
-        profile.setNickname(username);
+        profile.setNickname(DefaultNicknameGenerator.generate());
         profile.setGender("UNKNOWN");
         userProfileMapper.insert(profile);
         return user;
@@ -203,7 +203,7 @@ public class UserService {
             return;
         }
         if (userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, username)) > 0) {
-            log.warn("用户名 {} 已被普通用户占用，跳过管理员初始化", username);
+            log.warn("账号 {} 已被普通用户占用，跳过管理员初始化", username);
             return;
         }
         try {

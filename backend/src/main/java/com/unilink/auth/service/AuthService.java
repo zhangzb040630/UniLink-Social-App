@@ -67,7 +67,7 @@ public class AuthService {
             user = userService.createAccount(req.username(), passwordEncoder.encode(req.password()),
                     req.phone(), email);
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(ErrorCode.CONFLICT, "用户名、手机号或邮箱已被使用");
+            throw new BusinessException(ErrorCode.CONFLICT, "账号、手机号或邮箱已被使用");
         }
         SessionService.IssuedToken issued = sessionService.create(user.getId(), user.getRole());
         return new AuthResponse(issued.token(), userService.buildMe(user));

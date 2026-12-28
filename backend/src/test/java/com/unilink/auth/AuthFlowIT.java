@@ -27,13 +27,19 @@ class AuthFlowIT extends AbstractIntegrationTest {
         String username = uniqueUsername();
         String body = objectMapper.writeValueAsString(Map.of(
                 "username", username, "password", "Passw0rd1", "phone", uniquePhone()));
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+        MvcResult res = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.token").isNotEmpty())
                 .andExpect(jsonPath("$.data.user.username").value(username))
                 .andExpect(jsonPath("$.data.user.onboardingDone").value(false))
-                .andExpect(jsonPath("$.data.user.profile.nickname").value(username));
+                .andReturn();
+        String nickname = objectMapper.readTree(res.getResponse().getContentAsString())
+                .path("data").path("user").path("profile").path("nickname").asText();
+        org.junit.jupiter.api.Assertions.assertFalse(nickname.isBlank(), "默认昵称不能为空");
+        org.junit.jupiter.api.Assertions.assertNotEquals(username, nickname, "默认昵称不应等于登录账号");
+        org.junit.jupiter.api.Assertions.assertTrue(nickname.length() >= 2 && nickname.length() <= 20,
+                "默认昵称长度应在 2-20 之间，实际=" + nickname);
     }
 
     @Test
@@ -44,7 +50,33 @@ class AuthFlowIT extends AbstractIntegrationTest {
                 "username", username, "password", "Passw0rd1", "phone", uniquePhone()));
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value(10001));
+                .andExpect(jsonPath("$.code").value(10001))
+                .andExpect(jsonPath("$.message").value("账号已存在"));
+    }
+
+    @Test
+    void register_generates_random_nickname_and_updating_nickname_keeps_login_account() throws Exception {
+        String username = uniqueUsername();
+        String phone = uniquePhone();
+        String token = registerAndGetToken(username, "Passw0rd1", phone);
+        completeOnboarding(token);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/users/me/profile")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "nickname", "自定义新昵称",
+                                "gender", "UNKNOWN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.username").value(username))
+                .andExpect(jsonPath("$.data.profile.nickname").value("自定义新昵称"));
+
+        // 原账号 + 密码仍可正常登录，并返回新昵称与原账号
+        String loginBody = objectMapper.writeValueAsString(Map.of("username", username, "password", "Passw0rd1"));
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(loginBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.user.username").value(username))
+                .andExpect(jsonPath("$.data.user.profile.nickname").value("自定义新昵称"));
     }
 
     @Test

@@ -21,7 +21,7 @@ class GlobalExceptionHandlerTest {
         assertThat(res.getStatusCode().value()).isEqualTo(409);
         assertThat(res.getBody()).isNotNull();
         assertThat(res.getBody().code()).isEqualTo(10001);
-        assertThat(res.getBody().message()).isEqualTo("用户名已被占用");
+        assertThat(res.getBody().message()).isEqualTo("账号已存在");
     }
 
     @Test
