@@ -26,6 +26,7 @@ class _TagUsersScreenState extends ConsumerState<TagUsersScreen> {
   bool _loading = true;
   bool _loadingMore = false;
   String? _error;
+  final Set<int> _friendIds = {};
   final Set<int> _sentIds = {};
 
   @override
@@ -37,11 +38,34 @@ class _TagUsersScreenState extends ConsumerState<TagUsersScreen> {
       if (args is TagUsersArgs) {
         _args = args;
         _load(reset: true);
+        _loadFriendStates();
       } else {
         _loading = false;
         _error = '未指定要查看的标签。';
       }
     }
+  }
+
+  Future<void> _loadFriendStates() async {
+    try {
+      final states = await loadFriendRelationSets(ref.read(friendRepositoryProvider));
+      if (!mounted) return;
+      setState(() {
+        _friendIds
+          ..clear()
+          ..addAll(states.friendIds);
+        _sentIds
+          ..clear()
+          ..addAll(states.sentIds);
+      });
+    } catch (_) {
+      // 好友关系加载失败不影响标签用户列表显示。
+    }
+  }
+
+  Future<void> _openProfile(int userId) async {
+    await Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(userId));
+    if (mounted) _loadFriendStates();
   }
 
   Future<void> _load({required bool reset}) async {
@@ -114,7 +138,14 @@ class _TagUsersScreenState extends ConsumerState<TagUsersScreen> {
           }
           return true;
         } on ApiException catch (e) {
-          if (mounted) showUniToast(context, e.message);
+          if (mounted) {
+            if (e.code == 20001) {
+              setState(() => _friendIds.add(p.id));
+            } else if (e.code == 20002) {
+              setState(() => _sentIds.add(p.id));
+            }
+            showUniToast(context, e.message);
+          }
           return false;
         } catch (_) {
           if (mounted) showUniToast(context, '发送失败，请稍后重试。');
@@ -133,7 +164,7 @@ class _TagUsersScreenState extends ConsumerState<TagUsersScreen> {
       child: RefreshIndicator(
         color: c.primary,
         backgroundColor: c.surface,
-        onRefresh: () => _load(reset: true),
+        onRefresh: () => Future.wait([_load(reset: true), _loadFriendStates()]),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
@@ -225,6 +256,7 @@ class _TagUsersScreenState extends ConsumerState<TagUsersScreen> {
 
   Widget _card(BuildContext context, UserCardModel p, String tagName) {
     final c = context.c;
+    final isFriend = _friendIds.contains(p.id);
     final sent = _sentIds.contains(p.id);
     final facts = [p.metaSummary, p.roleSummary].where((e) => e.isNotEmpty).join(' · ');
     final statusText = (p.currentStatus?.trim().isNotEmpty == true)
@@ -241,14 +273,14 @@ class _TagUsersScreenState extends ConsumerState<TagUsersScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
-                onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
+                onTap: () => _openProfile(p.id),
                 child: Avatar(avatarInitial(p.nickname), tone: avatarToneForId(p.id), size: 56, imageUrl: p.avatarUrl),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(p.id)),
+                  onTap: () => _openProfile(p.id),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -263,13 +295,18 @@ class _TagUsersScreenState extends ConsumerState<TagUsersScreen> {
               ),
               Transform.translate(
                 offset: const Offset(4, -3),
-                child: IconCircleButton(
-                  sent ? 'check-outline' : 'user-plus-outline',
-                  background: sent ? c.sageSoft : c.primarySoft,
-                  borderColor: Colors.transparent,
-                  color: sent ? c.sageInk : c.primarySoftInk,
-                  onTap: sent ? null : () => _sendFriend(p, tagName),
-                ),
+                child: (isFriend || sent)
+                    ? FriendStatusIconButton(
+                        status: isFriend ? FriendActionStatus.friend : FriendActionStatus.pending,
+                        size: 44,
+                      )
+                    : IconCircleButton(
+                        'user-plus-outline',
+                        background: c.primarySoft,
+                        borderColor: Colors.transparent,
+                        color: c.primarySoftInk,
+                        onTap: () => _sendFriend(p, tagName),
+                      ),
               ),
             ],
           ),

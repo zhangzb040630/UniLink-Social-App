@@ -21,12 +21,36 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
   RecommendResponseModel? _response;
   bool _loading = true;
   String? _error;
+  final Set<int> _friendIds = {};
   final Set<int> _sentIds = {};
 
   @override
   void initState() {
     super.initState();
     _load(refresh: false);
+    _loadFriendStates();
+  }
+
+  Future<void> _loadFriendStates() async {
+    try {
+      final states = await loadFriendRelationSets(ref.read(friendRepositoryProvider));
+      if (!mounted) return;
+      setState(() {
+        _friendIds
+          ..clear()
+          ..addAll(states.friendIds);
+        _sentIds
+          ..clear()
+          ..addAll(states.sentIds);
+      });
+    } catch (_) {
+      // 好友关系加载失败不影响推荐主列表显示。
+    }
+  }
+
+  Future<void> _openProfile(int userId) async {
+    await Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(userId));
+    if (mounted) _loadFriendStates();
   }
 
   Future<void> _load({required bool refresh}) async {
@@ -84,7 +108,14 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
           }
           return true;
         } on ApiException catch (e) {
-          if (mounted) showUniToast(context, e.message);
+          if (mounted) {
+            if (e.code == 20001) {
+              setState(() => _friendIds.add(user.id));
+            } else if (e.code == 20002) {
+              setState(() => _sentIds.add(user.id));
+            }
+            showUniToast(context, e.message);
+          }
           return false;
         } catch (_) {
           if (mounted) showUniToast(context, '发送失败，请稍后重试。');
@@ -107,7 +138,7 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
       child: RefreshIndicator(
         color: c.primary,
         backgroundColor: c.surface,
-        onRefresh: () => _load(refresh: true),
+        onRefresh: () => Future.wait([_load(refresh: true), _loadFriendStates()]),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -279,6 +310,7 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
   Widget _card(BuildContext context, RecommendItemModel item, int index) {
     final c = context.c;
     final u = item.user;
+    final isFriend = _friendIds.contains(u.id);
     final sent = _sentIds.contains(u.id);
     final meta = [u.metaSummary, u.roleSummary].where((e) => e.isNotEmpty).join(' · ');
     final interests = u.tags.take(4).map((t) => t.name).join(' · ');
@@ -295,7 +327,7 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
         children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(u.id)),
+            onTap: () => _openProfile(u.id),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -353,47 +385,78 @@ class _RecommendScreenState extends ConsumerState<RecommendScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                flex: 72,
-                child: SizedBox(
-                  height: 46,
-                  child: UniButton(
-                    '先私聊',
-                    kind: UniButtonKind.ghost,
-                    small: true,
-                    block: true,
-                    onTap: () => Navigator.of(context).pushNamed(
-                      '/chat',
-                      arguments: ChatArgs(
-                        peerUserId: u.id,
-                        peerName: u.nickname,
-                        peerAvatarUrl: u.avatarUrl,
-                        isFriend: false,
+          if (isFriend || sent)
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: UniButton(
+                      isFriend ? '私聊' : '先私聊',
+                      icon: 'message-outline',
+                      kind: isFriend ? UniButtonKind.soft : UniButtonKind.ghost,
+                      small: true,
+                      block: true,
+                      onTap: () => Navigator.of(context).pushNamed(
+                        '/chat',
+                        arguments: ChatArgs(
+                          peerUserId: u.id,
+                          peerName: u.nickname,
+                          peerAvatarUrl: u.avatarUrl,
+                          isFriend: isFriend,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 100,
-                child: SizedBox(
-                  height: 46,
-                  child: UniButton(
-                    sent ? '已发送申请' : '加个好友',
-                    icon: sent ? 'check-outline' : 'user-plus-outline',
-                    kind: sent ? UniButtonKind.soft : UniButtonKind.primary,
-                    small: true,
-                    block: true,
-                    disabled: sent,
-                    onTap: sent ? null : () => _sendFriend(u),
+                const SizedBox(width: 10),
+                FriendStatusIconButton(
+                  status: isFriend ? FriendActionStatus.friend : FriendActionStatus.pending,
+                  size: 46,
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  flex: 72,
+                  child: SizedBox(
+                    height: 46,
+                    child: UniButton(
+                      '先私聊',
+                      kind: UniButtonKind.ghost,
+                      small: true,
+                      block: true,
+                      onTap: () => Navigator.of(context).pushNamed(
+                        '/chat',
+                        arguments: ChatArgs(
+                          peerUserId: u.id,
+                          peerName: u.nickname,
+                          peerAvatarUrl: u.avatarUrl,
+                          isFriend: false,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 100,
+                  child: SizedBox(
+                    height: 46,
+                    child: UniButton(
+                      '加个好友',
+                      icon: 'user-plus-outline',
+                      kind: UniButtonKind.primary,
+                      small: true,
+                      block: true,
+                      onTap: () => _sendFriend(u),
+                    ),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );

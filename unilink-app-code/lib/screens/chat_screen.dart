@@ -694,14 +694,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  UniButton(
-                    _requested ? '已申请' : '加为好友',
-                    kind: _requested ? UniButtonKind.soft : UniButtonKind.sun,
-                    small: true,
-                    disabled: _requested,
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                    onTap: _requested ? null : _openFriendSheet,
-                  ),
+                  if (_requested)
+                    FriendStatusIconButton(
+                      status: FriendActionStatus.pending,
+                      size: 38,
+                      background: c.surface,
+                      borderColor: c.sunLine,
+                    )
+                  else
+                    UniButton(
+                      '加为好友',
+                      kind: UniButtonKind.sun,
+                      small: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                      onTap: _openFriendSheet,
+                    ),
                 ],
               ),
             ),

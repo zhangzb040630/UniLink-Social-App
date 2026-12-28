@@ -11,6 +11,7 @@ import 'package:design_app/features/user/models/user_models.dart';
 import 'package:design_app/features/user/providers/user_providers.dart';
 import 'package:design_app/screens/profile_screen.dart';
 import 'package:design_app/theme.dart';
+import 'package:design_app/widgets/common.dart';
 import 'package:design_app/widgets/image_cropper_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -271,7 +272,13 @@ void main() {
 
     await pumpProfile('FRIEND');
     expect(find.text('更换背景'), findsNothing);
-    expect(find.text('已是好友'), findsOneWidget);
+    expect(find.text('已是好友'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is FriendStatusIconButton && w.status == FriendActionStatus.friend,
+      ),
+      findsOneWidget,
+    );
 
     await pumpProfile('NONE');
     expect(find.text('更换背景'), findsNothing);

@@ -17,6 +17,9 @@ import 'package:design_app/screens/login_screen.dart';
 import 'package:design_app/screens/messages_screen.dart';
 import 'package:design_app/screens/plaza_screen.dart';
 import 'package:design_app/screens/profile_screen.dart';
+import 'package:design_app/screens/recommend_screen.dart';
+import 'package:design_app/screens/search_screen.dart';
+import 'package:design_app/screens/tag_users_screen.dart';
 import 'package:design_app/theme.dart';
 import 'package:design_app/widgets/common.dart';
 import 'package:flutter/material.dart';
@@ -53,10 +56,14 @@ class _StubAuthRepo implements AuthRepository {
 class _FakeUserRepo implements UserRepository {
   final String relation;
   final List<UserCardModel> plazaPeople;
+  final List<SearchUserItemModel> searchUserItems;
+  final List<RecommendItemModel> recommendItems;
 
   _FakeUserRepo({
     this.relation = 'NONE',
     this.plazaPeople = const [],
+    this.searchUserItems = const [],
+    this.recommendItems = const [],
   });
 
   @override
@@ -89,6 +96,42 @@ class _FakeUserRepo implements UserRepository {
     return PageResult<UserCardModel>(
       list: plazaPeople,
       total: plazaPeople.length,
+      page: page,
+      pageSize: pageSize,
+    );
+  }
+
+  @override
+  Future<PageResult<UserCardModel>> listUsersByTag(
+    int tagId, {
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    return PageResult<UserCardModel>(
+      list: plazaPeople,
+      total: plazaPeople.length,
+      page: page,
+      pageSize: pageSize,
+    );
+  }
+
+  @override
+  Future<RecommendResponseModel> getRecommendations({bool refresh = false}) async {
+    return RecommendResponseModel(
+      list: recommendItems,
+      needMoreTags: false,
+    );
+  }
+
+  @override
+  Future<PageResult<SearchUserItemModel>> searchUsers(
+    String keyword, {
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    return PageResult<SearchUserItemModel>(
+      list: searchUserItems,
+      total: searchUserItems.length,
       page: page,
       pageSize: pageSize,
     );
@@ -169,10 +212,10 @@ void main() {
     expect(find.byIcon(Icons.person_remove_outlined), findsOneWidget);
   });
 
-  testWidgets('2. PlazaScreen cards show 已添加 / 已申请 / add-friend dynamically by relation',
+  testWidgets('2. PlazaScreen cards show green-check / pending-clock / add-friend icons by relation',
       (tester) async {
     const friendCard = UserCardModel(id: 11, nickname: '好友甲', city: '杭州');
-    const pendingCard = UserCardModel(id: 12, nickname: '已申请乙', city: '杭州');
+    const pendingCard = UserCardModel(id: 12, nickname: '待通过乙', city: '杭州');
     const strangerCard = UserCardModel(id: 13, nickname: '陌生人丙', city: '杭州');
 
     await tester.pumpWidget(
@@ -212,8 +255,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('已添加'), findsOneWidget);
-    expect(find.text('已申请'), findsOneWidget);
+    expect(find.text('已添加'), findsNothing);
+    expect(find.text('已申请'), findsNothing);
+    expect(find.text('已是好友'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is FriendStatusIconButton && w.status == FriendActionStatus.friend,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is FriendStatusIconButton && w.status == FriendActionStatus.pending,
+      ),
+      findsOneWidget,
+    );
     expect(
       find.byWidgetPredicate((w) => w is IconCircleButton && w.icon == 'user-plus-outline'),
       findsOneWidget,
@@ -368,5 +424,170 @@ void main() {
     expect(find.text('约一件想做的事'), findsNothing);
     expect(find.text('发帖子'), findsOneWidget);
     expect(find.text('创建队伍'), findsOneWidget);
+  });
+
+  testWidgets('7. TagUsers, Recommend, Search, and Profile use icon-only friend status buttons',
+      (tester) async {
+    const friendCard = UserCardModel(id: 31, nickname: '好友A', city: '杭州');
+    const pendingCard = UserCardModel(id: 32, nickname: '待通过B', city: '杭州');
+    const strangerCard = UserCardModel(id: 33, nickname: '陌生人C', city: '杭州');
+    final fakeFriends = _FakeFriendRepo(
+      friends: const [friendCard],
+      sentRequests: const [
+        FriendRequestModel(
+          id: 9,
+          user: pendingCard,
+          fromUserId: 100,
+          toUserId: 32,
+          status: 'PENDING',
+        ),
+      ],
+    );
+
+    // TagUsersScreen
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+          userRepositoryProvider.overrideWithValue(
+            _FakeUserRepo(plazaPeople: const [friendCard, pendingCard, strangerCard]),
+          ),
+          friendRepositoryProvider.overrideWithValue(fakeFriends),
+        ],
+        child: MaterialApp(
+          theme: buildUniTheme(Brightness.light),
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            settings: const RouteSettings(
+              name: '/tag-users',
+              arguments: TagUsersArgs(tagId: 1, tagName: '摄影'),
+            ),
+            builder: (_) => const TagUsersScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byWidgetPredicate((w) => w is FriendStatusIconButton && w.status == FriendActionStatus.friend), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FriendStatusIconButton && w.status == FriendActionStatus.pending), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is IconCircleButton && w.icon == 'user-plus-outline'), findsOneWidget);
+
+    // RecommendScreen
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+          authRepositoryProvider.overrideWithValue(_StubAuthRepo()),
+          sessionProvider.overrideWith(() => _SeededSession(_meUser)),
+          inboxProvider.overrideWith(_EmptyInbox.new),
+          userRepositoryProvider.overrideWithValue(
+            _FakeUserRepo(
+              recommendItems: const [
+                RecommendItemModel(user: friendCard, score: 90, reasons: ['同城']),
+                RecommendItemModel(user: pendingCard, score: 80, reasons: ['同频']),
+                RecommendItemModel(user: strangerCard, score: 70, reasons: ['兴趣相近']),
+              ],
+            ),
+          ),
+          friendRepositoryProvider.overrideWithValue(fakeFriends),
+        ],
+        child: MaterialApp(
+          theme: buildUniTheme(Brightness.light),
+          home: const SizedBox(width: 390, height: 1200, child: RecommendScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('已发送申请'), findsNothing);
+    expect(find.text('已是好友'), findsNothing);
+    expect(find.text('加个好友'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FriendStatusIconButton && w.status == FriendActionStatus.friend), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FriendStatusIconButton && w.status == FriendActionStatus.pending), findsOneWidget);
+
+    // SearchScreen
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+          userRepositoryProvider.overrideWithValue(
+            _FakeUserRepo(
+              searchUserItems: const [
+                SearchUserItemModel(user: friendCard, relation: 'FRIEND'),
+                SearchUserItemModel(user: pendingCard, relation: 'PENDING_OUT'),
+                SearchUserItemModel(user: strangerCard, relation: 'NONE'),
+              ],
+            ),
+          ),
+          friendRepositoryProvider.overrideWithValue(fakeFriends),
+        ],
+        child: MaterialApp(
+          theme: buildUniTheme(Brightness.light),
+          home: const SizedBox(width: 390, height: 1200, child: SearchScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '好友');
+    await tester.tap(find.text('搜索'));
+    await tester.pumpAndSettle();
+    expect(find.text('已是好友'), findsNothing);
+    expect(find.text('申请中'), findsNothing);
+    expect(find.text('加个好友'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FriendStatusIconButton && w.status == FriendActionStatus.friend), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FriendStatusIconButton && w.status == FriendActionStatus.pending), findsOneWidget);
+
+    // ProfileScreen PENDING_OUT
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+          authRepositoryProvider.overrideWithValue(_StubAuthRepo()),
+          sessionProvider.overrideWith(() => _SeededSession(_meUser)),
+          userRepositoryProvider.overrideWithValue(_FakeUserRepo(relation: 'PENDING_OUT')),
+        ],
+        child: MaterialApp(
+          theme: buildUniTheme(Brightness.light),
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/profile', arguments: ProfileArgs(32)),
+            builder: (_) => const ProfileScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('申请中'), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is FriendStatusIconButton && w.status == FriendActionStatus.pending), findsOneWidget);
+    expect(find.text('先私聊'), findsOneWidget);
+  });
+
+  testWidgets('8. FriendStatusIconButton renders green check for friend and clock for pending',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildUniTheme(Brightness.light),
+        home: const Scaffold(
+          body: Row(
+            children: [
+              FriendStatusIconButton(status: FriendActionStatus.friend),
+              FriendStatusIconButton(status: FriendActionStatus.pending),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final checkIcon = tester.widget<AppIcon>(
+      find.byWidgetPredicate((w) => w is AppIcon && w.name == 'check-outline'),
+    );
+    expect(checkIcon.color, UniColors.light.sageInk);
+
+    final clockIcon = tester.widget<AppIcon>(
+      find.byWidgetPredicate((w) => w is AppIcon && w.name == 'clock-outline'),
+    );
+    expect(clockIcon.color, UniColors.light.sunSoftInk);
   });
 }

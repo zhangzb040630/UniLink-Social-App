@@ -265,7 +265,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           }
           return true;
         } on ApiException catch (e) {
-          if (mounted) showUniToast(context, e.message);
+          if (mounted) {
+            if (e.code == 20001 || e.code == 20002) {
+              final nextRelation = e.code == 20001 ? 'FRIEND' : 'PENDING_SENT';
+              setState(() {
+                _users = _users
+                    .map((u) => u.user.id == user.id
+                        ? SearchUserItemModel(user: u.user, relation: nextRelation)
+                        : u)
+                    .toList();
+              });
+            }
+            showUniToast(context, e.message);
+          }
           return false;
         } catch (_) {
           if (mounted) showUniToast(context, '发送失败，请稍后重试。');
@@ -431,6 +443,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  Future<void> _openProfile(int userId) async {
+    await Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(userId));
+    if (mounted && _activeKeyword.isNotEmpty) {
+      _searchUsers(reset: true);
+    }
+  }
+
   Widget _userCard(BuildContext context, SearchUserItemModel item) {
     final c = context.c;
     final u = item.user;
@@ -442,10 +461,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       case 'SELF':
         actionBtn = null;
       case 'FRIEND':
-        actionBtn = const UniButton('已是好友', small: true, kind: UniButtonKind.soft, disabled: true, padding: EdgeInsets.symmetric(horizontal: 11, vertical: 8));
+        actionBtn = const FriendStatusIconButton(status: FriendActionStatus.friend, size: 44);
       case 'PENDING_SENT':
       case 'PENDING_OUT':
-        actionBtn = const UniButton('申请中', small: true, kind: UniButtonKind.soft, disabled: true, padding: EdgeInsets.symmetric(horizontal: 11, vertical: 8));
+        actionBtn = const FriendStatusIconButton(status: FriendActionStatus.pending, size: 44);
       case 'PENDING_RECEIVED':
       case 'PENDING_IN':
         actionBtn = UniButton(
@@ -476,14 +495,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
-                onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(u.id)),
+                onTap: () => _openProfile(u.id),
                 child: Avatar(avatarInitial(u.nickname), tone: avatarToneForId(u.id), size: 56, imageUrl: u.avatarUrl),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(u.id)),
+                  onTap: () => _openProfile(u.id),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -518,7 +537,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               const Spacer(),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => Navigator.of(context).pushNamed('/profile', arguments: ProfileArgs(u.id)),
+                onTap: () => _openProfile(u.id),
                 child: SizedBox(
                   height: 40,
                   child: Row(

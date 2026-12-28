@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/navigation/route_args.dart';
 import '../core/network/api_exception.dart';
-import '../core/network/page_result.dart';
 import '../core/utils/format_utils.dart';
 import '../features/auth/models/auth_models.dart';
 import '../features/auth/providers/session_provider.dart';
-import '../features/friend/models/friend_models.dart';
 import '../features/friend/providers/friend_providers.dart';
 import '../features/post/models/post_models.dart';
 import '../features/post/providers/post_providers.dart';
@@ -111,24 +109,15 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
 
   Future<void> _loadFriendStates() async {
     try {
-      final results = await Future.wait([
-        ref.read(friendRepositoryProvider).listFriends(),
-        ref.read(friendRepositoryProvider).listRequests(type: 'sent', page: 1, pageSize: 50),
-      ]);
+      final states = await loadFriendRelationSets(ref.read(friendRepositoryProvider));
       if (!mounted) return;
-      final friends = results[0] as List<UserCardModel>;
-      final sentPage = results[1] as PageResult<FriendRequestModel>;
       setState(() {
         _friendIds
           ..clear()
-          ..addAll(friends.map((u) => u.id));
+          ..addAll(states.friendIds);
         _sentFriendIds
           ..clear()
-          ..addAll(
-            sentPage.list
-                .where((r) => r.isPending)
-                .map((r) => r.toUserId != 0 ? r.toUserId : r.user.id),
-          );
+          ..addAll(states.sentIds);
       });
     } catch (_) {
       // 好友关系加载失败不影响广场卡片主列表显示。
@@ -676,42 +665,22 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen> {
                   ),
                 ),
               ),
-              if (isFriend || sent)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: c.surface2,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: c.line),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIcon(
-                        isFriend ? 'check-outline' : 'clock-outline',
-                        size: 14,
-                        color: c.muted,
+              Transform.translate(
+                offset: const Offset(4, -3),
+                child: (isFriend || sent)
+                    ? FriendStatusIconButton(
+                        status: isFriend ? FriendActionStatus.friend : FriendActionStatus.pending,
+                        size: 44,
+                      )
+                    : IconCircleButton(
+                        'user-plus-outline',
+                        size: 44,
+                        color: c.primarySoftInk,
+                        background: c.primarySoft,
+                        borderColor: Colors.transparent,
+                        onTap: () => _openFriend(p),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        isFriend ? '已添加' : '已申请',
-                        style: uiSans(size: 12, weight: FontWeight.w600, color: c.muted, height: 1.3),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Transform.translate(
-                  offset: const Offset(4, -3),
-                  child: IconCircleButton(
-                    'user-plus-outline',
-                    size: 44,
-                    color: c.primarySoftInk,
-                    background: c.primarySoft,
-                    borderColor: Colors.transparent,
-                    onTap: () => _openFriend(p),
-                  ),
-                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),

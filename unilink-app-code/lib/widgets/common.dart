@@ -397,6 +397,58 @@ class IconCircleButton extends StatelessWidget {
   }
 }
 
+enum FriendActionStatus { friend, pending }
+
+/// 统一的好友状态图标标识（无文字）：
+/// - [FriendActionStatus.friend]：已是好友（绿色对勾）
+/// - [FriendActionStatus.pending]：已发送申请待通过（时钟图标）
+class FriendStatusIconButton extends StatelessWidget {
+  final FriendActionStatus status;
+  final double size;
+  final Color? background;
+  final Color? borderColor;
+  const FriendStatusIconButton({
+    super.key,
+    required this.status,
+    this.size = 44,
+    this.background,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final isFriend = status == FriendActionStatus.friend;
+    final iconName = isFriend ? 'check-outline' : 'clock-outline';
+    final fg = isFriend ? c.sageInk : c.sunSoftInk;
+    final bg = background ?? (isFriend ? c.sageSoft : c.sunSoft);
+    final border = borderColor ?? (isFriend ? Colors.transparent : c.sunLine);
+    final label = isFriend ? '已是好友' : '已申请，等待通过';
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: bg,
+            shape: BoxShape.circle,
+            border: Border.all(color: border),
+          ),
+          child: AppIcon(
+            iconName,
+            size: (size * 0.5).clamp(18.0, 24.0),
+            color: fg,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class TopNav extends StatelessWidget {
   final String? title;
   final String? subtitle;

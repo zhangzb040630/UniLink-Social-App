@@ -132,7 +132,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           }
           return true;
         } on ApiException catch (e) {
-          if (mounted) showUniToast(context, e.message);
+          if (mounted) {
+            if (e.code == 20001) {
+              setState(() => _relation = 'FRIEND');
+            } else if (e.code == 20002) {
+              setState(() => _relation = 'PENDING_SENT');
+            }
+            showUniToast(context, e.message);
+          }
           return false;
         } catch (_) {
           if (mounted) showUniToast(context, '发送失败，请稍后重试。');
@@ -427,21 +434,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
     }
 
+    if (_relation == 'FRIEND' || _relation == 'PENDING_SENT' || _relation == 'PENDING_OUT') {
+      final isFriend = _relation == 'FRIEND';
+      return Row(
+        children: [
+          FriendStatusIconButton(
+            status: isFriend ? FriendActionStatus.friend : FriendActionStatus.pending,
+            size: 48,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: UniButton(
+              isFriend ? '私聊' : '先私聊',
+              icon: 'message-outline',
+              kind: isFriend ? UniButtonKind.soft : UniButtonKind.ghost,
+              block: true,
+              onTap: () => _openChat(p),
+            ),
+          ),
+        ],
+      );
+    }
+
     final Widget primaryBtn = switch (_relation) {
-      'FRIEND' => const UniButton(
-          '已是好友',
-          icon: 'check-outline',
-          block: true,
-          kind: UniButtonKind.soft,
-          disabled: true,
-        ),
-      'PENDING_SENT' || 'PENDING_OUT' => const UniButton(
-          '申请中',
-          icon: 'check-outline',
-          block: true,
-          kind: UniButtonKind.soft,
-          disabled: true,
-        ),
       'PENDING_RECEIVED' || 'PENDING_IN' => UniButton(
           '去处理申请',
           icon: 'user-check-outline',
