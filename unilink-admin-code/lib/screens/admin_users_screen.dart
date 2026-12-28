@@ -209,7 +209,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
                   child: Row(
                     children: [
-                      AdminSearchField(controller: _search, hint: '搜用户名、昵称或手机号', onChanged: _onSearchChanged),
+                      AdminSearchField(controller: _search, hint: '搜账号、昵称或手机号', onChanged: _onSearchChanged),
                       const Spacer(),
                       Text.rich(
                         TextSpan(
@@ -240,7 +240,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                       AdminCol('操作', flex: 218, right: true),
                     ],
                     rows: rows,
-                    empty: _empty(context, '没有找到这位用户', '换个昵称、用户名或手机号试试。'),
+                    empty: _empty(context, '没有找到这位用户', '换个昵称、账号或手机号试试。'),
                   ),
                 AdminTableFoot(
                   left: Text('共 $_total 位用户 · 当前显示 ${_users.length} 位'),

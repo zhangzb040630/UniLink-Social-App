@@ -41,7 +41,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     if (_submitting) return;
     final u = _username.text.trim();
     if (u.isEmpty) {
-      showAdminToast(context, '请先输入管理员用户名。');
+      showAdminToast(context, '请先输入管理员账号。');
       return;
     }
     if (_password.text.isEmpty) {
@@ -204,7 +204,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             const SizedBox(height: 9),
             Text('用平台分配的后台账号，进入今天的值班台。', style: uiSans(size: 13, color: c.muted, height: 1.7)),
             const SizedBox(height: 25),
-            _field(context, '用户名', _username, '输入管理员用户名', false),
+            _field(context, '账号', _username, '输入管理员账号', false),
             const SizedBox(height: 14),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
