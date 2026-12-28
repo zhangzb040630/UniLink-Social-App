@@ -27,6 +27,7 @@
 </p>
 
 <p>
+  <a href="#-产品演示">产品演示</a> ·
   <a href="#-界面预览">界面预览</a> ·
   <a href="#-核心功能">核心功能</a> ·
   <a href="#-web-管理后台">管理后台</a> ·
@@ -35,6 +36,11 @@
   <a href="#-快速开始">快速开始</a> ·
   <a href="#-文档索引">文档索引</a>
 </p>
+
+<br />
+
+<img src="docs/assets/unilink-ui-product-showcase.png" alt="UniLink · 日光会客厅 UI 产品全景图" width="100%" />
+<sub><strong>UI 产品全景图（1920×1080）</strong> · 基于真实 Flutter App 与 Web 管理后台运行截图排版合成</sub>
 
 </div>
 
@@ -54,6 +60,21 @@
 | 🧪 **自动化测试覆盖** | 后端 **97** + App **39** + 管理后台 **6** = **142 项通过** + 3 段 Live E2E 冒烟 |
 
 > **所有展示截图均由真实运行的 Flutter App / Web 管理后台直连本地 Spring Boot + MySQL + Redis 渲染截取。**
+
+---
+
+## 🎬 产品演示
+
+<div align="center">
+  <a href="docs/assets/unilink-ui-product-animation.html">
+    <img src="docs/assets/unilink-ui-product-animation.svg" alt="UniLink · 日光会客厅 60fps 矢量产品演示动画" width="100%" />
+  </a>
+  <br />
+  <sub>
+    <strong>60fps 矢量动画（SVG · 0.59 MB · 无缝循环）</strong> · 内嵌真实截图，支持任意分辨率高清播放<br />
+    点击图片或打开 <a href="docs/assets/unilink-ui-product-animation.html">交互版 HTML</a> 体验完整动画控制
+  </sub>
+</div>
 
 ---
 

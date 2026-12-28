@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UniLink · 日光会客厅 UI 产品动画</title>
+<style>
+  @font-face {
+    font-family: 'NotoSansSC';
+    src: url('../../unilink-app-code/assets/fonts/NotoSansSC-400.ttf') format('truetype');
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: 'NotoSansSC';
+    src: url('../../unilink-app-code/assets/fonts/NotoSansSC-500.ttf') format('truetype');
+    font-weight: 500;
+  }
+  @font-face {
+    font-family: 'NotoSansSC';
+    src: url('../../unilink-app-code/assets/fonts/NotoSansSC-600.ttf') format('truetype');
+    font-weight: 600;
+  }
+  @font-face {
+    font-family: 'NotoSansSC';
+    src: url('../../unilink-app-code/assets/fonts/NotoSansSC-700.ttf') format('truetype');
+    font-weight: 700;
+  }
+  @font-face {
+    font-family: 'NotoSerifSC';
+    src: url('../../unilink-app-code/assets/fonts/NotoSerifSC-700.ttf') format('truetype');
+    font-weight: 700;
+  }
+  @font-face {
+    font-family: 'NotoSerifSC';
+    src: url('../../unilink-app-code/assets/fonts/NotoSerifSC-900.ttf') format('truetype');
+    font-weight: 900;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #EFE7D8;
+    font-family: 'NotoSansSC', sans-serif;
+    color: #17223B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .stage-wrap {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 1920px;
+    height: 1080px;
+    flex-shrink: 0;
+    transform-origin: center center;
+    transform: translate(-50%, -50%);
+    overflow: hidden;
+    background:
+      radial-gradient(980px 780px at 78% 28%, rgba(255, 224, 130, 0.36) 0%, rgba(255, 211, 78, 0.09) 44%, transparent 74%),
+      radial-gradient(720px 640px at 14% 16%, rgba(255, 252, 245, 0.94) 0%, rgba(255, 252, 245, 0) 70%),
+      radial-gradient(840px 620px at 90% 92%, rgba(35, 72, 216, 0.11) 0%, transparent 66%),
+      linear-gradient(135deg, #FCF8EF 0%, #F4EEE2 46%, #E9DFCC 100%);
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    will-change: opacity, transform;
+  }
+
+  .dot-grid {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 740px;
+    height: 520px;
+    background-image: radial-gradient(rgba(23, 34, 59, 0.08) 1.4px, transparent 1.4px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse at 18% 22%, black 15%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at 18% 22%, black 15%, transparent 75%);
+    pointer-events: none;
+  }
+
+  .sunbeam {
+    position: absolute;
+    top: -190px;
+    right: 140px;
+    width: 440px;
+    height: 1500px;
+    background: linear-gradient(180deg, rgba(255, 252, 242, 0.48) 0%, rgba(255, 246, 214, 0.14) 65%, transparent 100%);
+    transform-origin: top center;
+    filter: blur(10px);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .sunbeam.b2 {
+    right: -120px;
+    width: 240px;
+  }
+
+  .bg-sun {
+    position: absolute;
+    right: 118px;
+    top: -115px;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #FFE58A 0%, #FFD34E 72%, #F5BE2E 100%);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .bg-arc {
+    position: absolute;
+    right: -170px;
+    bottom: -270px;
+    width: 1020px;
+    height: 1020px;
+    border-radius: 50%;
+    border: 66px solid rgba(35, 72, 216, 0.062);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .bg-arc-inner {
+    position: absolute;
+    right: 260px;
+    top: 150px;
+    width: 580px;
+    height: 580px;
+    border-radius: 50%;
+    border: 2.5px dashed rgba(35, 72, 216, 0.16);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  /* Subtle floating warm dust motes */
+  .mote {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 215, 92, 0.72) 0%, rgba(255, 215, 92, 0) 70%);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  /* Left editorial panel */
+  .editorial {
+    position: absolute;
+    left: 82px;
+    top: 84px;
+    bottom: 66px;
+    width: 545px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 20;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: rgba(225, 231, 251, 0.92);
+    border: 1px solid rgba(35, 72, 216, 0.14);
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #1C3CC0;
+    width: fit-content;
+    box-shadow: 0 4px 12px rgba(35, 72, 216, 0.06);
+    will-change: transform, opacity;
+  }
+  .eyebrow-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #FF6A3D;
+    will-change: transform, box-shadow;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-top: 34px;
+  }
+  .brand-logo {
+    width: 92px;
+    height: 92px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: #FAF5E9;
+    box-shadow:
+      0 14px 28px rgba(23, 34, 59, 0.14),
+      0 2px 6px rgba(23, 34, 59, 0.08),
+      inset 0 0 0 1px rgba(23, 34, 59, 0.08);
+    flex-shrink: 0;
+    will-change: transform, opacity;
+  }
+  .brand-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .brand-wordmark {
+    display: flex;
+    flex-direction: column;
+  }
+  .title-mask {
+    overflow: hidden;
+    padding-bottom: 4px;
+  }
+  .brand-title {
+    font-family: 'NotoSerifSC', serif;
+    font-size: 98px;
+    font-weight: 900;
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+    color: #17223B;
+    will-change: transform, opacity;
+  }
+  .brand-underline {
+    margin-top: 12px;
+    width: 152px;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #FFD34E 0%, #FFE07D 100%);
+    transform-origin: left center;
+    will-change: transform, opacity;
+  }
+
+  .subtitle {
+    margin-top: 26px;
+    font-family: 'NotoSerifSC', serif;
+    font-size: 46px;
+    font-weight: 700;
+    color: #2348D8;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    will-change: transform, opacity;
+  }
+
+  .tagline {
+    margin-top: 18px;
+    font-size: 23px;
+    line-height: 1.65;
+    color: #3D4860;
+    font-weight: 400;
+    will-change: transform, opacity;
+  }
+  .tagline strong {
+    color: #17223B;
+    font-weight: 600;
+  }
+
+  .note-card {
+    position: relative;
+    margin-top: 44px;
+    width: 492px;
+    padding: 32px 28px 26px;
+    background: #FFFCF5;
+    border-radius: 24px;
+    border: 1px solid rgba(23, 34, 59, 0.09);
+    box-shadow:
+      0 22px 46px rgba(48, 35, 15, 0.11),
+      0 4px 10px rgba(48, 35, 15, 0.06);
+    transform-origin: center top;
+    will-change: transform, opacity;
+  }
+  .washi-tape {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%) rotate(1.8deg);
+    width: 96px;
+    height: 24px;
+    border-radius: 3px;
+    background: rgba(227, 170, 60, 0.66);
+    box-shadow: 0 2px 5px rgba(23, 34, 59, 0.09);
+    will-change: transform, opacity;
+  }
+  .note-quote {
+    font-family: 'NotoSerifSC', serif;
+    font-size: 21px;
+    font-weight: 700;
+    color: #17223B;
+    line-height: 1.45;
+  }
+  .note-divider {
+    margin: 18px 0 18px;
+    height: 1px;
+    background: rgba(23, 34, 59, 0.09);
+  }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px 18px;
+  }
+  .metric-item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: #F6EFE2;
+    border: 1px solid rgba(23, 34, 59, 0.06);
+    will-change: transform, opacity;
+  }
+  .metric-num {
+    font-family: 'NotoSerifSC', serif;
+    font-size: 26px;
+    font-weight: 900;
+    color: #2348D8;
+    line-height: 1;
+    min-width: 34px;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-item.sun .metric-num { color: #17223B; }
+  .metric-item.sage .metric-num { color: #2C755B; }
+  .metric-item.coral .metric-num { color: #B64F35; }
+  .metric-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #3D4860;
+    white-space: nowrap;
+  }
+
+  .bottom-block {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .feature-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: #FFFCF5;
+    border: 1px solid rgba(23, 34, 59, 0.11);
+    font-size: 14px;
+    font-weight: 600;
+    color: #17223B;
+    box-shadow: 0 3px 10px rgba(48, 35, 15, 0.06);
+    will-change: transform, opacity;
+  }
+  .chip.active {
+    background: #2348D8;
+    color: #FFFFFF;
+    border-color: #2348D8;
+  }
+  .chip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .tech-line {
+    font-size: 13px;
+    font-weight: 500;
+    color: #596276;
+    letter-spacing: 0.015em;
+    white-space: nowrap;
+    will-change: transform, opacity;
+  }
+  .tech-line span {
+    margin: 0 7px;
+    color: rgba(23, 34, 59, 0.28);
+  }
+
+  /* Right Multi-device Showcase Stage */
+  .stage {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 1270px;
+    height: 1080px;
+    z-index: 10;
+  }
+
+  .admin-panel {
+    position: absolute;
+    right: -28px;
+    top: 56px;
+    width: 688px;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow:
+      0 34px 72px rgba(23, 34, 59, 0.20),
+      0 8px 20px rgba(23, 34, 59, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    background: #FFFCF5;
+    z-index: 2;
+    will-change: transform, opacity;
+  }
+  .admin-panel img {
+    display: block;
+    margin: -3% -2.5%;
+    width: 105%;
+    height: auto;
+  }
+
+  .phone {
+    position: absolute;
+    border-radius: 48px;
+    padding: 11px;
+    background: linear-gradient(145deg, #38445A 0%, #141C2B 48%, #283347 100%);
+    box-shadow:
+      0 42px 84px rgba(17, 25, 42, 0.30),
+      0 14px 28px rgba(17, 25, 42, 0.16),
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.24),
+      inset 0 0 0 3.5px #0A0F1A;
+    will-change: transform, opacity, box-shadow;
+  }
+  .phone.titanium-light {
+    background: linear-gradient(145deg, #ECE5D8 0%, #B8AFA0 45%, #E5DED2 100%);
+    box-shadow:
+      0 46px 90px rgba(34, 28, 18, 0.28),
+      0 14px 30px rgba(34, 28, 18, 0.14),
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.85),
+      inset 0 0 0 3.5px #1E2430;
+  }
+  .phone-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 38px;
+    overflow: hidden;
+    background: #F4EEE2;
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-inner.dark {
+    background: #0E172B;
+  }
+
+  .ios-bar {
+    height: 34px;
+    flex-shrink: 0;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    background: #F4EEE2;
+    color: #17223B;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    z-index: 3;
+  }
+  .phone-inner.dark .ios-bar {
+    background: #0E172B;
+    color: #F7F1E4;
+  }
+  .island {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%);
+    width: 74px;
+    height: 19px;
+    border-radius: 999px;
+    background: #0B0F18;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+  .island::after {
+    content: '';
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #2D4A7C 0%, #0E1420 72%);
+  }
+  .sb-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .sb-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5px;
+    height: 9px;
+  }
+  .sb-bars i {
+    display: block;
+    width: 2.2px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  .sb-batt {
+    width: 17px;
+    height: 9px;
+    border: 1.3px solid currentColor;
+    border-radius: 2.5px;
+    padding: 1px;
+    position: relative;
+  }
+  .sb-batt::before {
+    content: '';
+    display: block;
+    height: 100%;
+    width: 78%;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  .sb-batt::after {
+    content: '';
+    position: absolute;
+    right: -3px;
+    top: 2px;
+    width: 1.8px;
+    height: 3.5px;
+    border-radius: 0 1px 1px 0;
+    background: currentColor;
+  }
+
+  .phone-screen {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+  }
+  .phone-screen img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+  .phone-inner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(118deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 26%, transparent 44%);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Animated diagonal glass specular glint */
+  .glint {
+    position: absolute;
+    top: -15%;
+    left: -130%;
+    width: 58%;
+    height: 130%;
+    background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.06) 28%, rgba(255,255,255,0.42) 50%, rgba(255,255,255,0.06) 72%, transparent 100%);
+    transform: skewX(-18deg);
+    pointer-events: none;
+    z-index: 6;
+    will-change: transform, opacity;
+  }
+
+  /* Phone base positions */
+  .phone-left {
+    left: 46px;
+    top: 238px;
+    width: 316px;
+    height: 700px;
+    z-index: 5;
+  }
+  .phone-center {
+    left: 344px;
+    top: 138px;
+    width: 364px;
+    height: 804px;
+    z-index: 8;
+  }
+  .phone-right {
+    left: 710px;
+    top: 256px;
+    width: 316px;
+    height: 700px;
+    z-index: 6;
+  }
+  .phone-far-right {
+    left: 982px;
+    top: 388px;
+    width: 274px;
+    height: 604px;
+    z-index: 4;
+  }
+
+  .float-pill {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 17px;
+    border-radius: 18px;
+    background: rgba(255, 252, 245, 0.96);
+    border: 1px solid rgba(23, 34, 59, 0.10);
+    box-shadow:
+      0 18px 36px rgba(23, 34, 59, 0.15),
+      0 4px 10px rgba(23, 34, 59, 0.06);
+    z-index: 12;
+    will-change: transform, opacity;
+  }
+  .float-pill.dark {
+    background: rgba(21, 32, 57, 0.96);
+    color: #F7F1E4;
+    border-color: rgba(247, 241, 228, 0.14);
+  }
+  .fp-top {
+    left: 48px;
+    top: 122px;
+  }
+  .fp-admin {
+    right: 54px;
+    top: 22px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #17223B;
+    z-index: 14;
+  }
+  .fp-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .fp-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+  .fp-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .fp-sub {
+    font-size: 11.5px;
+    color: #596276;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+  .float-pill.dark .fp-sub {
+    color: #A6B1C7;
+  }
+
+  .stage-captions {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-52%);
+    bottom: 38px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 15;
+  }
+  .cap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255, 252, 245, 0.92);
+    border: 1px solid rgba(23, 34, 59, 0.1);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #17223B;
+    box-shadow: 0 5px 14px rgba(23, 34, 59, 0.08);
+    white-space: nowrap;
+    will-change: transform, opacity, background-color, color;
+  }
+  .cap.primary {
+    background: #17223B;
+    color: #F7F1E4;
+    border-color: #17223B;
+  }
+  .cap-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  /* Subtle floating controls shown only during live browser viewing */
+  .controls {
+    position: fixed;
+    right: 22px;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(23, 34, 59, 0.84);
+    backdrop-filter: blur(10px);
+    color: #F7F1E4;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 999;
+    box-shadow: 0 10px 26px rgba(23, 34, 59, 0.25);
+    opacity: 0.72;
+    transition: opacity 0.2s;
+  }
+  .controls:hover { opacity: 1; }
+  .controls button {
+    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    color: #F7F1E4;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .controls button:hover { background: rgba(255, 211, 78, 0.9); color: #17223B; }
+  body.capture .controls { display: none; }
+</style>
+</head>
+<body>
+<div class="stage-wrap" id="stageWrap">
+  <div class="scene" id="scene">
+    <div class="dot-grid"></div>
+    <div class="sunbeam" id="beam1"></div>
+    <div class="sunbeam b2" id="beam2"></div>
+    <div class="bg-sun" id="bgSun"></div>
+    <div class="bg-arc" id="bgArc"></div>
+    <div class="bg-arc-inner" id="bgArcInner"></div>
+
+    <!-- Ambient warm floating dust motes -->
+    <div class="mote" id="mote0" style="width:18px;height:18px;left:640px;top:240px;"></div>
+    <div class="mote" id="mote1" style="width:12px;height:12px;left:890px;top:110px;"></div>
+    <div class="mote" id="mote2" style="width:22px;height:22px;left:1340px;top:190px;"></div>
+    <div class="mote" id="mote3" style="width:14px;height:14px;left:580px;top:760px;"></div>
+    <div class="mote" id="mote4" style="width:16px;height:16px;left:1620px;top:410px;"></div>
+    <div class="mote" id="mote5" style="width:10px;height:10px;left:1080px;top:880px;"></div>
+
+    <!-- Left Editorial Column -->
+    <div class="editorial">
+      <div>
+        <div class="eyebrow" id="eyebrow">
+          <span class="eyebrow-dot" id="eyebrowDot"></span>
+          FULL-STACK SOCIAL PLATFORM · 陌生人社交
+        </div>
+
+        <div class="brand-row">
+          <div class="brand-logo" id="brandLogo">
+            <img src="readme/logo.png" alt="UniLink Logo" />
+          </div>
+          <div class="brand-wordmark">
+            <div class="title-mask">
+              <div class="brand-title" id="brandTitle">UniLink</div>
+            </div>
+            <div class="brand-underline" id="brandLine"></div>
+          </div>
+        </div>
+
+        <div class="subtitle" id="subtitle">日光会客厅</div>
+        <div class="tagline" id="tagline">
+          在公共广场遇见<strong>同频的人</strong>，<br />
+          无需预先知道联系方式。
+        </div>
+
+        <div class="note-card" id="noteCard">
+          <div class="washi-tape" id="washiTape"></div>
+          <div class="note-quote">“把想做的事说出来，同频的人会举手。”</div>
+          <div class="note-divider"></div>
+          <div class="metrics-grid">
+            <div class="metric-item" id="metric0">
+              <span class="metric-num" id="num0">0</span>
+              <span class="metric-label">屏 Flutter App</span>
+            </div>
+            <div class="metric-item sun" id="metric1">
+              <span class="metric-num" id="num1">0</span>
+              <span class="metric-label">屏 Web 管理后台</span>
+            </div>
+            <div class="metric-item sage" id="metric2">
+              <span class="metric-num" id="num2">0</span>
+              <span class="metric-label">个后端业务模块</span>
+            </div>
+            <div class="metric-item coral" id="metric3">
+              <span class="metric-num" id="num3">0</span>
+              <span class="metric-label">张 MySQL 8 数据表</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-block">
+        <div class="feature-chips">
+          <div class="chip active" id="chip0">
+            <span class="chip-dot" style="background:#FFD34E;"></span>
+            亮 / 暗双主题
+          </div>
+          <div class="chip" id="chip1">
+            <span class="chip-dot" style="background:#2348D8;"></span>
+            同频推荐
+          </div>
+          <div class="chip" id="chip2">
+            <span class="chip-dot" style="background:#2C755B;"></span>
+            组队活动
+          </div>
+          <div class="chip" id="chip3">
+            <span class="chip-dot" style="background:#FF6A3D;"></span>
+            实时私聊 / 群聊
+          </div>
+        </div>
+        <div class="tech-line" id="techLine">
+          Flutter App &amp; Web<span>·</span>Spring Boot 3.3<span>·</span>MySQL 8<span>·</span>Redis / Redisson<span>·</span>WebSocket
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Multi-Device Product Stage -->
+    <div class="stage">
+      <div class="admin-panel" id="adminPanel">
+        <img src="readme/admin-showcase.png" alt="Web 管理后台" />
+      </div>
+
+      <div class="float-pill fp-admin" id="fpAdmin">
+        <span class="cap-dot" id="adminDot" style="background:#2C755B;"></span>
+        Web 管理后台 · 独立治理控制台
+      </div>
+
+      <div class="float-pill dark fp-top" id="fpTop">
+        <div class="fp-icon" style="background:rgba(150,174,255,0.2);color:#FFD56E;">🌙</div>
+        <div class="fp-text">
+          <span class="fp-title">夜间会客厅 · 暗色主题</span>
+          <span class="fp-sub">基于标签相似度解释推荐理由</span>
+        </div>
+      </div>
+
+      <!-- Phone 1: Dark Mode Recommend -->
+      <div class="phone phone-left" id="phoneLeft">
+        <div class="phone-inner dark">
+          <div class="ios-bar">
+            <span>9:41</span>
+            <div class="island"></div>
+            <div class="sb-right">
+              <div class="sb-bars"><i style="height:4px;"></i><i style="height:6px;"></i><i style="height:7.5px;"></i><i style="height:9px;"></i></div>
+              <div class="sb-batt"></div>
+            </div>
+          </div>
+          <div class="phone-screen">
+            <img src="readme/screens/dark_recommend.jpg" alt="暗色同频推荐" />
+          </div>
+          <div class="glint" id="glintLeft"></div>
+        </div>
+      </div>
+
+      <!-- Phone 2: Hero Center Light Mode Plaza -->
+      <div class="phone titanium-light phone-center" id="phoneCenter">
+        <div class="phone-inner">
+          <div class="ios-bar">
+            <span>9:41</span>
+            <div class="island"></div>
+            <div class="sb-right">
+              <div class="sb-bars"><i style="height:4px;"></i><i style="height:6px;"></i><i style="height:7.5px;"></i><i style="height:9px;"></i></div>
+              <div class="sb-batt"></div>
+            </div>
+          </div>
+          <div class="phone-screen">
+            <img src="readme/screens/app_plaza_profiles.jpg" alt="资料卡广场" />
+          </div>
+          <div class="glint" id="glintCenter"></div>
+        </div>
+      </div>
+
+      <!-- Phone 3: Light Mode Teams -->
+      <div class="phone titanium-light phone-right" id="phoneRight">
+        <div class="phone-inner">
+          <div class="ios-bar">
+            <span>9:41</span>
+            <div class="island"></div>
+            <div class="sb-right">
+              <div class="sb-bars"><i style="height:4px;"></i><i style="height:6px;"></i><i style="height:7.5px;"></i><i style="height:9px;"></i></div>
+              <div class="sb-batt"></div>
+            </div>
+          </div>
+          <div class="phone-screen">
+            <img src="readme/screens/app_teams.jpg" alt="组队活动" />
+          </div>
+          <div class="glint" id="glintRight"></div>
+        </div>
+      </div>
+
+      <!-- Phone 4: Far Right Chat Peek -->
+      <div class="phone phone-far-right" id="phoneFarRight">
+        <div class="phone-inner">
+          <div class="ios-bar">
+            <span>9:41</span>
+            <div class="island"></div>
+            <div class="sb-right">
+              <div class="sb-bars"><i style="height:4px;"></i><i style="height:6px;"></i><i style="height:7.5px;"></i><i style="height:9px;"></i></div>
+              <div class="sb-batt"></div>
+            </div>
+          </div>
+          <div class="phone-screen">
+            <img src="readme/screens/app_chat.jpg" alt="实时私聊" />
+          </div>
+          <div class="glint" id="glintFarRight"></div>
+        </div>
+      </div>
+
+      <!-- Legend Captions -->
+      <div class="stage-captions">
+        <div class="cap" id="cap0"><span class="cap-dot" style="background:#96AEFF;"></span>暗色 · 同频推荐</div>
+        <div class="cap" id="cap1"><span class="cap-dot" style="background:#FFD34E;"></span>资料卡广场</div>
+        <div class="cap" id="cap2"><span class="cap-dot" style="background:#2C755B;"></span>组队活动</div>
+        <div class="cap" id="cap3"><span class="cap-dot" style="background:#2348D8;"></span>实时私聊</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls" id="controls">
+  <span id="timeLabel">0.0s / 8.0s</span>
+  <button id="toggleBtn" type="button">暂停</button>
+  <button id="replayBtn" type="button">重播</button>
+</div>
+
+<script>
+(() => {
+  const DURATION = 8000; // 8.0s seamless loop
+  const isCapture = new URLSearchParams(location.search).get('capture') === '1';
+  if (isCapture) document.body.classList.add('capture');
+
+  const wrap = document.getElementById('stageWrap');
+  function fitViewport() {
+    const sx = window.innerWidth / 1920;
+    const sy = window.innerHeight / 1080;
+    const scale = Math.min(sx, sy);
+    wrap.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  window.addEventListener('resize', fitViewport);
+  fitViewport();
+
+  const el = id => document.getElementById(id);
+  const scene = el('scene');
+  const beam1 = el('beam1'), beam2 = el('beam2');
+  const bgSun = el('bgSun'), bgArc = el('bgArc'), bgArcInner = el('bgArcInner');
+  const motes = [0,1,2,3,4,5].map(i => el('mote' + i));
+  const eyebrow = el('eyebrow'), eyebrowDot = el('eyebrowDot');
+  const brandLogo = el('brandLogo'), brandTitle = el('brandTitle'), brandLine = el('brandLine');
+  const subtitle = el('subtitle'), tagline = el('tagline');
+  const noteCard = el('noteCard'), washiTape = el('washiTape');
+  const metrics = [0,1,2,3].map(i => el('metric' + i));
+  const nums = [0,1,2,3].map(i => el('num' + i));
+  const numTargets = [36, 7, 12, 23];
+  const chips = [0,1,2,3].map(i => el('chip' + i));
+  const techLine = el('techLine');
+  const adminPanel = el('adminPanel'), fpAdmin = el('fpAdmin'), adminDot = el('adminDot'), fpTop = el('fpTop');
+  const phoneLeft = el('phoneLeft'), phoneCenter = el('phoneCenter'), phoneRight = el('phoneRight'), phoneFarRight = el('phoneFarRight');
+  const glintLeft = el('glintLeft'), glintCenter = el('glintCenter'), glintRight = el('glintRight'), glintFarRight = el('glintFarRight');
+  const caps = [0,1,2,3].map(i => el('cap' + i));
+  const timeLabel = el('timeLabel'), toggleBtn = el('toggleBtn'), replayBtn = el('replayBtn');
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const prog = (t, start, dur) => clamp01((t - start) / dur);
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeOutQuart = x => 1 - Math.pow(1 - x, 4);
+  const easeInOutSine = x => -(Math.cos(Math.PI * x) - 1) / 2;
+  const easeOutBack = (x, s = 1.45) => {
+    const c3 = s + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+  };
+  const lerp = (a, b, p) => a + (b - a) * p;
+
+  // Smooth spotlight bell curve peaking between [a, b]
+  function spotlight(t, start, hold, fade) {
+    if (t <= start || t >= start + hold + fade * 2) return 0;
+    if (t < start + fade) return easeInOutSine((t - start) / fade);
+    if (t < start + fade + hold) return 1;
+    return 1 - easeInOutSine((t - (start + fade + hold)) / fade);
+  }
+
+  function applyGlint(node, t, start, dur = 760) {
+    const p = prog(t, start, dur);
+    if (p <= 0 || p >= 1) {
+      node.style.opacity = '0';
+      return;
+    }
+    const x = lerp(-120, 260, easeInOutSine(p));
+    node.style.opacity = String(Math.sin(p * Math.PI) * 0.92);
+    node.style.transform = `translateX(${x}%) skewX(-18deg)`;
+  }
+
+  function renderAt(rawMs) {
+    const t = ((rawMs % DURATION) + DURATION) % DURATION;
+    const sec = t / 1000;
+
+    // Gentle overall fade-out/in at the loop seam (7.25s → 8.0s)
+    const exitP = prog(t, 7220, 780);
+    const exitEase = easeInOutSine(exitP);
+    scene.style.opacity = String(1 - exitEase);
+    scene.style.transform = `scale(${lerp(1, 0.985, exitEase)})`;
+
+    // Ambient daylight atmosphere
+    const sunP = easeOutQuart(prog(t, 0, 1200));
+    const sunBreath = Math.sin(sec * Math.PI * 2 / 4) * 0.5 + 0.5;
+    bgSun.style.opacity = String(sunP * (0.21 + 0.07 * sunBreath));
+    bgSun.style.transform = `scale(${lerp(0.75, 1, sunP) + sunBreath * 0.045})`;
+
+    beam1.style.transform = `rotate(${27.5 + Math.sin(sec * 0.785) * 1.8}deg) translateX(${Math.sin(sec * 0.785) * 26}px)`;
+    beam1.style.opacity = String(sunP * (0.72 + 0.22 * sunBreath));
+    beam2.style.transform = `rotate(${28.5 - Math.sin(sec * 0.785) * 1.4}deg) translateX(${Math.cos(sec * 0.785) * 18}px)`;
+    beam2.style.opacity = String(sunP * (0.55 + 0.2 * sunBreath));
+
+    bgArc.style.opacity = String(sunP);
+    bgArc.style.transform = `scale(${lerp(0.92, 1, sunP)}) rotate(${sec * 1.5}deg)`;
+    bgArcInner.style.opacity = String(sunP * 0.95);
+    bgArcInner.style.transform = `rotate(${-sec * 5.2}deg)`;
+
+    motes.forEach((m, i) => {
+      const driftX = Math.sin(sec * (0.7 + i * 0.13) + i * 1.7) * 18;
+      const driftY = Math.cos(sec * (0.6 + i * 0.11) + i * 2.1) * 22;
+      const pulse = 0.28 + 0.45 * (Math.sin(sec * 1.3 + i * 1.5) * 0.5 + 0.5);
+      m.style.opacity = String(sunP * pulse);
+      m.style.transform = `translate(${driftX}px, ${driftY}px)`;
+    });
+
+    // Left editorial column entrance
+    const ebP = easeOutCubic(prog(t, 120, 560));
+    eyebrow.style.opacity = String(ebP);
+    eyebrow.style.transform = `translateY(${lerp(22, 0, ebP)}px)`;
+    const dotPulse = Math.sin(sec * Math.PI * 2) * 0.5 + 0.5;
+    eyebrowDot.style.transform = `scale(${1 + dotPulse * 0.18})`;
+    eyebrowDot.style.boxShadow = `0 0 0 ${3 + dotPulse * 4}px rgba(255, 106, 61, ${0.22 - dotPulse * 0.10})`;
+
+    const logoP = prog(t, 220, 660);
+    const logoEase = easeOutBack(logoP, 1.8);
+    brandLogo.style.opacity = String(clamp01(logoP * 1.8));
+    brandLogo.style.transform = `scale(${lerp(0.55, 1, logoEase)}) rotate(${lerp(-12, 0, easeOutCubic(logoP))}deg)`;
+
+    const titleP = easeOutQuart(prog(t, 320, 640));
+    brandTitle.style.opacity = String(titleP);
+    brandTitle.style.transform = `translateY(${lerp(105, 0, titleP)}px)`;
+
+    const lineP = easeOutCubic(prog(t, 640, 520));
+    brandLine.style.opacity = String(lineP);
+    brandLine.style.transform = `scaleX(${lineP})`;
+
+    const subP = easeOutCubic(prog(t, 520, 580));
+    subtitle.style.opacity = String(subP);
+    subtitle.style.transform = `translateY(${lerp(28, 0, subP)}px)`;
+
+    const tagP = easeOutCubic(prog(t, 660, 600));
+    tagline.style.opacity = String(tagP);
+    tagline.style.transform = `translateY(${lerp(24, 0, tagP)}px)`;
+
+    // Sticky note card + amber washi tape + metric counters
+    const noteP = prog(t, 820, 740);
+    const noteEase = easeOutBack(noteP, 1.2);
+    const noteFloat = Math.sin((sec - 1.5) * 1.15) * (noteP >= 1 ? 3 : 0);
+    const noteWobble = Math.sin((sec - 1.5) * 0.85) * (noteP >= 1 ? 0.35 : 0);
+    noteCard.style.opacity = String(clamp01(noteP * 1.9));
+    noteCard.style.transform = `translateY(${lerp(48, 0, noteEase) + noteFloat}px) rotate(${lerp(-5.2, -1.35, easeOutCubic(noteP)) + noteWobble}deg) scale(${lerp(0.94, 1, noteEase)})`;
+
+    const tapeP = easeOutCubic(prog(t, 1080, 400));
+    washiTape.style.opacity = String(tapeP);
+    washiTape.style.transform = `translateX(-50%) scaleX(${lerp(0.4, 1, tapeP)}) rotate(1.8deg)`;
+
+    metrics.forEach((m, i) => {
+      const mp = easeOutCubic(prog(t, 960 + i * 95, 480));
+      m.style.opacity = String(mp);
+      m.style.transform = `translateY(${lerp(16, 0, mp)}px)`;
+      const countP = easeOutQuart(prog(t, 1040 + i * 90, 900));
+      nums[i].textContent = String(Math.round(numTargets[i] * countP));
+    });
+
+    chips.forEach((c, i) => {
+      const cp = easeOutBack(prog(t, 1180 + i * 85, 500), 1.4);
+      c.style.opacity = String(clamp01(prog(t, 1180 + i * 85, 320)));
+      c.style.transform = `translateY(${lerp(18, 0, cp)}px) scale(${lerp(0.88, 1, cp)})`;
+    });
+
+    const techP = easeOutCubic(prog(t, 1440, 520));
+    techLine.style.opacity = String(techP);
+    techLine.style.transform = `translateY(${lerp(14, 0, techP)}px)`;
+
+    // Spotlight windows across the 4 phones (2.2s → 6.9s)
+    const spCenter = spotlight(t, 2200, 720, 320); // 资料卡广场
+    const spLeft   = spotlight(t, 3360, 720, 320); // 暗色推荐
+    const spRight  = spotlight(t, 4520, 720, 320); // 组队活动
+    const spFar    = spotlight(t, 5680, 720, 320); // 实时私聊
+
+    // Devices staggered entrance + continuous gentle living-room float + spotlight lift
+    const admP = easeOutCubic(prog(t, 520, 820));
+    const admFloat = Math.sin(sec * 0.9 + 0.4) * 5 * admP;
+    adminPanel.style.opacity = String(admP * 0.97);
+    adminPanel.style.transform = `translate(${lerp(90, 0, admP)}px, ${lerp(-30, 0, admP) + admFloat}px) rotate(${lerp(5.5, 2, admP)}deg) scale(${lerp(0.92, 1, admP)})`;
+
+    const pCenterP = prog(t, 380, 840);
+    const pCenterE = easeOutBack(pCenterP, 1.12);
+    const cFloatY = Math.sin(sec * 1.15) * 7 * clamp01((t - 1000) / 800);
+    const cFloatR = Math.sin(sec * 0.72) * 0.45 * clamp01((t - 1000) / 800);
+    phoneCenter.style.opacity = String(clamp01(pCenterP * 1.7));
+    phoneCenter.style.transform = `translateY(${lerp(120, 0, pCenterE) + cFloatY - spCenter * 18}px) rotate(${lerp(-3, -0.6, easeOutCubic(pCenterP)) + cFloatR}deg) scale(${lerp(0.90, 1, pCenterE) + spCenter * 0.028})`;
+
+    const pLeftP = prog(t, 580, 860);
+    const pLeftE = easeOutBack(pLeftP, 1.2);
+    const lFloatY = Math.sin(sec * 1.05 + 1.8) * 8 * clamp01((t - 1100) / 800);
+    const lFloatR = Math.cos(sec * 0.65) * 0.55 * clamp01((t - 1100) / 800);
+    phoneLeft.style.opacity = String(clamp01(pLeftP * 1.7));
+    phoneLeft.style.transform = `translate(${lerp(120, 0, pLeftE)}px, ${lerp(90, 0, pLeftE) + lFloatY - spLeft * 18}px) rotate(${lerp(2, -6.8, easeOutCubic(pLeftP)) + lFloatR}deg) scale(${lerp(0.88, 1, pLeftE) + spLeft * 0.032})`;
+    phoneLeft.style.zIndex = spLeft > 0.45 ? '10' : '5';
+
+    const pRightP = prog(t, 700, 860);
+    const pRightE = easeOutBack(pRightP, 1.2);
+    const rFloatY = Math.sin(sec * 1.12 + 3.1) * 7.5 * clamp01((t - 1200) / 800);
+    const rFloatR = Math.sin(sec * 0.78 + 1.1) * 0.5 * clamp01((t - 1200) / 800);
+    phoneRight.style.opacity = String(clamp01(pRightP * 1.7));
+    phoneRight.style.transform = `translate(${lerp(-110, 0, pRightE)}px, ${lerp(95, 0, pRightE) + rFloatY - spRight * 18}px) rotate(${lerp(-2, 5.8, easeOutCubic(pRightP)) + rFloatR}deg) scale(${lerp(0.88, 1, pRightE) + spRight * 0.032})`;
+    phoneRight.style.zIndex = spRight > 0.45 ? '10' : '6';
+
+    const pFarP = prog(t, 840, 840);
+    const pFarE = easeOutBack(pFarP, 1.18);
+    const fFloatY = Math.sin(sec * 0.98 + 4.4) * 7 * clamp01((t - 1300) / 800);
+    phoneFarRight.style.opacity = String(clamp01(pFarP * 1.7));
+    phoneFarRight.style.transform = `translate(${lerp(130, -spFar * 56, pFarE)}px, ${lerp(110, 0, pFarE) + fFloatY - spFar * 26}px) rotate(${lerp(16, 10.2, easeOutCubic(pFarP)) - spFar * 4.5}deg) scale(${lerp(0.88, 1, pFarE) + spFar * 0.055})`;
+    phoneFarRight.style.zIndex = spFar > 0.42 ? '10' : '4';
+
+    // Diagonal glass specular glints in sync with each spotlight
+    applyGlint(glintCenter, t, 2260, 860);
+    applyGlint(glintLeft,   t, 3420, 860);
+    applyGlint(glintRight,  t, 4580, 860);
+    applyGlint(glintFarRight, t, 5740, 860);
+
+    // Floating badges
+    const fpTopP = easeOutBack(prog(t, 1140, 620), 1.6);
+    fpTop.style.opacity = String(clamp01(prog(t, 1140, 360)));
+    fpTop.style.transform = `translateY(${lerp(-28, 0, fpTopP) + Math.sin(sec * 1.35 + 0.5) * 5 - spLeft * 8}px) rotate(${lerp(-9, -3.5, fpTopP)}deg) scale(${lerp(0.82, 1, fpTopP) + spLeft * 0.04})`;
+
+    const fpAdmP = easeOutBack(prog(t, 1020, 600), 1.5);
+    fpAdmin.style.opacity = String(clamp01(prog(t, 1020, 360)));
+    fpAdmin.style.transform = `translateY(${lerp(-24, 0, fpAdmP) + Math.cos(sec * 1.1) * 4}px) rotate(${lerp(6, 1.5, fpAdmP)}deg)`;
+    const admPulse = Math.sin(sec * Math.PI * 1.5) * 0.5 + 0.5;
+    adminDot.style.boxShadow = `0 0 0 ${2 + admPulse * 4.5}px rgba(44, 117, 91, ${0.28 - admPulse * 0.22})`;
+
+    // Legend pills smoothly follow the active device spotlight
+    const capSpot = [spLeft, spCenter, spRight, spFar];
+    caps.forEach((c, i) => {
+      const cp = easeOutBack(prog(t, 1280 + i * 75, 520), 1.35);
+      const sp = capSpot[i];
+      // Default highlight on center (index 1) when no spotlight active
+      const fallbackActive = (i === 1 && spLeft + spCenter + spRight + spFar < 0.15) ? 1 : 0;
+      const activeAmt = Math.max(sp, fallbackActive);
+      c.style.opacity = String(clamp01(prog(t, 1280 + i * 75, 340)));
+      c.style.transform = `translateY(${lerp(20, 0, cp) - sp * 5}px) scale(${1 + sp * 0.07})`;
+      if (activeAmt > 0.5) {
+        c.classList.add('primary');
+      } else {
+        c.classList.remove('primary');
+      }
+    });
+
+    if (timeLabel) {
+      timeLabel.textContent = `${sec.toFixed(1)}s / ${(DURATION/1000).toFixed(1)}s`;
+    }
+  }
+
+  // Expose deterministic timeline setter for frame-accurate capture
+  window.__DURATION_MS = DURATION;
+  window.__setTime = (ms) => renderAt(ms);
+
+  // Live playback loop
+  let playing = !isCapture;
+  let elapsed = 0;
+  let lastTs = null;
+
+  function tick(ts) {
+    if (lastTs === null) lastTs = ts;
+    const dt = ts - lastTs;
+    lastTs = ts;
+    if (playing) {
+      elapsed = (elapsed + dt) % DURATION;
+      renderAt(elapsed);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      playing = !playing;
+      toggleBtn.textContent = playing ? '暂停' : '播放';
+    });
+  }
+  if (replayBtn) {
+    replayBtn.addEventListener('click', () => {
+      elapsed = 0;
+      playing = true;
+      toggleBtn.textContent = '暂停';
+      renderAt(0);
+    });
+  }
+
+  // Initial draw
+  renderAt(isCapture ? 0 : 0);
+  if (!isCapture) requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
