@@ -103,11 +103,19 @@ class ConversationServiceIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void redis_lock_helper_prevents_reentrant_acquisition() {
+    void redis_lock_helper_prevents_cross_thread_acquisition_and_supports_reentrancy() throws Exception {
         String key = "lock:test:1";
         String res = redisLockHelper.executeWithLock(key, Duration.ofSeconds(5), () -> {
-            BusinessException ex = assertThrows(BusinessException.class,
-                    () -> redisLockHelper.executeWithLock(key, Duration.ofSeconds(5), () -> "inner"));
+            // Redisson RLock 支持同线程可重入，不会死锁，也不会提前释放外层锁
+            String inner = redisLockHelper.executeWithLock(key, Duration.ofSeconds(5), () -> "inner");
+            assertEquals("inner", inner);
+
+            // 不同线程非阻塞抢同一把锁必须被 RATE_LIMITED 拒绝
+            java.util.concurrent.CompletableFuture<BusinessException> otherThreadEx =
+                    java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                            assertThrows(BusinessException.class,
+                                    () -> redisLockHelper.executeWithLock(key, Duration.ofSeconds(5), () -> "other")));
+            BusinessException ex = otherThreadEx.join();
             assertEquals(ErrorCode.RATE_LIMITED, ex.getErrorCode());
             return "outer";
         });

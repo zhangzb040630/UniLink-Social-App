@@ -65,7 +65,8 @@ public class TeamService {
     private static final int MAX_MAX_MEMBERS = 500;
     private static final int MIN_PASSWORD_LENGTH = 6;
     private static final int MAX_PASSWORD_LENGTH = 20;
-    private static final Duration TEAM_LOCK_TTL = Duration.ofSeconds(5);
+    private static final Duration TEAM_LOCK_WAIT = Duration.ofSeconds(3);
+    private static final Duration APPLY_LOCK_WAIT = Duration.ofSeconds(2);
 
     private final TeamMapper teamMapper;
     private final TeamMemberMapper teamMemberMapper;
@@ -166,10 +167,8 @@ public class TeamService {
         return teamQueryService.getDetail(leaderId, team.getId());
     }
 
-    @Transactional
     public TeamDetail update(Long leaderId, Long teamId, UpdateTeamRequest req) {
-        Team team = requireActiveTeamForLeader(leaderId, teamId);
-
+        // 纯参数校验与慢哈希（BCrypt）置于分布式锁与 DB 事务之外，缩短持锁时长
         String title = validateTitle(req.title());
         String description = validateDescription(req.description());
         String coverUrl = validateCoverUrl(req.coverUrl());
@@ -178,40 +177,52 @@ public class TeamService {
         TeamJoinType joinType = TeamJoinType.parse(req.joinType());
         Integer maxMembers = validateMaxMembers(req.maxMembers());
 
-        int currentCount = teamMemberMapper.countByTeamId(teamId);
-        if (maxMembers != null && maxMembers < currentCount) {
-            throw new BusinessException(ErrorCode.MAX_MEMBERS_TOO_SMALL);
-        }
-
         String joinQuestion = null;
-        String passwordHash = null;
+        String newPasswordHash = null;
         if (joinType == TeamJoinType.APPROVAL) {
             joinQuestion = validateJoinQuestion(req.joinQuestion());
-        } else if (joinType == TeamJoinType.PASSWORD) {
-            if (req.password() != null && !req.password().isBlank()) {
-                passwordHash = encodePassword(req.password());
-            } else if (TeamJoinType.PASSWORD.name().equals(team.getJoinType()) && team.getPasswordHash() != null) {
-                passwordHash = team.getPasswordHash();
-            } else {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "密码加入队伍需设置 6-20 位密码");
-            }
+        } else if (joinType == TeamJoinType.PASSWORD && req.password() != null && !req.password().isBlank()) {
+            newPasswordHash = encodePassword(req.password());
         }
 
-        teamMapper.update(null, new LambdaUpdateWrapper<Team>()
-                .eq(Team::getId, teamId)
-                .set(Team::getTitle, title)
-                .set(Team::getDescription, description)
-                .set(Team::getCoverUrl, coverUrl)
-                .set(Team::getEventTime, req.eventTime())
-                .set(Team::getLocation, location)
-                .set(Team::getVisibility, visibility.name())
-                .set(Team::getJoinType, joinType.name())
-                .set(Team::getJoinQuestion, joinQuestion)
-                .set(Team::getPasswordHash, passwordHash)
-                .set(Team::getMaxMembers, maxMembers)
-                .set(Team::getUpdatedAt, LocalDateTime.now(ZoneOffset.UTC)));
+        final String finalJoinQuestion = joinQuestion;
+        final String finalNewPasswordHash = newPasswordHash;
+        return redisLockHelper.executeWithWatchdogLock("lock:team:" + teamId, TEAM_LOCK_WAIT,
+                () -> txTemplate.execute(status -> {
+                    Team team = requireActiveTeamForLeaderForUpdate(leaderId, teamId);
 
-        return teamQueryService.getDetail(leaderId, teamId);
+                    int currentCount = teamMemberMapper.countByTeamId(teamId);
+                    if (maxMembers != null && maxMembers < currentCount) {
+                        throw new BusinessException(ErrorCode.MAX_MEMBERS_TOO_SMALL);
+                    }
+
+                    String passwordHash = null;
+                    if (joinType == TeamJoinType.PASSWORD) {
+                        if (finalNewPasswordHash != null) {
+                            passwordHash = finalNewPasswordHash;
+                        } else if (TeamJoinType.PASSWORD.name().equals(team.getJoinType()) && team.getPasswordHash() != null) {
+                            passwordHash = team.getPasswordHash();
+                        } else {
+                            throw new BusinessException(ErrorCode.BAD_REQUEST, "密码加入队伍需设置 6-20 位密码");
+                        }
+                    }
+
+                    teamMapper.update(null, new LambdaUpdateWrapper<Team>()
+                            .eq(Team::getId, teamId)
+                            .set(Team::getTitle, title)
+                            .set(Team::getDescription, description)
+                            .set(Team::getCoverUrl, coverUrl)
+                            .set(Team::getEventTime, req.eventTime())
+                            .set(Team::getLocation, location)
+                            .set(Team::getVisibility, visibility.name())
+                            .set(Team::getJoinType, joinType.name())
+                            .set(Team::getJoinQuestion, finalJoinQuestion)
+                            .set(Team::getPasswordHash, passwordHash)
+                            .set(Team::getMaxMembers, maxMembers)
+                            .set(Team::getUpdatedAt, LocalDateTime.now(ZoneOffset.UTC)));
+
+                    return teamQueryService.getDetail(leaderId, teamId);
+                }));
     }
 
     @Transactional
@@ -232,19 +243,38 @@ public class TeamService {
     }
 
     public TeamDetail join(Long userId, Long teamId, JoinTeamRequest req) {
-        return redisLockHelper.executeWithLock("lock:team:" + teamId, TEAM_LOCK_TTL,
-                () -> txTemplate.execute(status -> doJoin(userId, teamId, req)));
+        // 锁外预检与 BCrypt 密码校验，避免慢哈希占用分布式锁与数据库连接
+        Team snapshot = requireActiveNotEndedTeamForJoin(userId, teamId, false);
+        String verifiedPasswordHash = null;
+        if (TeamJoinType.APPROVAL.name().equals(snapshot.getJoinType())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "该队伍需要答题审核，请提交入队申请");
+        }
+        if (TeamJoinType.PASSWORD.name().equals(snapshot.getJoinType())) {
+            String password = req == null ? null : req.password();
+            if (password == null || !passwordEncoder.matches(password, snapshot.getPasswordHash())) {
+                throw new BusinessException(ErrorCode.WRONG_PASSWORD);
+            }
+            verifiedPasswordHash = snapshot.getPasswordHash();
+        }
+
+        final String finalVerifiedPasswordHash = verifiedPasswordHash;
+        return redisLockHelper.executeWithWatchdogLock("lock:team:" + teamId, TEAM_LOCK_WAIT,
+                () -> txTemplate.execute(status -> doJoin(userId, teamId, req, finalVerifiedPasswordHash)));
     }
 
-    private TeamDetail doJoin(Long userId, Long teamId, JoinTeamRequest req) {
-        Team team = requireActiveNotEndedTeamForJoin(userId, teamId);
+    private TeamDetail doJoin(Long userId, Long teamId, JoinTeamRequest req, String verifiedPasswordHash) {
+        // 分布式锁 + DB 行锁（SELECT ... FOR UPDATE）双重兜底
+        Team team = requireActiveNotEndedTeamForJoin(userId, teamId, true);
         if (TeamJoinType.APPROVAL.name().equals(team.getJoinType())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "该队伍需要答题审核，请提交入队申请");
         }
         if (TeamJoinType.PASSWORD.name().equals(team.getJoinType())) {
-            String password = req == null ? null : req.password();
-            if (password == null || !passwordEncoder.matches(password, team.getPasswordHash())) {
-                throw new BusinessException(ErrorCode.WRONG_PASSWORD);
+            String currentHash = team.getPasswordHash();
+            if (verifiedPasswordHash == null || !verifiedPasswordHash.equals(currentHash)) {
+                String password = req == null ? null : req.password();
+                if (password == null || !passwordEncoder.matches(password, currentHash)) {
+                    throw new BusinessException(ErrorCode.WRONG_PASSWORD);
+                }
             }
         }
         ensureNotFull(team);
@@ -252,17 +282,23 @@ public class TeamService {
         return teamQueryService.getDetail(userId, teamId);
     }
 
-    @Transactional
     public TeamJoinRequestDto createJoinRequest(Long userId, Long teamId, String rawAnswer) {
-        Team team = requireActiveNotEndedTeamForJoin(userId, teamId);
-        if (!TeamJoinType.APPROVAL.name().equals(team.getJoinType())) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "该队伍无需答题申请");
-        }
         String answer = rawAnswer == null ? "" : rawAnswer.strip();
         if (answer.isEmpty() || answer.length() > MAX_ANSWER_LENGTH) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "申请答案需为 1-200 字");
         }
         sensitiveWordFilter.check(answer);
+
+        // 对同一用户向同一队伍提交申请加分布式锁，防止并发连点插入多条 PENDING 记录
+        return redisLockHelper.executeWithWatchdogLock("lock:team-apply:" + teamId + ":" + userId, APPLY_LOCK_WAIT,
+                () -> txTemplate.execute(status -> doCreateJoinRequest(userId, teamId, answer)));
+    }
+
+    private TeamJoinRequestDto doCreateJoinRequest(Long userId, Long teamId, String answer) {
+        Team team = requireActiveNotEndedTeamForJoin(userId, teamId, false);
+        if (!TeamJoinType.APPROVAL.name().equals(team.getJoinType())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "该队伍无需答题申请");
+        }
         Long pendingCount = teamJoinRequestMapper.selectCount(new LambdaQueryWrapper<TeamJoinRequest>()
                 .eq(TeamJoinRequest::getTeamId, teamId)
                 .eq(TeamJoinRequest::getUserId, userId)
@@ -332,12 +368,12 @@ public class TeamService {
     }
 
     public void approveJoinRequest(Long leaderId, Long teamId, Long reqId) {
-        redisLockHelper.runWithLock("lock:team:" + teamId, TEAM_LOCK_TTL,
+        redisLockHelper.runWithWatchdogLock("lock:team:" + teamId, TEAM_LOCK_WAIT,
                 () -> txTemplate.executeWithoutResult(status -> doApprove(leaderId, teamId, reqId)));
     }
 
     private void doApprove(Long leaderId, Long teamId, Long reqId) {
-        Team team = requireActiveTeamForLeader(leaderId, teamId);
+        Team team = requireActiveTeamForLeaderForUpdate(leaderId, teamId);
         TeamJoinRequest req = teamJoinRequestMapper.selectById(reqId);
         if (req == null || !teamId.equals(req.getTeamId())) {
             throw new BusinessException(ErrorCode.JOIN_REQUEST_NOT_FOUND);
@@ -422,33 +458,48 @@ public class TeamService {
         conversationService.removeTeamMember(teamId, userId);
     }
 
-    @Transactional
     public void dissolve(Long leaderId, Long teamId) {
-        Team team = requireActiveTeamForLeader(leaderId, teamId);
-        dissolveInternal(team, leaderId);
+        redisLockHelper.runWithWatchdogLock("lock:team:" + teamId, TEAM_LOCK_WAIT,
+                () -> txTemplate.executeWithoutResult(status -> {
+                    Team team = requireActiveTeamForLeaderForUpdate(leaderId, teamId);
+                    dissolveInternal(team, leaderId);
+                }));
     }
 
-    @Transactional
     public void dissolveByAdmin(Long teamId) {
-        Team team = teamMapper.selectById(teamId);
-        if (team == null) {
-            throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
-        }
-        if (TeamStatus.DISSOLVED.name().equals(team.getStatus())) {
-            return;
-        }
-        dissolveInternal(team, null);
+        redisLockHelper.runWithWatchdogLock("lock:team:" + teamId, TEAM_LOCK_WAIT,
+                () -> txTemplate.executeWithoutResult(status -> {
+                    Team team = teamMapper.selectByIdForUpdate(teamId);
+                    if (team == null) {
+                        throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
+                    }
+                    if (TeamStatus.DISSOLVED.name().equals(team.getStatus())) {
+                        return;
+                    }
+                    dissolveInternal(team, null);
+                }));
     }
 
-    @Transactional
     public int dissolveActiveTeamsByLeader(Long leaderId) {
         List<Team> activeTeams = teamMapper.selectList(new LambdaQueryWrapper<Team>()
                 .eq(Team::getLeaderId, leaderId)
                 .eq(Team::getStatus, TeamStatus.ACTIVE.name()));
-        for (Team team : activeTeams) {
-            dissolveInternal(team, null);
+        int dissolved = 0;
+        for (Team candidate : activeTeams) {
+            Boolean done = redisLockHelper.executeWithWatchdogLock("lock:team:" + candidate.getId(), TEAM_LOCK_WAIT,
+                    () -> txTemplate.execute(status -> {
+                        Team locked = teamMapper.selectByIdForUpdate(candidate.getId());
+                        if (locked == null || !TeamStatus.ACTIVE.name().equals(locked.getStatus())) {
+                            return false;
+                        }
+                        dissolveInternal(locked, null);
+                        return true;
+                    }));
+            if (Boolean.TRUE.equals(done)) {
+                dissolved++;
+            }
         }
-        return activeTeams.size();
+        return dissolved;
     }
 
     private void dissolveInternal(Team team, Long actorId) {
@@ -539,8 +590,8 @@ public class TeamService {
         return team;
     }
 
-    private Team requireActiveNotEndedTeamForJoin(Long userId, Long teamId) {
-        Team team = teamMapper.selectById(teamId);
+    private Team requireActiveNotEndedTeamForJoin(Long userId, Long teamId, boolean forUpdate) {
+        Team team = forUpdate ? teamMapper.selectByIdForUpdate(teamId) : teamMapper.selectById(teamId);
         if (team == null) {
             throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
         }
@@ -601,6 +652,15 @@ public class TeamService {
 
     protected Team requireActiveTeamForLeader(Long leaderId, Long teamId) {
         Team team = teamMapper.selectById(teamId);
+        return checkActiveTeamForLeader(team, leaderId);
+    }
+
+    private Team requireActiveTeamForLeaderForUpdate(Long leaderId, Long teamId) {
+        Team team = teamMapper.selectByIdForUpdate(teamId);
+        return checkActiveTeamForLeader(team, leaderId);
+    }
+
+    private Team checkActiveTeamForLeader(Team team, Long leaderId) {
         if (team == null) {
             throw new BusinessException(ErrorCode.TEAM_NOT_FOUND);
         }

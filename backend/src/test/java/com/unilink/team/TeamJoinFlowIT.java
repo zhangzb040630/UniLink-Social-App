@@ -6,6 +6,8 @@ import com.unilink.chat.service.ConversationService;
 import com.unilink.notification.entity.Notification;
 import com.unilink.notification.mapper.NotificationMapper;
 import com.unilink.team.entity.Team;
+import com.unilink.team.entity.TeamJoinRequest;
+import com.unilink.team.mapper.TeamJoinRequestMapper;
 import com.unilink.team.mapper.TeamMapper;
 import com.unilink.team.mapper.TeamMemberMapper;
 import org.junit.jupiter.api.Test;
@@ -47,6 +49,9 @@ class TeamJoinFlowIT extends AbstractIntegrationTest {
 
     @Autowired
     private TeamMemberMapper teamMemberMapper;
+
+    @Autowired
+    private TeamJoinRequestMapper teamJoinRequestMapper;
 
     private long getUserId(String token) throws Exception {
         MvcResult res = mockMvc.perform(get("/api/users/me")
@@ -275,10 +280,10 @@ class TeamJoinFlowIT extends AbstractIntegrationTest {
         }
         pool.shutdown();
 
-        // 因为使用了 Redis 分布式锁（非阻塞 tryLock），同时刻可能 1~2 人成功，绝不能超员（<=3 且至少 1 人成功）
+        // 使用 Redisson Watchdog 锁（等待 3s），空位应被并发填满且绝不能超员
         int finalCount = teamMemberMapper.countByTeamId(teamId);
-        assertTrue(finalCount >= 2 && finalCount <= 3, "最终人数应在 [2,3]，实际=" + finalCount);
-        assertEquals(finalCount - 1, successCount.get());
+        assertEquals(3, finalCount, "最终人数应恰好等于 maxMembers=3，实际=" + finalCount);
+        assertEquals(2, successCount.get());
 
         // 串行补满到 3 人后，第 4 人必须被 TEAM_FULL (41001) 拒绝
         int lastRejectedCode = 0;
@@ -293,5 +298,53 @@ class TeamJoinFlowIT extends AbstractIntegrationTest {
         }
         assertEquals(3, teamMemberMapper.countByTeamId(teamId));
         assertEquals(41001, lastRejectedCode);
+    }
+
+    @Test
+    void concurrent_join_request_creates_only_one_pending() throws Exception {
+        String leaderToken = registerFresh();
+        String applicantToken = registerFresh();
+        completeOnboarding(leaderToken);
+        completeOnboarding(applicantToken);
+        long applicantId = getUserId(applicantToken);
+        long teamId = createTeam(leaderToken, Map.of(
+                "title", "审核防重队", "visibility", "PUBLIC",
+                "joinType", "APPROVAL", "joinQuestion", "你是谁？"));
+
+        int attempts = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(attempts);
+        CountDownLatch ready = new CountDownLatch(attempts);
+        CountDownLatch go = new CountDownLatch(1);
+        AtomicInteger successCount = new AtomicInteger();
+        List<Future<Integer>> futures = new ArrayList<>();
+        for (int i = 0; i < attempts; i++) {
+            final int idx = i;
+            futures.add(pool.submit(() -> {
+                ready.countDown();
+                go.await();
+                int status = mockMvc.perform(post("/api/teams/" + teamId + "/join-requests")
+                                .header("Authorization", "Bearer " + applicantToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(Map.of("answer", "并发答案" + idx))))
+                        .andReturn().getResponse().getStatus();
+                if (status == 200) {
+                    successCount.incrementAndGet();
+                }
+                return status;
+            }));
+        }
+        ready.await();
+        go.countDown();
+        for (Future<Integer> f : futures) {
+            f.get();
+        }
+        pool.shutdown();
+
+        assertEquals(1, successCount.get());
+        Long pendingRows = teamJoinRequestMapper.selectCount(new LambdaQueryWrapper<TeamJoinRequest>()
+                .eq(TeamJoinRequest::getTeamId, teamId)
+                .eq(TeamJoinRequest::getUserId, applicantId)
+                .eq(TeamJoinRequest::getStatus, TeamJoinRequestStatus.PENDING.name()));
+        assertEquals(1L, pendingRows);
     }
 }

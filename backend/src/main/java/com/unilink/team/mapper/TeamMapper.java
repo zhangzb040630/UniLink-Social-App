@@ -7,10 +7,14 @@ import com.unilink.team.dto.TeamInteractionRow;
 import com.unilink.team.entity.Team;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface TeamMapper extends BaseMapper<Team> {
+
+    @Select("SELECT * FROM teams WHERE id = #{teamId} FOR UPDATE")
+    Team selectByIdForUpdate(@Param("teamId") Long teamId);
 
     IPage<Team> selectVisibleTeams(Page<Team> page,
                                    @Param("viewerId") Long viewerId,
