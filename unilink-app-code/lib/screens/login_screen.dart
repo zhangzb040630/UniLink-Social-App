@@ -29,7 +29,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_submitting) return;
     final username = _user.text.trim();
     if (username.isEmpty) {
-      showUniToast(context, '先输入用户名。');
+      showUniToast(context, '请输入账号。');
       return;
     }
     if (_pass.text.isEmpty) {
@@ -196,9 +196,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const FieldLabel('用户名'),
+                      const FieldLabel('账号'),
                       const SizedBox(height: 7),
-                      UniTextField(controller: _user, hint: '输入你的用户名'),
+                      UniTextField(controller: _user, hint: '输入你的账号'),
                     ],
                   ),
                   const SizedBox(height: 13),

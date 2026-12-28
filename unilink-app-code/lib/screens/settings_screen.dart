@@ -69,7 +69,7 @@ class SettingsScreen extends ConsumerWidget {
             const SectionTitle('账号', padding: EdgeInsets.only(top: 1, bottom: 10)),
             UniListCard(
               children: [
-                UniListRow(leading: SizedBox(width: 24, height: 28, child: AppIcon('user-outline', size: 20, color: c.muted)), title: '用户名', subtitle: user?.username ?? '—', minHeight: 68),
+                UniListRow(leading: SizedBox(width: 24, height: 28, child: AppIcon('user-outline', size: 20, color: c.muted)), title: '登录账号', subtitle: user?.username ?? '—', minHeight: 68),
                 UniListRow(leading: SizedBox(width: 24, height: 28, child: AppIcon('device-mobile-outline', size: 20, color: c.muted)), title: '手机号', subtitle: maskPhone(user?.phone), minHeight: 68),
                 UniListRow(
                   leading: SizedBox(width: 24, height: 28, child: AppIcon('mail-outline', size: 20, color: c.muted)),

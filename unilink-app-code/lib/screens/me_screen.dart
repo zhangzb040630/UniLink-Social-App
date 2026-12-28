@@ -79,11 +79,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final c = context.c;
     final user = ref.watch(sessionProvider).user;
     final profile = user?.profile;
-    final kickerParts = <String>[
-      if (user?.username != null && user!.username.isNotEmpty) user.username.toUpperCase(),
-      if (profile?.school != null && profile!.school!.trim().isNotEmpty) profile.school!.trim(),
-    ];
-    final kicker = kickerParts.isEmpty ? 'MY COMMONS' : kickerParts.join(' · ');
+    final school = profile?.school?.trim() ?? '';
+    final kicker = school.isEmpty ? 'MY COMMONS' : school;
 
     return MainScaffold(
       active: 'me',

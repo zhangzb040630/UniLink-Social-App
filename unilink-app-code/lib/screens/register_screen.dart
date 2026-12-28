@@ -35,7 +35,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (_submitting) return;
     final u = _username.text.trim();
     if (!RegExp(r'^[A-Za-z0-9_]{3,20}$').hasMatch(u)) {
-      showUniToast(context, '用户名需要 3–20 位字母、数字或下划线。');
+      showUniToast(context, '账号需要 3–20 位字母、数字或下划线。');
       return;
     }
     if (_password.text.length < 8 || _password.text.length > 20) {
@@ -148,7 +148,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
             _field(
               context,
-              '用户名',
+              '账号',
               UniTextField(
                 controller: _username,
                 hint: '3–20 位字母、数字或下划线',
