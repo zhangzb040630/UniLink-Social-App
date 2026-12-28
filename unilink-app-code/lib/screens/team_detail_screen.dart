@@ -714,13 +714,14 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
                       bg: c.primarySoft,
                       fg: c.primarySoftInk,
                       title: team.eventTime != null ? formatShortDateTime(team.eventTime) : '时间待定',
-                      sub: team.ended ? '活动已结束' : '具体集合安排以公告和群聊为准',
+                      sub: team.ended ? '活动已结束' : '活动截止时间',
                     ),
                     _InfoLine(
                       icon: 'map-pin-outline',
                       bg: c.sunSoft,
                       fg: c.sunSoftInk,
                       title: team.location?.trim().isNotEmpty == true ? team.location!.trim() : '地点待定',
+                      sub: '集合地点',
                     ),
                     _InfoLine(
                       icon: 'users-outline',
@@ -1006,7 +1007,7 @@ class _InfoLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 36,
